@@ -1,0 +1,58 @@
+"use client";
+
+import { useTheme } from "next-themes";
+import type { MetalFx, MetalFxProps } from "metal-fx";
+import { useEffect, useState } from "react";
+
+type MetalFxComponent = typeof MetalFx;
+
+/** Loads WebGL only after hydration and keeps the button usable without it. */
+export function MetalFxBoundary({
+  children,
+  variant = "button",
+}: {
+  children: React.ReactNode;
+  variant?: MetalFxProps["variant"];
+}) {
+  const { resolvedTheme } = useTheme();
+  const [MetalFx, setMetalFx] = useState<MetalFxComponent | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void import("metal-fx")
+      .then((module) => {
+        if (active) setMetalFx(() => module.MetalFx);
+      })
+      .catch(() => {
+        // Keep the normal control if WebGL or the effect cannot initialize.
+      });
+
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotionPreference = () => setReducedMotion(query.matches);
+    updateMotionPreference();
+    query.addEventListener("change", updateMotionPreference);
+
+    return () => {
+      active = false;
+      query.removeEventListener("change", updateMotionPreference);
+    };
+  }, []);
+
+  if (!MetalFx) return children;
+
+  return (
+    <MetalFx
+      preset="silver"
+      theme={resolvedTheme === "dark" ? "dark" : "light"}
+      strength={0.56}
+      glowGain={0.35}
+      variant={variant}
+      paused={reducedMotion}
+      disableGlow={reducedMotion}
+      normalizeHostStyles={false}
+    >
+      {children}
+    </MetalFx>
+  );
+}
