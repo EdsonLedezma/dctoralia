@@ -21,6 +21,7 @@ import { directoryReturnHref } from "~/components/doctors/directory-navigation";
 import { specialtyLabel } from "~/components/doctors/directory-model";
 import { authPageHref } from "~/components/auth/auth-navigation";
 import { api, type RouterOutputs } from "~/trpc/react";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 type DoctorProfile = Exclude<
   RouterOutputs["doctor"]["getById"]["result"],
@@ -195,7 +196,8 @@ export function DoctorProfileView() {
         </Link>
 
         <MotionList>
-          <section className="material-card border-border bg-card rounded-[24px] border px-5 py-6 sm:px-7 sm:py-8">
+          <section className="material-card border-border bg-card relative rounded-[24px] border px-5 py-6 sm:px-7 sm:py-8">
+            <BeamOverlay radius={24} />
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 items-start gap-4 sm:gap-5">
                 <Avatar className="border-border h-16 w-16 shrink-0 rounded-full border sm:h-20 sm:w-20">
@@ -339,7 +341,8 @@ export function DoctorProfileView() {
           </div>
 
           <aside className="space-y-6 self-start lg:sticky lg:top-6">
-            <section className="material-card border-border bg-card rounded-[24px] border px-5 py-5">
+            <section className="material-card border-border bg-card relative rounded-[24px] border px-5 py-5">
+              <BeamOverlay radius={24} />
               <h2 className="text-sm font-semibold">Horarios</h2>
               <div className="divide-border mt-3 divide-y">
                 {schedules.length > 0 ? (
@@ -365,7 +368,8 @@ export function DoctorProfileView() {
               </div>
             </section>
 
-            <section className="material-card border-border bg-card rounded-[24px] border px-5 py-5">
+            <section className="material-card border-border bg-card relative rounded-[24px] border px-5 py-5">
+              <BeamOverlay radius={24} />
               <h2 className="text-sm font-semibold">Contacto</h2>
               <div className="text-muted-foreground mt-3 space-y-3 text-xs">
                 {doctor.phone && (

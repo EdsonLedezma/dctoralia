@@ -20,6 +20,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { SegmentedControl } from "~/components/ui/segmented-control";
 import { cn } from "~/lib/utils";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 export type CalendarTone = "confirmed" | "pending" | "done" | "cancelled";
 
@@ -486,8 +487,9 @@ export function AppointmentCalendar({
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section
         aria-label="Calendario de citas"
-        className="material-card border-border bg-card min-w-0 rounded-2xl border p-3 sm:p-4"
+        className="material-card border-border bg-card relative min-w-0 rounded-2xl border p-3 sm:p-4"
       >
+        <BeamOverlay radius={16} />
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <Button
@@ -561,8 +563,9 @@ export function AppointmentCalendar({
 
       <aside
         aria-label="Citas del día seleccionado"
-        className="material-card border-border bg-card h-fit rounded-2xl border p-4 lg:sticky lg:top-6"
+        className="material-card border-border bg-card relative h-fit rounded-2xl border p-4 lg:sticky lg:top-6"
       >
+        <BeamOverlay radius={16} />
         <div className="mb-3 flex items-center gap-2">
           <CalendarDays className="text-muted-foreground size-4" />
           <h2 className="text-sm font-semibold capitalize">

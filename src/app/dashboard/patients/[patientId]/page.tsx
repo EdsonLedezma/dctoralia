@@ -49,6 +49,7 @@ import { Label } from "~/components/ui/label";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Textarea } from "~/components/ui/textarea";
 import { api, type RouterOutputs } from "~/trpc/react";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 type Props = { params: Promise<{ patientId: string }> };
 type ClinicalTimeline = NonNullable<
@@ -552,7 +553,8 @@ function ClinicalPatientView({ params }: Props) {
                 <Skeleton className="h-60 w-full" />
               </div>
             ) : timeline.error || timeline.data?.error || !result ? (
-              <section className="material-card border-border bg-card rounded-2xl border p-8">
+              <section className="material-card border-border bg-card relative rounded-2xl border p-8">
+                <BeamOverlay radius={16} />
                 <h1 className="text-foreground text-lg font-semibold">
                   No se pudo abrir la ficha clínica
                 </h1>
@@ -613,7 +615,8 @@ function ClinicalPatientView({ params }: Props) {
                   </div>
                 </header>
 
-                <section className="material-card border-border bg-card rounded-2xl border">
+                <section className="material-card border-border bg-card relative rounded-2xl border">
+                  <BeamOverlay radius={16} />
                   <div className="border-border flex flex-col gap-3 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex items-center gap-2">
@@ -702,7 +705,8 @@ function ClinicalPatientView({ params }: Props) {
 
                 <section className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
                   <div className="space-y-6">
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <div className="flex items-center gap-2">
                           <FolderPlus className="text-muted-foreground h-4 w-4" />
@@ -770,8 +774,9 @@ function ClinicalPatientView({ params }: Props) {
 
                     <section
                       id="encounter-form"
-                      className="material-card border-border bg-card scroll-mt-8 rounded-2xl border"
+                      className="material-card border-border bg-card relative scroll-mt-8 rounded-2xl border"
                     >
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <div className="flex items-center gap-2">
                           <FilePlus2 className="text-muted-foreground h-4 w-4" />
@@ -946,7 +951,8 @@ function ClinicalPatientView({ params }: Props) {
                       </form>
                     </section>
 
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <h2 className="text-foreground text-sm font-semibold">
                           Línea de tiempo
@@ -1570,7 +1576,8 @@ function ClinicalPatientView({ params }: Props) {
                   </div>
 
                   <aside className="space-y-6">
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <h2 className="text-foreground text-sm font-semibold">
                           Siguiente paso
@@ -1703,7 +1710,8 @@ function ClinicalPatientView({ params }: Props) {
                       </form>
                     </section>
 
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <h2 className="text-foreground text-sm font-semibold">
                           Registrar medición
@@ -2000,7 +2008,8 @@ function OutcomeTrendPanel({
     .join(" ");
 
   return (
-    <section className="material-card border-border bg-card rounded-2xl border">
+    <section className="material-card border-border bg-card relative rounded-2xl border">
+      <BeamOverlay radius={16} />
       <div className="border-border border-b px-5 py-4">
         <h2 className="text-foreground text-sm font-semibold">
           Trayectoria de resultados

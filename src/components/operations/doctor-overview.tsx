@@ -24,6 +24,7 @@ import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { avatarUrl } from "~/lib/avatar-url";
 import { toast } from "sonner";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 
@@ -245,8 +246,9 @@ export function DoctorOverview() {
                 ease: easeOut,
               }}
               aria-labelledby="today-title"
-              className="material-card border-border bg-card overflow-hidden rounded-3xl border"
+              className="material-card border-border bg-card relative overflow-hidden rounded-3xl border"
             >
+              <BeamOverlay radius={24} />
               <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
                 <div>
                   <h2
@@ -376,8 +378,9 @@ export function DoctorOverview() {
                   ease: easeOut,
                 }}
                 aria-labelledby="follow-up-priority-title"
-                className="material-card border-border bg-card overflow-hidden rounded-3xl border"
+                className="material-card border-border bg-card relative overflow-hidden rounded-3xl border"
               >
+                <BeamOverlay radius={24} />
                 <div className="border-border flex items-center justify-between gap-3 border-b px-5 py-4">
                   <div>
                     <h2
@@ -519,8 +522,9 @@ export function DoctorOverview() {
                   ease: easeOut,
                 }}
                 aria-labelledby="upcoming-title"
-                className="material-card border-border bg-card overflow-hidden rounded-3xl border"
+                className="material-card border-border bg-card relative overflow-hidden rounded-3xl border"
               >
+                <BeamOverlay radius={24} />
                 <div className="border-border flex items-center justify-between border-b px-5 py-4">
                   <div>
                     <h2
@@ -594,8 +598,9 @@ export function DoctorOverview() {
                   ease: easeOut,
                 }}
                 aria-labelledby="operations-title"
-                className="material-card border-border bg-card mb-8 overflow-hidden rounded-3xl border"
+                className="material-card border-border bg-card relative mb-8 overflow-hidden rounded-3xl border"
               >
+                <BeamOverlay radius={24} />
                 <div className="border-border flex flex-col gap-2 border-b px-5 py-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:px-6">
                   <div>
                     <p className="text-muted-foreground text-xs tracking-[0.08em] uppercase">
