@@ -25,7 +25,8 @@
     "demo:seed": "tsx scripts/demo/seed-demo.ts --apply",
     "vapi:activate": "tsx scripts/vapi/activate-line.ts",
     "vapi:tools": "tsx scripts/vapi/create-tools.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "vercel-build": "prisma migrate deploy && next build --webpack"
   },
   "dependencies": {
     "@developer-hub/liquid-glass": "^1.2.3",
