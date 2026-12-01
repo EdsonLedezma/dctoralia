@@ -10,9 +10,11 @@ type MetalFxComponent = typeof MetalFx;
 export function MetalFxBoundary({
   children,
   variant = "button",
+  preset = "silver",
 }: {
   children: React.ReactNode;
   variant?: MetalFxProps["variant"];
+  preset?: MetalFxProps["preset"];
 }) {
   const { resolvedTheme } = useTheme();
   const [MetalFx, setMetalFx] = useState<MetalFxComponent | null>(null);
@@ -43,7 +45,7 @@ export function MetalFxBoundary({
 
   return (
     <MetalFx
-      preset="silver"
+      preset={preset}
       theme={resolvedTheme === "dark" ? "dark" : "light"}
       strength={0.56}
       glowGain={0.35}

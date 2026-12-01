@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { usePathname } from "next/navigation";
 
 import { MetalFxBoundary } from "~/components/liquid-metal/metal-fx-boundary";
 import { cn } from "~/lib/utils";
@@ -51,6 +52,7 @@ function Button({
     /** Override the shared metal treatment on a primary button. */
     metal?: boolean;
   }) {
+  const pathname = usePathname();
   const Comp = asChild ? Slot : "button";
   const shouldUseMetal =
     metal ?? (variant === "default" || variant === "floating");
@@ -67,7 +69,10 @@ function Button({
   if (!shouldUseMetal) return button;
 
   return (
-    <MetalFxBoundary variant={size === "icon" ? "circle" : "button"}>
+    <MetalFxBoundary
+      variant={size === "icon" ? "circle" : "button"}
+      preset={pathname === "/" ? "chromatic" : "silver"}
+    >
       {button}
     </MetalFxBoundary>
   );
