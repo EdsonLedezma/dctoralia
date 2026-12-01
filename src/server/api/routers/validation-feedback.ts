@@ -1,8 +1,8 @@
-import { z } from "zod";
 import { env } from "~/env";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import {
   validationFeedbackInput,
+  validationFeedbackListInput,
   validationWindow,
 } from "~/server/domain/validation/feedback-policy";
 import {
@@ -21,9 +21,7 @@ function windowState() {
 
 export const validationFeedbackRouter = createTRPCRouter({
   list: protectedProcedure
-    .input(
-      z.object({ cursor: z.string().cuid().optional() }).strict().optional(),
-    )
+    .input(validationFeedbackListInput)
     .query(async ({ ctx, input }) => {
       const window = windowState();
       if (!window.enabled)
@@ -35,7 +33,10 @@ export const validationFeedbackRouter = createTRPCRouter({
         return trpcSuccess(
           {
             ...window,
-            ...(await listValidationFeedback(ctx.db, input?.cursor)),
+            ...(await listValidationFeedback(
+              ctx.db,
+              input?.cursor ?? undefined,
+            )),
           },
           "Notas de validación.",
         );

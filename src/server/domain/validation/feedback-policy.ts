@@ -10,6 +10,15 @@ export const validationFeedbackInput = z
   })
   .strict();
 
+// useInfiniteQuery always sends `direction` alongside the cursor.
+export const validationFeedbackListInput = z
+  .object({
+    cursor: z.string().cuid().nullish(),
+    direction: z.enum(["forward", "backward"]).optional(),
+  })
+  .strict()
+  .optional();
+
 export function validationWindow(
   enabled: string,
   until: string | undefined,
