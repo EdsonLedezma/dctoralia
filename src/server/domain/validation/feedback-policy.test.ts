@@ -25,6 +25,13 @@ describe("validation feedback policy", () => {
       ).enabled,
     ).toBe(false);
   });
+  it("stays open without a closing instant unless disabled", () => {
+    expect(validationWindow("true", undefined)).toEqual({
+      enabled: true,
+      closesAt: null,
+    });
+    expect(validationWindow("false", undefined).enabled).toBe(false);
+  });
   it("fails closed on invalid expiry and rejects empty or excessive text", () => {
     expect(validationWindow("true", "invalid").enabled).toBe(false);
     expect(validationFeedbackInput.safeParse({ body: "  " }).success).toBe(

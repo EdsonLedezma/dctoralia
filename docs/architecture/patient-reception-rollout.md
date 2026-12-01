@@ -15,7 +15,7 @@
 2. Revisar el cambio de schema y ejecutar personalmente `pnpm db:push` contra la base de datos correspondiente. El agente no aplica cambios ni consulta datos de la base.
 3. Configurar APP_URL, SENT_APPOINTMENT_CONFIRMATION_TEMPLATE y SENT_PORTAL_INVITATION_TEMPLATE con las plantillas aprobadas. Verificar las credenciales, el procesador de outbox y webhooks de mensajería existentes antes de habilitar envíos reales.
 4. En Consultorio configurar teléfono de soporte, reservas públicas, confirmaciones, invitaciones y el acceso del administrador de agenda.
-5. El feedback temporal se controla con VALIDATION_FEEDBACK_ENABLED y VALIDATION_FEEDBACK_UNTIL; la fecha predeterminada de cierre es 2026-11-22T05:59:59Z. No publicar datos clínicos en el feedback global.
+5. El feedback temporal se controla con VALIDATION_FEEDBACK_ENABLED y VALIDATION_FEEDBACK_UNTIL. Sin VALIDATION_FEEDBACK_UNTIL la etapa queda abierta mientras esté habilitada; si se define, cierra en ese instante. No publicar datos clínicos en el feedback global.
 
 ## Límites de validación
 

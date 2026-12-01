@@ -33,10 +33,8 @@ export const env = createEnv({
     STRIPE_PRICE_ENTERPRISE: z.string().startsWith("price_").optional(),
     STRIPE_PRICE_CUSTOM: z.string().startsWith("price_").optional(),
     VALIDATION_FEEDBACK_ENABLED: z.enum(["true", "false"]).default("true"),
-    VALIDATION_FEEDBACK_UNTIL: z
-      .string()
-      .datetime()
-      .default("2026-11-22T05:59:59Z"),
+    // Optional closing instant; without it feedback stays open while enabled.
+    VALIDATION_FEEDBACK_UNTIL: z.string().datetime().optional(),
     SENT_APPOINTMENT_CONFIRMATION_TEMPLATE: z.string().min(1).optional(),
     SENT_PORTAL_INVITATION_TEMPLATE: z.string().min(1).optional(),
     DEMO_MODE: z.enum(["true", "false"]).default("false"),

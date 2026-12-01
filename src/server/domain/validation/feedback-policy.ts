@@ -12,9 +12,11 @@ export const validationFeedbackInput = z
 
 export function validationWindow(
   enabled: string,
-  until: string,
+  until: string | undefined,
   now = new Date(),
 ) {
+  if (until === undefined)
+    return { enabled: enabled === "true", closesAt: null };
   const closesAt = new Date(until);
   return {
     enabled:
