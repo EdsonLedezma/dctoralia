@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { DopilotBrand } from "~/components/brand/dopilot-brand";
+import { MetalTextBoundary } from "~/components/liquid-metal/metal-text-boundary";
 import { DopilotHeroBackground } from "~/components/liquid-glass/dopilot-hero-background";
 import { GlassSurface } from "~/components/liquid-glass/glass-surface";
 import { LandingReveal } from "~/components/marketing/landing-reveal";
@@ -130,7 +131,12 @@ export function LandingView() {
                 data-reveal="hero"
                 className="text-4xl leading-[1.02] font-semibold tracking-[-0.065em] text-balance sm:text-6xl md:text-7xl"
               >
-                Tu agenda en orden.
+                <MetalTextBoundary
+                  font="600 1em/1.02 var(--font-geist-sans)"
+                  className="inline-block"
+                >
+                  Tu agenda en orden.
+                </MetalTextBoundary>
                 <br className="hidden sm:block" /> Más tiempo para cuidar.
               </h1>
               <p

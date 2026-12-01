@@ -1,7 +1,11 @@
+"use client";
+
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { usePathname } from "next/navigation";
 
+import { MetalFxBoundary } from "~/components/liquid-metal/metal-fx-boundary";
 import { cn } from "~/lib/utils";
 
 const buttonVariants = cva(
@@ -35,25 +39,42 @@ const buttonVariants = cva(
 
 function Button({
   className,
-  variant,
-  size,
+  variant = "default",
+  size = "default",
   asChild = false,
   backdrop,
+  metal,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
     backdrop?: "plain" | "content" | "media";
+    /** Override the shared metal treatment on a primary button. */
+    metal?: boolean;
   }) {
+  const pathname = usePathname();
   const Comp = asChild ? Slot : "button";
+  const shouldUseMetal =
+    metal ?? (variant === "default" || variant === "floating");
 
-  return (
+  const button = (
     <Comp
       data-slot="button"
       data-backdrop={backdrop}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
+  );
+
+  if (!shouldUseMetal) return button;
+
+  return (
+    <MetalFxBoundary
+      variant={size === "icon" ? "circle" : "button"}
+      preset={pathname === "/" ? "chromatic" : "silver"}
+    >
+      {button}
+    </MetalFxBoundary>
   );
 }
 
