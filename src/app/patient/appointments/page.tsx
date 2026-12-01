@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { Calendar, Clock, Search, Filter, Plus, Phone } from "lucide-react";
+import { Clock, Search, Filter, Plus, Phone } from "lucide-react";
 import Link from "next/link";
 import { api } from "src/trpc/react";
 import { toast } from "sonner";
@@ -26,7 +26,15 @@ import {
 import { unwrapTrpcResult } from "~/types/trpc-response";
 import DashboardWrapper from "~/components/auth/DashboardWrapper";
 import { ProductShell } from "~/components/shell/product-shell";
-import { MotionList } from "~/components/shared/motion-list";
+import { Skeleton } from "~/components/ui/skeleton";
+import {
+  AppointmentCalendar,
+  todayKey,
+} from "~/components/appointments/appointment-calendar";
+import type {
+  CalendarAppointment,
+  CalendarTone,
+} from "~/components/appointments/appointment-calendar";
 import { DatePicker } from "~/components/ui/date-picker";
 import { TimeSlotPicker } from "~/components/ui/time-slot-picker";
 
@@ -51,9 +59,17 @@ function isUpcomingAppointment(date: string, time: string, now: Date) {
   return time > currentTime;
 }
 
+function getCalendarTone(status: string): CalendarTone {
+  if (status === "confirmed") return "confirmed";
+  if (status === "pending") return "pending";
+  if (status === "cancelled") return "cancelled";
+  return "done";
+}
+
 export default function PatientAppointmentsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const [rescheduleDialog, setRescheduleDialog] = useState<{
     open: boolean;
     appointmentId: string | null;
@@ -125,16 +141,6 @@ export default function PatientAppointmentsPage() {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("es-ES", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  };
-
   const filteredAppointments = appointments.filter((appointment) => {
     const matchesSearch =
       appointment.doctor.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -146,6 +152,21 @@ export default function PatientAppointmentsPage() {
 
     return matchesSearch && matchesStatus;
   });
+
+  const appointmentsById = new Map(
+    filteredAppointments.map((appointment) => [appointment.id, appointment]),
+  );
+  const calendarAppointments: CalendarAppointment[] = filteredAppointments.map(
+    (appointment) => ({
+      id: appointment.id,
+      date: appointment.date,
+      time: appointment.time,
+      title: appointment.doctor,
+      subtitle: `${appointment.specialty || "Especialidad no registrada"} · ${appointment.type}`,
+      statusLabel: getStatusText(appointment.status),
+      tone: getCalendarTone(appointment.status),
+    }),
+  );
 
   const handleCancel = async (appointmentId: string) => {
     if (!confirm("¿Estás seguro de cancelar esta cita?")) return;
@@ -208,7 +229,7 @@ export default function PatientAppointmentsPage() {
     <DashboardWrapper allowedRoles={["PATIENT"]}>
       <ProductShell role="PATIENT">
         <div className="bg-background min-h-screen">
-          <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
             <div className="border-border mb-5 flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-muted-foreground text-xs font-medium tracking-[0.08em] uppercase">
@@ -265,12 +286,6 @@ export default function PatientAppointmentsPage() {
               )}
             </div>
 
-            <div className="text-muted-foreground mb-3 flex items-center justify-between text-xs">
-              <span>{filteredAppointments.length} citas</span>
-              <span>Actualizadas recientemente</span>
-            </div>
-
-            {/* Appointments List */}
             {isError ? (
               <div
                 className="material-card border-border bg-card text-muted-foreground rounded-2xl border px-5 py-8 text-sm"
@@ -279,123 +294,117 @@ export default function PatientAppointmentsPage() {
                 No pudimos cargar tus citas.
               </div>
             ) : isLoading ? (
-              <div
-                className="material-card border-border bg-card divide-border divide-y rounded-2xl border"
-                aria-label="Cargando citas"
-              >
-                {[0, 1, 2].map((item) => (
-                  <div key={item} className="h-28 animate-pulse" />
-                ))}
-              </div>
-            ) : filteredAppointments.length === 0 ? (
-              <div className="material-card border-border bg-card rounded-2xl border px-5 py-12 text-center">
-                <Calendar className="text-muted-foreground mx-auto h-7 w-7" />
-                <p className="mt-4 text-sm font-medium">
-                  No hay citas para mostrar
-                </p>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {searchTerm || statusFilter !== "all"
-                    ? "Prueba con otros filtros."
-                    : "Agenda una consulta cuando lo necesites."}
-                </p>
-                {!searchTerm && statusFilter === "all" && (
-                  <Link
-                    href="/patient/appointments/book"
-                    className="mt-5 inline-flex"
-                  >
-                    <Button variant="outline">Buscar doctor</Button>
-                  </Link>
-                )}
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <Skeleton className="h-[560px] rounded-2xl" />
+                <Skeleton className="h-64 rounded-2xl" />
               </div>
             ) : (
-              <MotionList className="material-card border-border bg-card divide-border divide-y rounded-2xl border">
-                {filteredAppointments.map((appointment) => (
-                  <div
-                    key={appointment.id}
-                    className="hover:bg-muted/50 px-4 py-5 transition-colors sm:px-6 sm:py-6"
-                  >
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <h2 className="truncate text-sm font-medium">
-                            {appointment.doctor}
-                          </h2>
-                          <Badge className="border-border bg-background text-muted-foreground border text-xs font-normal">
-                            {getStatusText(appointment.status)}
-                          </Badge>
-                        </div>
-                        <p className="text-muted-foreground mt-1 truncate text-xs">
-                          {appointment.specialty ||
-                            "Especialidad no registrada"}{" "}
-                          · {appointment.type}
-                        </p>
-                      </div>
-                      <div className="text-muted-foreground flex shrink-0 items-center gap-3 text-xs sm:text-right">
-                        <span className="flex items-center gap-1.5">
-                          <Calendar className="text-muted-foreground h-3.5 w-3.5" />
-                          {formatDate(appointment.date)}
-                        </span>
-                        <span className="flex items-center gap-1.5 font-mono">
-                          <Clock className="text-muted-foreground h-3.5 w-3.5" />
-                          {appointment.time}
-                        </span>
-                      </div>
-                    </div>
-
-                    {appointment.diagnosis && (
-                      <p className="border-border text-muted-foreground mt-3 border-l-2 pl-3 text-xs leading-5">
-                        {appointment.diagnosis}
+              <AppointmentCalendar
+                appointments={calendarAppointments}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                renderDay={(_, dayAppointments) =>
+                  dayAppointments.length === 0 ? (
+                    <div className="py-6 text-center">
+                      <p className="text-muted-foreground text-sm">
+                        Sin citas este día.
                       </p>
-                    )}
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <Link href={`/patient/appointments/${appointment.id}`}>
+                      <Link
+                        href="/patient/appointments/book"
+                        className="mt-4 inline-flex"
+                      >
                         <Button size="sm" variant="outline">
-                          Ver detalles
+                          Agendar cita
                         </Button>
                       </Link>
-                      {(appointment.status === "confirmed" ||
-                        appointment.status === "pending") &&
-                        isUpcomingAppointment(
-                          appointment.date,
-                          appointment.time,
-                          new Date(),
-                        ) && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                openRescheduleDialog(
-                                  appointment.id,
+                    </div>
+                  ) : (
+                    <ul className="divide-border divide-y">
+                      {dayAppointments.map(({ id }) => {
+                        const appointment = appointmentsById.get(id);
+                        if (!appointment) return null;
+                        return (
+                          <li key={id} className="py-3 first:pt-0 last:pb-0">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium">
+                                  {appointment.doctor}
+                                </p>
+                                <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                                  {appointment.specialty ||
+                                    "Especialidad no registrada"}{" "}
+                                  · {appointment.type}
+                                </p>
+                              </div>
+                              <span className="flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums">
+                                <Clock className="text-muted-foreground h-3.5 w-3.5" />
+                                {appointment.time}
+                              </span>
+                            </div>
+                            <Badge className="border-border bg-background text-muted-foreground mt-2 border text-xs font-normal">
+                              {getStatusText(appointment.status)}
+                            </Badge>
+                            {appointment.diagnosis && (
+                              <p className="border-border text-muted-foreground mt-2 border-l-2 pl-3 text-xs leading-5">
+                                {appointment.diagnosis}
+                              </p>
+                            )}
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                              <Link
+                                href={`/patient/appointments/${appointment.id}`}
+                              >
+                                <Button size="sm" variant="outline">
+                                  Ver detalles
+                                </Button>
+                              </Link>
+                              {(appointment.status === "confirmed" ||
+                                appointment.status === "pending") &&
+                                isUpcomingAppointment(
                                   appointment.date,
                                   appointment.time,
-                                )
-                              }
-                            >
-                              Reagendar
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleCancel(appointment.id)}
-                            >
-                              Cancelar
-                            </Button>
-                          </>
-                        )}
-                      {appointment.phone && (
-                        <Button size="sm" variant="ghost" asChild>
-                          <a href={`tel:${appointment.phone}`}>
-                            <Phone className="mr-1 h-3.5 w-3.5" />
-                            Contactar
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </MotionList>
+                                  new Date(),
+                                ) && (
+                                  <>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() =>
+                                        openRescheduleDialog(
+                                          appointment.id,
+                                          appointment.date,
+                                          appointment.time,
+                                        )
+                                      }
+                                    >
+                                      Reagendar
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() =>
+                                        handleCancel(appointment.id)
+                                      }
+                                    >
+                                      Cancelar
+                                    </Button>
+                                  </>
+                                )}
+                              {appointment.phone && (
+                                <Button size="sm" variant="ghost" asChild>
+                                  <a href={`tel:${appointment.phone}`}>
+                                    <Phone className="mr-1 h-3.5 w-3.5" />
+                                    Contactar
+                                  </a>
+                                </Button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )
+                }
+              />
             )}
           </div>
 

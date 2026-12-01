@@ -13,7 +13,7 @@ import { LEGAL_ENTITY } from "~/lib/legal/company";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { GlassSurface } from "~/components/liquid-glass/glass-surface";
-import { MetalBadgeBoundary } from "~/components/liquid-metal/metal-badge-boundary";
+import { BeamBorder } from "~/components/liquid-metal/beam-border";
 
 function proposalHref(subject: string) {
   const body =
@@ -227,7 +227,13 @@ export function LicensingSection() {
                 <p className="text-muted-foreground text-xs font-medium">
                   {audience}
                 </p>
-                {isPrivate && <MetalBadgeBoundary label="Privado" />}
+                {isPrivate && (
+                  <BeamBorder size="sm" className="w-fit">
+                    <span className="border-border bg-muted text-foreground inline-flex w-fit items-center rounded-full border px-2.5 py-1 text-xs font-medium">
+                      Privado
+                    </span>
+                  </BeamBorder>
+                )}
                 <CardTitle className="text-2xl tracking-tight">
                   {name}
                 </CardTitle>

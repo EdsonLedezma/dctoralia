@@ -8,15 +8,15 @@ import { Badge } from "~/components/ui/badge";
 import { CalendarClock, Check, MoreHorizontal, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { sortAppointmentHistory } from "./appointment-history";
 import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableRow,
-  TableBody,
-  TableCell,
-} from "~/components/ui/table";
+  AppointmentCalendar,
+  todayKey,
+} from "~/components/appointments/appointment-calendar";
+import type {
+  CalendarAppointment,
+  CalendarTone,
+} from "~/components/appointments/appointment-calendar";
+import { cn } from "~/lib/utils";
 import DashboardWrapper from "~/components/auth/DashboardWrapper";
 import { api } from "~/trpc/react";
 import { OperationsShell } from "./operations-shell";
@@ -173,8 +173,15 @@ function AppointmentActions({
   );
 }
 
+function calendarTone(status: DailyAppointment["rawStatus"]): CalendarTone {
+  if (status === "CONFIRMED") return "confirmed";
+  if (status === "PENDING") return "pending";
+  if (status === "CANCELLED") return "cancelled";
+  return "done";
+}
+
 export function DoctorAgenda() {
-  const [selectedDate, setSelectedDate] = useState("");
+  const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const params = useSearchParams();
   const router = useRouter();
   const focusedId = params.get("appointmentId");
@@ -245,13 +252,31 @@ export function DoctorAgenda() {
       );
   }, [appointmentResults]);
 
-  const visibleAppointments = sortAppointmentHistory(
-    allAppointments.filter(
-      (appointment) =>
-        (!selectedDate || appointment.date === selectedDate) &&
-        (!focusedId || appointment.id === focusedId),
-    ),
-    new Date(),
+  const focusedAppointment = focusedId
+    ? allAppointments.find((appointment) => appointment.id === focusedId)
+    : undefined;
+  const [focusedDateApplied, setFocusedDateApplied] = useState<string | null>(
+    null,
+  );
+  if (focusedAppointment && focusedDateApplied !== focusedAppointment.id) {
+    setFocusedDateApplied(focusedAppointment.id);
+    setSelectedDate(focusedAppointment.date);
+  }
+  const appointmentsById = new Map(
+    allAppointments.map((appointment) => [appointment.id, appointment]),
+  );
+  const calendarAppointments: CalendarAppointment[] = allAppointments.map(
+    (appointment) => ({
+      id: appointment.id,
+      date: appointment.date,
+      time: appointment.time,
+      duration: appointment.duration,
+      title: appointment.patient.name || "Paciente",
+      subtitle: appointment.service.name,
+      statusLabel:
+        appointment.rawStatus === "NO_SHOW" ? "No asistió" : appointment.status,
+      tone: calendarTone(appointment.rawStatus),
+    }),
   );
   const availableSlotsQuery = api.appointments.availableSlots.useQuery(
     {
@@ -388,7 +413,7 @@ export function DoctorAgenda() {
     <DashboardWrapper allowedRoles={["DOCTOR"]}>
       <OperationsShell>
         <main className="bg-background min-h-[100dvh] px-4 py-7 sm:px-8 sm:py-10">
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-7xl">
             <header className="border-border mb-7 flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-muted-foreground text-xs font-medium tracking-[0.08em] uppercase">
@@ -410,19 +435,18 @@ export function DoctorAgenda() {
             </header>
 
             <MetricStrip
-              label="Histórico de citas"
+              label="Resumen de citas"
               items={[
                 {
                   label: "Citas registradas",
-                  value:
-                    isError || data?.error ? "—" : visibleAppointments.length,
+                  value: isError || data?.error ? "—" : allAppointments.length,
                 },
                 {
                   label: "Por confirmar",
                   value:
                     isError || data?.error
                       ? "—"
-                      : visibleAppointments.filter(
+                      : allAppointments.filter(
                           (item) => item.rawStatus === "PENDING",
                         ).length,
                 },
@@ -431,141 +455,124 @@ export function DoctorAgenda() {
                   value:
                     isError || data?.error
                       ? "—"
-                      : visibleAppointments.filter(
+                      : allAppointments.filter(
                           (item) => item.rawStatus === "CONFIRMED",
                         ).length,
                 },
               ]}
             />
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <DatePicker
-                label="Filtrar por fecha"
-                value={selectedDate}
-                onValueChange={setSelectedDate}
-              />
-              {selectedDate && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedDate("")}
-                >
-                  Todas las fechas
-                </Button>
-              )}
-              {focusedId && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => router.replace("/dashboard/appointments")}
-                >
-                  Ver todas las citas
-                </Button>
-              )}
-            </div>
             {isError || data?.error ? (
               <div role="alert" className="space-y-3 py-6">
-                <p>No pudimos cargar el historial.</p>
+                <p>No pudimos cargar la agenda.</p>
                 <Button variant="outline" onClick={() => void refetch()}>
                   Reintentar
                 </Button>
               </div>
             ) : isLoading ? (
-              <Skeleton className="h-64 w-full" />
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <Skeleton className="h-[560px] rounded-2xl" />
+                <Skeleton className="h-64 rounded-2xl" />
+              </div>
             ) : (
-              <section
-                aria-label="Historial de citas"
-                className="border-border overflow-hidden rounded-2xl border"
-              >
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Fecha y hora</TableHead>
-                      <TableHead>Paciente</TableHead>
-                      <TableHead>Servicio</TableHead>
-                      <TableHead>Ubicación</TableHead>
-                      <TableHead>Estado</TableHead>
-                      <TableHead>Duración</TableHead>
-                      <TableHead>Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visibleAppointments.map((appointment) => (
-                      <TableRow key={appointment.id}>
-                        <TableCell>
-                          <time className="text-xs tabular-nums">
-                            {appointment.date} · {appointment.time}
-                          </time>
-                        </TableCell>
-                        <TableCell>
-                          {canConsult ? (
-                            <Link
-                              className="font-medium underline-offset-4 hover:underline"
-                              href={`/dashboard/patients/${appointment.patient.id}`}
-                            >
-                              {appointment.patient.name || "Paciente"}
-                            </Link>
-                          ) : (
-                            <span className="font-medium">
-                              {appointment.patient.name || "Paciente"}
-                            </span>
-                          )}
-                          {appointment.checkedInAt && (
-                            <span className="text-muted-foreground block text-xs">
-                              {appointment.consultationStartedAt
-                                ? "Consulta iniciada"
-                                : "Llegada registrada"}
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell>{appointment.service.name}</TableCell>
-                        <TableCell>
-                          {appointment.location?.name ?? "Sin ubicación"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            className={getAppointmentStatusColor(
-                              appointment.status,
+              <AppointmentCalendar
+                appointments={calendarAppointments}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                toolbarEnd={
+                  focusedId && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => router.replace("/dashboard/appointments")}
+                    >
+                      Quitar resaltado
+                    </Button>
+                  )
+                }
+                renderDay={(_, dayAppointments) =>
+                  dayAppointments.length === 0 ? (
+                    <p className="text-muted-foreground py-6 text-center text-sm">
+                      Sin citas este día.
+                    </p>
+                  ) : (
+                    <ul className="divide-border divide-y">
+                      {dayAppointments.map(({ id }) => {
+                        const appointment = appointmentsById.get(id);
+                        if (!appointment) return null;
+                        return (
+                          <li
+                            key={id}
+                            className={cn(
+                              "flex items-start gap-3 py-3 first:pt-0 last:pb-0",
+                              focusedId === id &&
+                                "bg-accent -mx-2 rounded-xl px-2 first:pt-3 last:pb-3",
                             )}
                           >
-                            {appointment.rawStatus === "NO_SHOW"
-                              ? "No asistió"
-                              : appointment.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{appointment.duration} min</TableCell>
-                        <TableCell>
-                          <AppointmentActions
-                            appointment={appointment}
-                            canConsult={canConsult}
-                            isUpdating={updateStatus.isPending}
-                            isRecordingAttendance={recordAttendance.isPending}
-                            isRescheduling={rescheduleAppointment.isPending}
-                            isCancelling={cancelAppointment.isPending}
-                            onStatusChange={(item, status) =>
-                              void handleStatusChange(item, status)
-                            }
-                            onAttendance={(item, action) =>
-                              void handleAttendance(item, action)
-                            }
-                            onReschedule={startReschedule}
-                            onCancel={startCancel}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {!visibleAppointments.length && (
-                      <TableRow>
-                        <TableCell
-                          colSpan={7}
-                          className="text-muted-foreground py-10 text-center"
-                        >
-                          No hay citas para esta selección.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </section>
+                            <time className="w-11 shrink-0 pt-0.5 text-sm font-medium tabular-nums">
+                              {appointment.time}
+                            </time>
+                            <div className="min-w-0 flex-1">
+                              {canConsult ? (
+                                <Link
+                                  className="block truncate text-sm font-medium underline-offset-4 hover:underline"
+                                  href={`/dashboard/patients/${appointment.patient.id}`}
+                                >
+                                  {appointment.patient.name || "Paciente"}
+                                </Link>
+                              ) : (
+                                <span className="block truncate text-sm font-medium">
+                                  {appointment.patient.name || "Paciente"}
+                                </span>
+                              )}
+                              <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                                {appointment.service.name} ·{" "}
+                                {appointment.duration} min
+                                {appointment.location
+                                  ? ` · ${appointment.location.name}`
+                                  : ""}
+                              </p>
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <Badge
+                                  className={getAppointmentStatusColor(
+                                    appointment.status,
+                                  )}
+                                >
+                                  {appointment.rawStatus === "NO_SHOW"
+                                    ? "No asistió"
+                                    : appointment.status}
+                                </Badge>
+                                {appointment.checkedInAt && (
+                                  <span className="text-muted-foreground text-xs">
+                                    {appointment.consultationStartedAt
+                                      ? "Consulta iniciada"
+                                      : "Llegada registrada"}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <AppointmentActions
+                              appointment={appointment}
+                              canConsult={canConsult}
+                              isUpdating={updateStatus.isPending}
+                              isRecordingAttendance={recordAttendance.isPending}
+                              isRescheduling={rescheduleAppointment.isPending}
+                              isCancelling={cancelAppointment.isPending}
+                              onStatusChange={(item, status) =>
+                                void handleStatusChange(item, status)
+                              }
+                              onAttendance={(item, action) =>
+                                void handleAttendance(item, action)
+                              }
+                              onReschedule={startReschedule}
+                              onCancel={startCancel}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )
+                }
+              />
             )}
           </div>
           <Dialog

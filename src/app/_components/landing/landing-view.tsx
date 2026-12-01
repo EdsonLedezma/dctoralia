@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 import { DopilotBrand } from "~/components/brand/dopilot-brand";
-import { MetalTextBoundary } from "~/components/liquid-metal/metal-text-boundary";
+import { BeamBorder } from "~/components/liquid-metal/beam-border";
 import { DopilotHeroBackground } from "~/components/liquid-glass/dopilot-hero-background";
 import { GlassSurface } from "~/components/liquid-glass/glass-surface";
 import { LandingReveal } from "~/components/marketing/landing-reveal";
@@ -120,23 +120,19 @@ export function LandingView() {
             />
             <DopilotHeroBackground />
             <div className="relative z-10 mx-auto max-w-4xl text-center">
-              <GlassSurface
-                backdrop="content"
-                className="mx-auto mb-6 w-fit"
-                contentClassName="px-4 py-2 text-xs font-medium"
-              >
-                Tu agenda, tu equipo y tus pacientes, conectados.
-              </GlassSurface>
+              <BeamBorder size="sm" className="mx-auto mb-6 w-fit">
+                <GlassSurface
+                  backdrop="content"
+                  contentClassName="px-4 py-2 text-xs font-medium"
+                >
+                  Tu agenda, tu equipo y tus pacientes, conectados.
+                </GlassSurface>
+              </BeamBorder>
               <h1
                 data-reveal="hero"
                 className="text-4xl leading-[1.02] font-semibold tracking-[-0.065em] text-balance sm:text-6xl md:text-7xl"
               >
-                <MetalTextBoundary
-                  font="600 1em/1.02 var(--font-geist-sans)"
-                  className="inline-block"
-                >
-                  Tu agenda en orden.
-                </MetalTextBoundary>
+                Tu agenda en orden.
                 <br className="hidden sm:block" /> Más tiempo para cuidar.
               </h1>
               <p
