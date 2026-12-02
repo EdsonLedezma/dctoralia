@@ -447,7 +447,16 @@ export function ScheduleView() {
                                   <TableCell>
                                     {locations.find(
                                       (item) => item.id === schedule.locationId,
-                                    )?.name ?? "Por asignar"}
+                                    )?.name ??
+                                      (locations.length === 1 &&
+                                      locations[0]?.address?.trim() ? (
+                                        locations[0].name
+                                      ) : (
+                                        <span className="text-muted-foreground text-xs">
+                                          Sin sede · los pacientes no verán este
+                                          horario. Edítalo para asignarla.
+                                        </span>
+                                      ))}
                                   </TableCell>
                                   <TableCell>
                                     <Badge

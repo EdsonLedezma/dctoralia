@@ -68,6 +68,18 @@ describe("dataset demo sin conexión a base de datos", () => {
       ).toBeLessThanOrEqual(now.getTime());
     }
   });
+  it("asigna a cada horario una sede activa de su consultorio", () => {
+    for (const schedule of data.schedules)
+      expect(
+        data.locations.some(
+          (item) =>
+            item.id === schedule.locationId &&
+            item.clinicId === schedule.clinicId &&
+            item.isActive &&
+            item.address,
+        ),
+      ).toBe(true);
+  });
   it("no agenda un paciente dos veces el mismo día y no solapa horarios", () => {
     const patients = data.appointments.map(
       (item) => `${item.patientId}:${new Date(item.date).toISOString()}`,

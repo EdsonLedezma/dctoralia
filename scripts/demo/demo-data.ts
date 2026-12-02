@@ -233,6 +233,8 @@ export function buildDemoData(now = new Date()) {
         id: demoId(`schedule:${index}:${weekday}`),
         doctorId,
         clinicId,
+        // Clinics with two sites need an explicit one, or no slots are offered.
+        locationId: demoId(`location:${item.clinic}:0`),
         dayOfWeek: weekday,
         startTime: "08:00",
         endTime: "19:00",
