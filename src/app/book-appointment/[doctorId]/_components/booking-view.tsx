@@ -173,10 +173,23 @@ export function BookingView() {
           selectedSlotAvailable &&
           availabilityReady;
 
+  // The last step stays pressable so the patient learns what is missing.
+  function missingRequirement() {
+    if (contactName.trim().length < 2) return "Escribe tu nombre.";
+    if (contactPhone.trim().length < 7) return "Escribe tu teléfono con lada.";
+    if (details.symptoms.trim().length < 3)
+      return "Escribe el motivo de consulta (al menos 3 caracteres).";
+    if (!availabilityReady) return "Estamos confirmando la disponibilidad…";
+    return "Ese horario ya no está disponible. Vuelve atrás y elige otro.";
+  }
+
   async function submit() {
     if (create.isPending || submitting.current) return;
     setError(null);
-    if (!canAdvance) return;
+    if (!canAdvance) {
+      if (step === 2) setError(missingRequirement());
+      return;
+    }
     if (step < 2) {
       setStep(step + 1);
       return;
@@ -568,7 +581,7 @@ export function BookingView() {
                       className="min-w-0 flex-1 sm:flex-none"
                       type="button"
                       onClick={() => void submit()}
-                      disabled={!canAdvance || create.isPending}
+                      disabled={(step < 2 && !canAdvance) || create.isPending}
                     >
                       {create.isPending
                         ? "Enviando…"
