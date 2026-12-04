@@ -23,6 +23,7 @@ import { cn } from "~/lib/utils";
 
 export interface TimeSlotPickerProps {
   slots: string[];
+  unavailableSlots?: string[];
   selectedTime: string | null;
   onSelectTime: (time: string) => void;
   className?: string;
@@ -31,6 +32,7 @@ export interface TimeSlotPickerProps {
 
 export function TimeSlotPicker({
   slots,
+  unavailableSlots = [],
   selectedTime,
   onSelectTime,
   className,
@@ -41,29 +43,36 @@ export function TimeSlotPicker({
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
   const available = [...new Set(slots)];
+  const unavailable = [...new Set(unavailableSlots)].filter(
+    (time) => !available.includes(time),
+  );
   const selected =
     selectedTime && available.includes(selectedTime) ? selectedTime : undefined;
   const groups = [
     {
       title: "Mañana",
       Icon: Sun,
-      slots: available.filter((time) => Number(time.split(":")[0]) < 12),
+      slots: [...available, ...unavailable]
+        .filter((time) => Number(time.split(":")[0]) < 12)
+        .sort(),
     },
     {
       title: "Tarde",
       Icon: Sunset,
-      slots: available.filter((time) => {
+      slots: [...available, ...unavailable].filter((time) => {
         const hour = Number(time.split(":")[0]);
         return hour >= 12 && hour < 18;
-      }),
+      }).sort(),
     },
     {
       title: "Noche",
       Icon: Moon,
-      slots: available.filter((time) => Number(time.split(":")[0]) >= 18),
+      slots: [...available, ...unavailable]
+        .filter((time) => Number(time.split(":")[0]) >= 18)
+        .sort(),
     },
   ].filter((group) => group.slots.length > 0);
-  if (available.length === 0)
+  if (available.length === 0 && unavailable.length === 0)
     return (
       <div
         role="status"
@@ -146,17 +155,29 @@ export function TimeSlotPicker({
                     {group.title}
                   </div>
                   {group.slots.map((time) => (
-                    <RadioGroup.Item
-                      key={time}
-                      value={time}
-                      aria-label={`${time}, ${group.title}`}
-                      className="text-foreground hover:bg-accent focus-visible:ring-ring data-[state=checked]:bg-accent flex min-h-12 w-full cursor-pointer items-center justify-between rounded-xl px-4 text-base tabular-nums focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-                    >
-                      {time}
-                      <RadioGroup.Indicator>
-                        <Check className="size-4" aria-hidden="true" />
-                      </RadioGroup.Indicator>
-                    </RadioGroup.Item>
+                    available.includes(time) ? (
+                      <RadioGroup.Item
+                        key={time}
+                        value={time}
+                        aria-label={`${time}, ${group.title}, disponible`}
+                        className="text-foreground hover:bg-accent focus-visible:ring-ring data-[state=checked]:bg-accent flex min-h-12 w-full cursor-pointer items-center justify-between rounded-xl px-4 text-base tabular-nums focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                      >
+                        {time}
+                        <RadioGroup.Indicator>
+                          <Check className="size-4" aria-hidden="true" />
+                        </RadioGroup.Indicator>
+                      </RadioGroup.Item>
+                    ) : (
+                      <div
+                        key={time}
+                        aria-label={`${time}, ${group.title}, ocupado`}
+                        className="text-muted-foreground bg-muted/70 flex min-h-12 w-full cursor-not-allowed items-center justify-between rounded-xl px-4 text-base tabular-nums opacity-65"
+                        aria-disabled="true"
+                      >
+                        <span>{time}</span>
+                        <span className="text-xs">Ocupado</span>
+                      </div>
+                    )
                   ))}
                 </div>
               ))}
@@ -202,9 +223,10 @@ export function TimeSlotPicker({
                   <SelectItem
                     key={time}
                     value={time}
+                    disabled={!available.includes(time)}
                     className="min-h-12 rounded-xl px-3 text-base tabular-nums"
                   >
-                    {time}
+                    {available.includes(time) ? time : `${time} · Ocupado`}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -213,7 +235,7 @@ export function TimeSlotPicker({
         </Select>
       )}
       <p className="text-muted-foreground text-xs leading-5">
-        Los horarios corresponden a la fecha seleccionada.
+        Las horas ocupadas aparecen atenuadas y no se pueden elegir.
       </p>
     </div>
   );

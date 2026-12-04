@@ -463,9 +463,10 @@ export const useSchedule = createTRPCRouter({
           select: { date: true, time: true, duration: true },
         });
 
-        const availableSlots: Array<{
+        const slots: Array<{
           date: string;
           time: string;
+          available: boolean;
           location: {
             name: string;
             address: string;
@@ -529,12 +530,16 @@ export const useSchedule = createTRPCRouter({
               isAppointmentTimeInFuture(
                 new Date(`${dateKey}T12:00:00.000Z`),
                 time,
-              ) &&
-              !hasTimeConflict(time, slotDuration, appointmentsForDay)
+              )
             ) {
-              availableSlots.push({
+              slots.push({
                 date: dateKey,
                 time,
+                available: !hasTimeConflict(
+                  time,
+                  slotDuration,
+                  appointmentsForDay,
+                ),
                 location: {
                   name: location.name,
                   address: location.address,
@@ -547,7 +552,7 @@ export const useSchedule = createTRPCRouter({
         }
 
         return trpcSuccess(
-          availableSlots,
+          slots,
           "Slots disponibles obtenidos correctamente",
         );
       } catch {
