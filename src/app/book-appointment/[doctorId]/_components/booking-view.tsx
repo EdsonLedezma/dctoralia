@@ -144,14 +144,19 @@ export function BookingView() {
       if (params.get("resume") === "1") setStep(1);
     }
   }, [doctorId, services, today, lastDay, searchParams]);
+  const slots = slotsQuery.data?.result ?? [];
   const dates = [
-    ...new Set((slotsQuery.data?.result ?? []).map((slot) => slot.date)),
+    ...new Set(slots.filter((slot) => slot.available).map((slot) => slot.date)),
   ].sort();
-  const times = (slotsQuery.data?.result ?? [])
-    .filter((slot) => slot.date === date)
+  const daySlots = slots.filter((slot) => slot.date === date);
+  const times = daySlots
+    .filter((slot) => slot.available)
+    .map((slot) => slot.time);
+  const unavailableTimes = daySlots
+    .filter((slot) => !slot.available)
     .map((slot) => slot.time);
   const selectedSlot = slotsQuery.data?.result?.find(
-    (slot) => slot.date === date && slot.time === time,
+    (slot) => slot.date === date && slot.time === time && slot.available,
   );
   const selectedLocation = bookedLocation ?? selectedSlot?.location;
   const selectedSlotAvailable = Boolean(date && time && times.includes(time));
@@ -445,6 +450,7 @@ export function BookingView() {
                               <>
                                 <TimeSlotPicker
                                   slots={times}
+                                  unavailableSlots={unavailableTimes}
                                   selectedTime={time}
                                   onSelectTime={(value) => {
                                     setTime(value);

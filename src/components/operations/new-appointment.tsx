@@ -67,8 +67,14 @@ export function NewAppointment() {
     { doctorId, serviceId, startDate: date, endDate: date },
     { enabled: !!doctorId && !!serviceId && !!date },
   );
-  const available = (slots.data?.result ?? [])
-    .filter((slot) => slot.date === date)
+  const daySlots = (slots.data?.result ?? []).filter(
+    (slot) => slot.date === date,
+  );
+  const available = daySlots
+    .filter((slot) => slot.available)
+    .map((slot) => slot.time);
+  const unavailable = daySlots
+    .filter((slot) => !slot.available)
     .map((slot) => slot.time);
   const create = api.guestBooking.staffCreate.useMutation();
   const selectDoctor = api.agendaAdministrator.selectDoctor.useMutation();
@@ -331,6 +337,7 @@ export function NewAppointment() {
                 <TimeSlotPicker
                   selectedTime={time}
                   slots={available}
+                  unavailableSlots={unavailable}
                   onSelectTime={setTime}
                 />
               )}
