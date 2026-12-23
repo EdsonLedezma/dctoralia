@@ -1,6 +1,6 @@
 # Roadmap a producción para doctores
 
-Estado: en ejecución en la rama `feat/roadmap-produccion` (2026-12-23).
+Estado: líneas A–E implementadas e integradas en `feat/roadmap-produccion` (2026-12-23). Pendiente de pruebas manuales con PostgreSQL y Blob reales.
 
 La base técnica ya cubre multi-tenant por clínica, expediente con notas firmadas
 y enmiendas, auditoría, recetas anulables, consentimientos, reservas en
@@ -66,3 +66,19 @@ de fecha indicado para que no choquen.
   vacaciones y ver que la reserva pública y la voz no ofrecen esos horarios;
   imprimir una receta válida; registrar el cobro de una consulta y ver el corte
   del día; importar su lista de pacientes.
+
+## Pendientes antes de producción
+
+- **Next.js 16.4.3 tiene una vulnerabilidad conocida.** `next build` se detiene
+  con `SecurityFatalError` en el primer intento. Hay que actualizar Next antes
+  de desplegar.
+- **Las migraciones no reproducen el esquema completo.** Una base limpia con
+  `prisma migrate deploy` queda sin `ClinicalPrescription`,
+  `ClinicalPrescriptionMedication`, `PatientPortalAccess`,
+  `PatientPortalInvitation`, `PatientUploadGrant`, `PatientUploadReservation`,
+  `AgendaAdministrator`, `PatientAccountLink` y varias columnas, porque se
+  crearon con `db:push`. Esto es anterior a esta rama. Antes de un cliente real
+  hay que agregar una migración de reconciliación idempotente o marcarla con
+  `prisma migrate resolve` según el estado de producción.
+- Pruebas manuales por línea: ver los reportes en los mensajes de commit y en
+  `docs/ROADMAP_LINEA_E.md`.
