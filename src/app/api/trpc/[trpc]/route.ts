@@ -1,9 +1,10 @@
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
-import { type NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 
 import { env } from "~/env";
 import { appRouter } from "~/server/api/root";
 import { createTRPCContext } from "~/server/api/trpc";
+import { captureException } from "~/server/observability/server";
 import { enforceRateLimit } from "~/server/security/rate-limit";
 import { isSameOriginMutation } from "~/server/security/same-origin";
 
@@ -50,14 +51,12 @@ const handler = async (req: NextRequest) => {
     req,
     router: appRouter,
     createContext: ({ resHeaders }) => createContext(req, resHeaders),
-    onError:
-      env.NODE_ENV === "development"
-        ? ({ path, error }) => {
-            console.error(
-              `tRPC failed on ${path ?? "<no-path>"} (${error.code})`,
-            );
-          }
-        : undefined,
+    onError({ ctx, error }) {
+      if (!ctx && error.code === "INTERNAL_SERVER_ERROR" && env.SENTRY_DSN)
+        after(() => captureException(error.cause ?? error, "trpc.context"));
+      if (env.NODE_ENV === "development")
+        console.error("tRPC request failed", error.code);
+    },
   });
 };
 
