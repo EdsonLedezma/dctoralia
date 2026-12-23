@@ -68,6 +68,15 @@ export const env = createEnv({
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     GOOGLE_CALENDAR_TOKEN_KEY: z.string().regex(/^[a-f\d]{64}$/i).optional(),
+    SEP_CEDULA_LOOKUP_ENABLED: z.enum(["true", "false"]).optional(),
+    SEP_CEDULA_LOOKUP_URL: z.string().url().optional(),
+    SEP_CEDULA_LOOKUP_TOKEN: z.string().min(1).optional(),
+    ARCO_OTP_SECRET: z.string().min(32).optional(),
+    ARCO_RESEND_API_KEY: z.string().min(1).optional(),
+    ARCO_EMAIL_FROM: z.string().email().optional(),
+    ARCO_SMS_TEMPLATE: z.string().min(1).optional(),
+    PROCESSOR_AGREEMENT_GRACE_DAYS: z.string().regex(/^\d{1,3}$/).optional(),
+    ARCO_EXTRA_NONBUSINESS_DATES: z.string().optional(),
   },
 
   /**
@@ -145,6 +154,15 @@ export const env = createEnv({
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     GOOGLE_CALENDAR_TOKEN_KEY: process.env.GOOGLE_CALENDAR_TOKEN_KEY,
+    SEP_CEDULA_LOOKUP_ENABLED: process.env.SEP_CEDULA_LOOKUP_ENABLED,
+    SEP_CEDULA_LOOKUP_URL: process.env.SEP_CEDULA_LOOKUP_URL,
+    SEP_CEDULA_LOOKUP_TOKEN: process.env.SEP_CEDULA_LOOKUP_TOKEN,
+    ARCO_OTP_SECRET: process.env.ARCO_OTP_SECRET,
+    ARCO_RESEND_API_KEY: process.env.ARCO_RESEND_API_KEY,
+    ARCO_EMAIL_FROM: process.env.ARCO_EMAIL_FROM,
+    ARCO_SMS_TEMPLATE: process.env.ARCO_SMS_TEMPLATE,
+    PROCESSOR_AGREEMENT_GRACE_DAYS: process.env.PROCESSOR_AGREEMENT_GRACE_DAYS,
+    ARCO_EXTRA_NONBUSINESS_DATES: process.env.ARCO_EXTRA_NONBUSINESS_DATES,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

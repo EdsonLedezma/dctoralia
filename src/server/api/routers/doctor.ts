@@ -5,8 +5,9 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { z } from "zod";
-import type { PrismaClient, Role } from "@prisma/client";
+import type { Prisma, PrismaClient, Role } from "@prisma/client";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
+import { checkDoctorWithSep, resetLicenseReview } from "~/server/domain/doctor-verification/sep-review";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import {
   patientClinicalScope,
@@ -443,10 +444,7 @@ export const useDoctor = createTRPCRouter({
         return trpcFailure("FORBIDDEN", "No tienes acceso a este perfil", 403);
       }
       try {
-        const doctor = await ctx.db.doctor.update({
-          where: { id: doctorId },
-          data: { specialty: input.specialty },
-        });
+        const doctor = await saveCredentials(ctx.db, doctorId, { specialty: input.specialty });
         return trpcSuccess(
           doctor.specialty,
           "Especialidad actualizada correctamente",
@@ -471,10 +469,7 @@ export const useDoctor = createTRPCRouter({
         return trpcFailure("FORBIDDEN", "No tienes acceso a este perfil", 403);
       }
       try {
-        const doctor = await ctx.db.doctor.update({
-          where: { id: doctorId },
-          data: { license: input.license },
-        });
+        const doctor = await saveCredentials(ctx.db, doctorId, { license: input.license });
         return trpcSuccess(
           doctor.license,
           "Cédula profesional actualizada correctamente",
@@ -547,7 +542,7 @@ export const useDoctor = createTRPCRouter({
       z
         .object({
           specialty: z.string().optional(),
-          license: z.string().min(1).optional(),
+          license: z.string().trim().min(1).max(80).optional(),
           about: z.string().optional(),
           experience: z.number().int().min(0).optional(),
           phone: z.string().optional(),
@@ -607,9 +602,7 @@ export const useDoctor = createTRPCRouter({
           );
         }
 
-        const updated = await ctx.db.doctor.update({
-          where: { id: doctor.id },
-          data: {
+        await saveCredentials(ctx.db, doctor.id, {
             specialty: input.specialty,
             license: input.license,
             about: input.about,
@@ -621,7 +614,9 @@ export const useDoctor = createTRPCRouter({
             googleMapsUrl: input.googleMapsUrl,
             latitude: input.latitude,
             longitude: input.longitude,
-          },
+        });
+        const updated = await ctx.db.doctor.findUniqueOrThrow({
+          where: { id: doctor.id },
           include: {
             user: {
               select: { id: true, name: true, image: true, email: true },
@@ -839,3 +834,26 @@ export const useDoctor = createTRPCRouter({
       }
     }),
 });
+
+async function saveCredentials(
+  db: PrismaClient,
+  doctorId: string,
+  data: Prisma.DoctorUncheckedUpdateInput,
+) {
+  const { doctor, changed } = await db.$transaction(async (tx) => {
+    const current = await tx.doctor.findUniqueOrThrow({
+      where: { id: doctorId },
+      select: { license: true, specialty: true, updatedAt: true },
+    });
+    const changed = (data.license !== undefined && data.license !== current.license) ||
+      (data.specialty !== undefined && data.specialty !== current.specialty);
+    const doctor = await tx.doctor.update({
+      where: { id: doctorId, updatedAt: current.updatedAt },
+      data: { ...data, ...(changed && resetLicenseReview) },
+    });
+    if (changed) await tx.doctorSepLookup.deleteMany({ where: { doctorId } });
+    return { doctor, changed };
+  });
+  if (changed) await checkDoctorWithSep(db, doctorId).catch(() => undefined);
+  return doctor;
+}

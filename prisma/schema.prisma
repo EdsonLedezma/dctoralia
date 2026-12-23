@@ -132,14 +132,18 @@ model Clinic {
   patientUploadGrants         PatientUploadGrant[]
   agendaAdministrators        AgendaAdministrator[]
 
-  clinicalHistories  ClinicalHistory[]
-  consentTemplates   ConsentTemplate[]
-  informedConsents   InformedConsent[]
-  noteTemplates      ClinicalNoteTemplate[]
-  quickPhrases       ClinicalQuickPhrase[]
-  waitlistEntries    WaitlistEntry[]
-  waitlistReleases   WaitlistRelease[]
-  documentSignatures DocumentSignature[]
+  clinicalHistories    ClinicalHistory[]
+  consentTemplates     ConsentTemplate[]
+  informedConsents     InformedConsent[]
+  noteTemplates        ClinicalNoteTemplate[]
+  quickPhrases         ClinicalQuickPhrase[]
+  waitlistEntries      WaitlistEntry[]
+  waitlistReleases     WaitlistRelease[]
+  documentSignatures   DocumentSignature[]
+  privacyNotices       ClinicPrivacyNotice[]
+  processorAcceptances ClinicProcessorAcceptance[]
+  arcoRequests         ClinicArcoRequest[]
+  arcoChallenges       ClinicArcoChallenge[]
 }
 
 /// One public doctor number routes to one verified Vapi DID in one clinic.
@@ -382,6 +386,7 @@ model Doctor {
   googleCalendarEventLinks GoogleCalendarEventLink[]
   waitlistEntries          WaitlistEntry[]
   waitlistReleases         WaitlistRelease[]
+  sepLookup                DoctorSepLookup?
 
   @@index([clinicId])
   @@index([licenseVerificationStatus, createdAt, id], map: "Doctor_license_review_queue_idx")
@@ -1814,4 +1819,97 @@ model DocumentSignature {
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
 
   @@unique([clinicId, type, documentId])
+}
+
+/// Minimal evidence of the last SEP registry lookup: no raw payload or third-party personal data.
+model DoctorSepLookup {
+  doctorId   String   @id
+  license    String
+  result     String
+  profession String?
+  source     String
+  checkedAt  DateTime
+  doctor     Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+model ClinicPrivacyNotice {
+  clinicId    String
+  version     Int
+  sections    Json
+  publishedBy String
+  publishedAt DateTime @default(now())
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@id([clinicId, version])
+}
+
+model ClinicProcessorAcceptance {
+  clinicId   String
+  version    String
+  document   String
+  acceptedBy String
+  acceptedAt DateTime @default(now())
+  ip         String
+  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@id([clinicId, version])
+}
+
+enum ArcoRight {
+  ACCESS
+  RECTIFICATION
+  CANCELLATION
+  OPPOSITION
+  REVOCATION
+}
+
+enum ArcoStatus {
+  RECEIVED
+  IN_REVIEW
+  APPROVED
+  DENIED
+  FULFILLED
+}
+
+model ClinicArcoChallenge {
+  id        String   @id @default(cuid())
+  clinicId  String
+  contact   String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model ClinicArcoRequest {
+  id            String     @id @default(cuid())
+  clinicId      String
+  patientId     String?
+  requestedBy   String?
+  contact       String?
+  requester     String
+  right         ArcoRight
+  details       String
+  status        ArcoStatus @default(RECEIVED)
+  receivedAt    DateTime   @default(now())
+  responseDueAt DateTime
+  respondedAt   DateTime?
+  fulfillDueAt  DateTime?
+  fulfilledAt   DateTime?
+  response      String?
+  exportPdf     Bytes?
+  clinic        Clinic     @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, status, responseDueAt])
+  @@index([requestedBy, receivedAt])
+}
+
+model LegalRateLimit {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }

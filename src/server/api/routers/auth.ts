@@ -7,6 +7,7 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
+import { checkDoctorWithSep, resetLicenseReview } from "~/server/domain/doctor-verification/sep-review";
 
 const registerSchema = z.object({
   name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
@@ -104,8 +105,10 @@ export const authRouter = createTRPCRouter({
                 }
               : { patient: { create: { phone } } }),
           },
-          select: { id: true },
+          select: { id: true, doctor: { select: { id: true } } },
         });
+
+        if (user.doctor) await checkDoctorWithSep(ctx.db, user.doctor.id).catch(() => undefined);
 
         return trpcSuccess(
           { userId: user.id },
@@ -230,7 +233,9 @@ export const authRouter = createTRPCRouter({
       }
 
       try {
-        await ctx.db.$transaction(async (tx) => {
+        const recheck = await ctx.db.$transaction(async (tx) => {
+          const previousName = userFields.name === undefined ? undefined :
+            (await tx.user.findUnique({ where: { id: userId }, select: { name: true } }))?.name;
           // Update user basic info
           const updatedUser = await tx.user.update({
             where: { id: userId },
@@ -242,10 +247,14 @@ export const authRouter = createTRPCRouter({
           });
 
           // Update doctor specific fields if user is a doctor
-          if (updatedUser.role === "DOCTOR" && updatedUser.doctor) {
+          const doctor = updatedUser.doctor;
+          if (updatedUser.role === "DOCTOR" && doctor) {
+            const credentialsChanged = (previousName !== undefined && previousName !== updatedUser.name) ||
+              (!!specialty && specialty !== doctor.specialty);
             await tx.doctor.update({
-              where: { userId },
+              where: { userId, updatedAt: doctor.updatedAt },
               data: {
+                ...(credentialsChanged && resetLicenseReview),
                 ...(specialty && { specialty }),
                 ...(about !== undefined && { about }),
                 ...(userFields.phone !== undefined && {
@@ -254,6 +263,10 @@ export const authRouter = createTRPCRouter({
                 ...(experience !== undefined && { experience }),
               },
             });
+            if (credentialsChanged) {
+              await tx.doctorSepLookup.deleteMany({ where: { doctorId: doctor.id } });
+              return doctor.id;
+            }
           }
 
           // Update patient specific fields if user is a patient
@@ -271,6 +284,7 @@ export const authRouter = createTRPCRouter({
             });
           }
         });
+        if (recheck) await checkDoctorWithSep(ctx.db, recheck).catch(() => undefined);
 
         return trpcSuccess(null, "Perfil actualizado exitosamente");
       } catch {

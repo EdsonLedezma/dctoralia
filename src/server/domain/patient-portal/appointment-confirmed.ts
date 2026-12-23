@@ -1,6 +1,7 @@
 import { videoMessageReference } from "../telemedicine/messaging";
 import { videoEnabled } from "../telemedicine/modality";
 import type { Prisma } from "@prisma/client";
+import { clinicPrivacyHref } from "~/lib/legal/clinic-privacy";
 import { enqueueMessage } from "~/server/domain/messaging/outbox";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
 
@@ -40,7 +41,12 @@ export async function queueAppointmentConfirmation(
     }),
     tx.clinic.findUnique({
       where: { id: appointment.clinicId },
-      select: { timezone: true, name: true },
+      select: {
+        timezone: true,
+        name: true,
+        slug: true,
+        privacyNotices: { take: 1, select: { version: true } },
+      },
     }),
     tx.patientMessageConsent.findFirst({
       where: {
@@ -102,6 +108,11 @@ export async function queueAppointmentConfirmation(
               ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.locationLatitude != null && appointment.locationLongitude != null ? `${appointment.locationLatitude},${appointment.locationLongitude}` : appointment.locationAddress)}`
               : "",
           }),
+      // Approved templates may link the responsible clinic's privacy notice.
+      privacy_notice_url:
+        env.APP_URL && clinic.privacyNotices.length
+          ? new URL(clinicPrivacyHref(clinic.slug), env.APP_URL).toString()
+          : "",
     },
     idempotencyKey: `appointment-confirmed:${appointment.id}:${appointment.date.toISOString().slice(0, 10)}:${appointment.time}`,
     correlationId: appointment.id,

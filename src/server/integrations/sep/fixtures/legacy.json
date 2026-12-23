@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "idCedula": 7654321,
+      "nombre": "JUAN CARLOS",
+      "paterno": "NÚÑEZ",
+      "materno": "",
+      "titulo": "ESPECIALIDAD EN CARDIOLOGÍA",
+      "institucion": "INSTITUTO POLITÉCNICO NACIONAL",
+      "anioRegistro": 2019,
+      "sexo": "1",
+      "tipo": "C1"
+    },
+    {
+      "idCedula": 7654322,
+      "nombre": "ANA",
+      "paterno": "RUIZ",
+      "materno": "SOTO",
+      "titulo": "LICENCIATURA EN ENFERMERÍA"
+    }
+  ]
+}

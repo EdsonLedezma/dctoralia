@@ -25,6 +25,7 @@ import {
   type ConsultationDetails,
 } from "./consultation-details";
 import { authPageHref } from "~/components/auth/auth-navigation";
+import { ClinicPrivacyLink } from "~/components/legal/clinic-privacy-link";
 import { DatePicker } from "~/components/ui/date-picker";
 import { WaitlistJoin } from "~/components/waitlist/waitlist-join";
 import { TimeSlotPicker } from "~/components/ui/time-slot-picker";
@@ -794,6 +795,7 @@ export function BookingView() {
                   confirme.
                 </p>
               )}
+              <ClinicPrivacyLink doctorId={doctorId} className="mt-4" />
             </aside>
           </div>
         </div>

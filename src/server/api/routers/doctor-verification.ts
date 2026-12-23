@@ -1,4 +1,6 @@
 import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { checkDoctorWithSep, sepLookupEnabled } from "~/server/domain/doctor-verification/sep-review";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import {
   licenseReviewInput,
@@ -31,10 +33,22 @@ export const doctorVerificationRouter = createTRPCRouter({
         id: true,
         license: true,
         specialty: true,
+        sepLookup: { select: { result: true, profession: true, source: true, checkedAt: true } },
         user: { select: { name: true } },
       },
     }),
   ),
+  sepEnabled: reviewerProcedure.query(() => sepLookupEnabled()),
+  recheckSep: reviewerProcedure
+    .input(z.object({ doctorId: z.string().cuid() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!sepLookupEnabled()) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La consulta SEP no está habilitada." });
+      }
+      const result = await checkDoctorWithSep(ctx.db, input.doctorId, { force: true });
+      if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "La cédula ya no está pendiente." });
+      return { result };
+    }),
   review: reviewerProcedure
     .input(licenseReviewInput)
     .mutation(async ({ ctx, input }) => {

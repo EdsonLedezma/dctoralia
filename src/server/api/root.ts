@@ -30,6 +30,7 @@ import { stripeConnectRouter } from "~/server/api/routers/stripe-connect";
 import { reportsRouter } from "~/server/api/routers/reports";
 import { waitlistRouter } from "~/server/api/routers/waitlist";
 import { documentSignaturesRouter } from "~/server/api/routers/document-signatures";
+import { clinicLegalRouter } from "~/server/api/routers/clinic-legal";
 
 /**
  * This is the primary router for your server.
@@ -67,6 +68,7 @@ export const appRouter = createTRPCRouter({
   reports: reportsRouter,
   waitlist: waitlistRouter,
   documentSignatures: documentSignaturesRouter,
+  clinicLegal: clinicLegalRouter,
 });
 
 // export type definition of API

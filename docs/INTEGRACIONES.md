@@ -231,3 +231,28 @@ aplica al JSON clínico canónico.
 5. Repite la validación pública con y sin un bundle de pruebas. Usa
    certificados sintéticos para automatización y configura el bundle oficial
    en producción.
+
+## Cédula SEP y privacidad de clínicas
+
+### Consulta de cédula en la SEP
+
+El portal [cedulaprofesional.sep.gob.mx](https://www.cedulaprofesional.sep.gob.mx) no publica una API documentada y protege la búsqueda con captcha. El endpoint histórico `buscaCedulaJson.action` dejó de ser estable. Por eso `src/server/integrations/sep/` define la interfaz `SepRegistry` y un parser probado con fixtures que acepta el formato actual (`cedula`, `nombre`, `primerApellido`, `segundoApellido`, `profesion`) y el histórico (`{ items: [{ idCedula, nombre, paterno, materno, titulo }] }`).
+
+1. Contrata o despliega un servicio con acceso autorizado al registro que reciba `POST {"numCedula": "..."}` y devuelva ese JSON (404 si no existe). Configura `SEP_CEDULA_LOOKUP_URL` (HTTPS), `SEP_CEDULA_LOOKUP_TOKEN` (opcional, se envía como `Authorization: Bearer`) y `SEP_CEDULA_LOOKUP_ENABLED=true`.
+2. Al registrarse un médico o cambiar cédula, nombre o especialidad, la cédula vuelve a `PENDING` y se consulta. Si nombre (sin acentos, títulos ni distinción de mayúsculas, con apellidos en cualquier orden) y profesión coinciden, queda `VERIFIED` con la nota «Verificada con SEP · Fuente: SEP · Registro Nacional de Profesionistas». Una coincidencia parcial, sin resultados, error o límite deja la cédula `PENDING` con el resultado adjunto para el administrador.
+3. Sólo se guarda la cédula consultada, el resultado, la profesión registrada, la fuente y la fecha (`DoctorSepLookup`). Hay caché de una hora por instancia, un máximo global de 30 consultas por minuto (`LegalRateLimit`) y un tiempo límite de 3 s. Un fallo nunca bloquea el registro.
+4. En `/admin/verificaciones` el botón **Reconsultar SEP** repite la consulta (como máximo una vez por minuto por médico).
+
+### Aviso de privacidad, ARCO y contrato de encargo
+
+Cada clínica es responsable del tratamiento de los datos de sus pacientes y Dopilot es encargado.
+
+- **Aviso de privacidad**: en **Privacidad** (dashboard), el OWNER o ADMIN edita la plantilla LFPDPPP generada con el nombre, domicilio y contacto de la clínica. Cada publicación crea una versión. El dueño ve un aviso de revisión legal obligatoria que no se muestra a pacientes. El aviso vigente se publica en `/privacidad/<slug>` y se enlaza en la reserva, el portal (`/patient/privacidad`), el detalle de cita y la variable `privacy_notice_url` de la confirmación por WhatsApp (requiere `APP_URL`; agrégala a la plantilla aprobada si se desea mostrar).
+- **Solicitudes ARCO**: el paciente las presenta desde su portal; cualquier persona, desde el aviso público tras verificar un código enviado por correo (Resend: `ARCO_RESEND_API_KEY`, `ARCO_EMAIL_FROM`) o SMS (Sent: `ARCO_SMS_TEMPLATE` con `{{code}}`). Ambos requieren `ARCO_OTP_SECRET`. Sin ellos, el aviso indica usar el contacto de privacidad. Los plazos se calculan en días hábiles de la zona del consultorio (20 para responder, 15 para hacer efectiva la respuesta procedente) excluyendo fines de semana y descansos obligatorios de la LFT; agrega días inhábiles como Jueves y Viernes Santo o jornadas electorales en `ARCO_EXTRA_NONBUSINESS_DATES`. La bandeja marca vencidas y próximas a vencer (3 días hábiles) y el menú muestra el número de alertas. Cada cambio de estado queda en `ClinicalAuditEvent`. Para Acceso procedente se puede adjuntar la exportación PDF del expediente; la cancelación añade la explicación sobre conservación de cinco años (NOM-004-SSA3-2012) sin borrar el expediente.
+- **Contrato de encargo**: versionado en `PROCESSOR_RELEASES` (`src/server/domain/clinic-legal/processor.ts`). Para publicar una versión nueva agrega una entrada al final; no edites una publicada. El OWNER lo acepta desde **Privacidad**; se guarda versión, texto, usuario, fecha e IP, y el PDF aceptado se descarga en `/api/clinic-legal/contract/<versión>`. Las clínicas creadas antes de una versión conservan acceso `PROCESSOR_AGREEMENT_GRACE_DAYS` días (30 por omisión); las nuevas deben aceptar antes de usar funciones clínicas protegidas con `requireProcessorAgreement` (hoy: exportación del expediente y adjunto ARCO).
+
+### Prueba manual
+
+1. Con `SEP_CEDULA_LOOKUP_ENABLED=true` y un doble HTTPS que devuelva `src/server/integrations/sep/fixtures/current.json`, registra un médico «María José Pérez López», especialidad medicina general, cédula `12345678`: debe quedar verificado. Cambia la especialidad a cardiología: vuelve a pendiente con resultado parcial. Usa **Reconsultar SEP**. Apaga el doble y repite: el registro se completa y queda «Servicio no disponible».
+2. Como OWNER abre **Privacidad**, acepta el contrato, descarga el PDF, publica el aviso y ábrelo en `/privacidad/<slug>`. Comprueba el enlace en la reserva y en el detalle de una cita.
+3. Como paciente con acceso al portal envía una solicitud de Cancelación desde **Privacidad**. Desde el aviso público envía otra de Acceso con verificación por correo. En el dashboard pásalas a revisión, responde y adjunta el expediente a la de Acceso; descarga el adjunto desde el portal y verifica el texto de conservación en la cancelación.
