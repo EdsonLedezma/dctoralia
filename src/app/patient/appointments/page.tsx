@@ -104,7 +104,8 @@ export default function PatientAppointmentsPage() {
     status: appointment.status.toLowerCase(),
     location: "",
     address: "",
-    phone: appointment.doctor.phone,
+    phone: appointment.changePolicy?.phone || appointment.doctor.phone,
+    changePolicy: appointment.changePolicy,
     diagnosis: appointment.notes ?? "",
   }));
   const currentAppointment = appointments.find(
@@ -328,6 +329,22 @@ export default function PatientAppointmentsPage() {
                       {dayAppointments.map(({ id }) => {
                         const appointment = appointmentsById.get(id);
                         if (!appointment) return null;
+                        const active =
+                          appointment.status === "confirmed" ||
+                          appointment.status === "pending";
+                        const deadline = appointment.changePolicy?.deadline;
+                        const now = new Date();
+                        const upcoming = appointment.changePolicy
+                          ? appointment.changePolicy.start > now
+                          : isUpcomingAppointment(
+                              appointment.date,
+                              appointment.time,
+                              now,
+                              appointment.timezone,
+                            );
+                        const pastDeadline = Boolean(
+                          deadline && now > deadline,
+                        );
                         return (
                           <li key={id} className="py-3 first:pt-0 last:pb-0">
                             <div className="flex items-start justify-between gap-3">
@@ -354,6 +371,11 @@ export default function PatientAppointmentsPage() {
                                 {appointment.diagnosis}
                               </p>
                             )}
+                            {active && upcoming && pastDeadline && (
+                              <p className="text-muted-foreground mt-2 text-sm">
+                                Para cancelar o reagendar, llama al consultorio.
+                              </p>
+                            )}
                             <div className="mt-3 flex flex-wrap gap-1.5">
                               <Link
                                 href={`/patient/appointments/${appointment.id}`}
@@ -362,39 +384,30 @@ export default function PatientAppointmentsPage() {
                                   Ver detalles
                                 </Button>
                               </Link>
-                              {(appointment.status === "confirmed" ||
-                                appointment.status === "pending") &&
-                                isUpcomingAppointment(
-                                  appointment.date,
-                                  appointment.time,
-                                  new Date(),
-                                  appointment.timezone,
-                                ) && (
-                                  <>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() =>
-                                        openRescheduleDialog(
-                                          appointment.id,
-                                          appointment.date,
-                                          appointment.time,
-                                        )
-                                      }
-                                    >
-                                      Reagendar
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() =>
-                                        handleCancel(appointment.id)
-                                      }
-                                    >
-                                      Cancelar
-                                    </Button>
-                                  </>
-                                )}
+                              {active && upcoming && !pastDeadline && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() =>
+                                      openRescheduleDialog(
+                                        appointment.id,
+                                        appointment.date,
+                                        appointment.time,
+                                      )
+                                    }
+                                  >
+                                    Reagendar
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleCancel(appointment.id)}
+                                  >
+                                    Cancelar
+                                  </Button>
+                                </>
+                              )}
                               {appointment.phone && (
                                 <Button size="sm" variant="ghost" asChild>
                                   <a href={`tel:${appointment.phone}`}>

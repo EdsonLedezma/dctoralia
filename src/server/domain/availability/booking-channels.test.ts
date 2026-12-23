@@ -28,6 +28,21 @@ function fixture() {
     name: "Consultorio",
     address: "Reforma 1",
   };
+  const appointment = {
+    id: "appointment",
+    clinicId: line.clinicId,
+    clinic: { timezone },
+    location: null,
+    doctor: {
+      clinic: { timezone },
+      phone: "+525512345678",
+      bookingSettings: null,
+    },
+    date: new Date("2026-12-01T00:00:00Z"),
+    time: "09:00",
+    duration: 30,
+    status: "CONFIRMED",
+  };
   const tx = {
     doctor: {
       findFirst: vi.fn().mockResolvedValue({
@@ -74,13 +89,8 @@ function fixture() {
     },
     appointment: {
       findMany: vi.fn().mockResolvedValue([]),
-      findFirst: vi.fn().mockResolvedValue({
-        id: "appointment",
-        date: new Date("2026-12-01T00:00:00Z"),
-        time: "09:00",
-        duration: 30,
-        status: "CONFIRMED",
-      }),
+      findFirst: vi.fn().mockResolvedValue(appointment),
+      findUnique: vi.fn().mockResolvedValue(appointment),
       create: vi.fn(),
       update: vi.fn(),
     },

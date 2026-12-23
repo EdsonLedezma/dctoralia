@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import type { LicenseVerificationStatus } from "@prisma/client";
 import { useSession } from "next-auth/react";
@@ -35,10 +36,12 @@ function formatDate(value: Date, options: Intl.DateTimeFormatOptions) {
 }
 
 export function DoctorOverview({
+  calendarAction,
   licenseStatus,
 }: {
+  calendarAction?: ReactNode;
   licenseStatus?: LicenseVerificationStatus;
-}) {
+} = {}) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -217,6 +220,9 @@ export function DoctorOverview({
                   Nueva cita
                 </Link>
               </Button>
+              {calendarAction && (
+                <div className="col-span-2">{calendarAction}</div>
+              )}
             </div>
           </motion.header>
 

@@ -59,6 +59,7 @@ const labels: { [key: string]: string } = {
   subjective: "Subjetivo / evolución",
   objective: "Objetivo / exploración",
   assessment: "Valoración clínica",
+  diagnoses: "Diagnósticos CIE-10",
   plan: "Plan e indicaciones",
   signedAt: "Firma de la nota",
   authoredBy: "Profesional",

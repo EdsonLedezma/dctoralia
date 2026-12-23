@@ -103,7 +103,15 @@ export default function PatientAppointmentDetailPage() {
 function AppointmentContent({ appointment }: { appointment: Appointment }) {
   const doctorName = appointment.doctor?.user?.name ?? "Doctor";
   const doctorEmail = appointment.doctor?.user?.email;
-  const doctorPhone = appointment.doctor?.phone;
+  const doctorPhone =
+    appointment.changePolicy?.phone || appointment.doctor?.phone;
+  const now = new Date();
+  const policy = appointment.changePolicy;
+  const blocked =
+    policy?.deadline &&
+    now > policy.deadline &&
+    now < policy.start &&
+    (appointment.status === "CONFIRMED" || appointment.status === "PENDING");
 
   return (
     <MotionList className="space-y-6">
@@ -207,6 +215,11 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
       )}
 
       <InfoSection title="Contacto del consultorio">
+        {blocked && (
+          <p className="text-muted-foreground mb-2 text-sm">
+            Para cancelar o reagendar, llama al consultorio.
+          </p>
+        )}
         <div className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {doctorPhone && (
             <a

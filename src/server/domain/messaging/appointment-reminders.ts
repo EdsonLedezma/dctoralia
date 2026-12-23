@@ -28,7 +28,11 @@ type AppointmentForReminder = {
   doctor: { user: { name: string | null } };
 };
 
-function appointmentInstant(date: Date, time: string, timeZone: string): Date {
+export function appointmentInstant(
+  date: Date,
+  time: string,
+  timeZone: string,
+): Date {
   const [hour, minute] = time.split(":").map(Number);
   return localTimeToUtc(
     {

@@ -140,6 +140,7 @@ describe("opening a booked clinical encounter", () => {
     );
     await ensureAppointmentEncounter(db, actor, input);
     expect(create).toHaveBeenCalledWith({
+      include: expect.objectContaining({ diagnoses: expect.any(Object) }),
       data: expect.objectContaining({
         appointmentId: "appointment",
         authoredByUserId: "doctor-user",
@@ -163,6 +164,7 @@ describe("opening a booked clinical encounter", () => {
     );
     expect(await ensureAppointmentEncounter(db, actor, input)).toEqual(draft);
     expect(find).toHaveBeenLastCalledWith({
+      include: expect.objectContaining({ diagnoses: expect.any(Object) }),
       where: expect.objectContaining({
         appointmentId: input.appointmentId,
         clinicId: actor.clinicId,

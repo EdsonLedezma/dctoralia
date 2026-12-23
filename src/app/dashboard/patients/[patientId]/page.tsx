@@ -29,6 +29,13 @@ import {
 } from "lucide-react";
 
 import DashboardWrapper from "~/components/auth/DashboardWrapper";
+import { ClinicalHistoryPanel } from "~/components/clinical/clinical-history-panel";
+import { ConsentPanel } from "~/components/clinical/consent-panel";
+import {
+  DiagnosisPicker,
+  NoteTools,
+  type EncounterDiagnosisSelection,
+} from "~/components/clinical/encounter-note-tools";
 import { ClinicalOrdersPanel } from "~/components/clinical/clinical-orders-panel";
 import { DocumentDownloadButton } from "~/components/clinical/document-download-button";
 import { PrescriptionForm } from "~/components/clinical/prescription-form";
@@ -129,6 +136,7 @@ function ClinicalPatientView({ params }: Props) {
   const [subjective, setSubjective] = useState("");
   const [objective, setObjective] = useState("");
   const [assessment, setAssessment] = useState("");
+  const [diagnoses, setDiagnoses] = useState<EncounterDiagnosisSelection[]>([]);
   const [plan, setPlan] = useState("");
   const [patientSummary, setPatientSummary] = useState("");
   const [prescriptionEncounterId, setPrescriptionEncounterId] = useState("");
@@ -167,6 +175,7 @@ function ClinicalPatientView({ params }: Props) {
     setSubjective("");
     setObjective("");
     setAssessment("");
+    setDiagnoses([]);
     setPlan("");
     setPatientSummary("");
     setSigningEncounterId("");
@@ -220,6 +229,7 @@ function ClinicalPatientView({ params }: Props) {
       setSubjective(encounter.subjective ?? "");
       setObjective(encounter.objective ?? "");
       setAssessment(encounter.assessment ?? "");
+      setDiagnoses(encounter.diagnoses);
       setPlan(encounter.plan ?? "");
       setPatientSummary(encounter.patientSummary ?? "");
       if (encounter.episodeId) setEpisodeId(encounter.episodeId);
@@ -258,6 +268,7 @@ function ClinicalPatientView({ params }: Props) {
       setSubjective("");
       setObjective("");
       setAssessment("");
+      setDiagnoses([]);
       setPlan("");
       setPatientSummary("");
       setSigningEncounterId("");
@@ -337,6 +348,7 @@ function ClinicalPatientView({ params }: Props) {
       subjective: subjective.trim() || null,
       objective: objective.trim() || null,
       assessment: assessment.trim() || null,
+      diagnoses,
       plan: plan.trim() || null,
       patientSummary: patientSummary.trim() || null,
     };
@@ -369,6 +381,7 @@ function ClinicalPatientView({ params }: Props) {
     subjective: string | null;
     objective: string | null;
     assessment: string | null;
+    diagnoses: EncounterDiagnosisSelection[];
     plan: string | null;
     patientSummary: string | null;
   }) => {
@@ -377,6 +390,7 @@ function ClinicalPatientView({ params }: Props) {
     setSubjective(encounter.subjective ?? "");
     setObjective(encounter.objective ?? "");
     setAssessment(encounter.assessment ?? "");
+    setDiagnoses(encounter.diagnoses);
     setPlan(encounter.plan ?? "");
     setPatientSummary(encounter.patientSummary ?? "");
     document.getElementById("encounter-form")?.scrollIntoView({
@@ -598,6 +612,17 @@ function ClinicalPatientView({ params }: Props) {
                     </span>
                   </div>
                 </header>
+                <ClinicalHistoryPanel key={patientId} patientId={patientId} />
+                <ConsentPanel
+                  key={`consents-${patientId}`}
+                  patientId={patientId}
+                  encounters={result.encounters}
+                  currentEncounterId={
+                    result.encounters.some(({ id }) => id === encounterId)
+                      ? encounterId
+                      : undefined
+                  }
+                />
 
                 <PatientImportNotes patientId={patientId} />
 
@@ -818,6 +843,20 @@ function ClinicalPatientView({ params }: Props) {
                               }
                               className="space-y-4"
                             >
+                              <NoteTools
+                                current={{
+                                  subjective,
+                                  objective,
+                                  assessment,
+                                  plan,
+                                }}
+                                onApply={(values) => {
+                                  setSubjective(values.subjective);
+                                  setObjective(values.objective);
+                                  setAssessment(values.assessment);
+                                  setPlan(values.plan);
+                                }}
+                              />
                               <div className="grid gap-4 sm:grid-cols-2">
                                 <Field
                                   id="encounter-chief-complaint"
@@ -872,6 +911,10 @@ function ClinicalPatientView({ params }: Props) {
                                   />
                                 </Field>
                               </div>
+                              <DiagnosisPicker
+                                values={diagnoses}
+                                onChange={setDiagnoses}
+                              />
                               <Field
                                 id="encounter-plan"
                                 label="Plan de atención"
@@ -1044,6 +1087,25 @@ function ClinicalPatientView({ params }: Props) {
                                 </strong>{" "}
                                 {encounter.assessment}
                               </p>
+                            )}
+                            {encounter.diagnoses.length > 0 && (
+                              <div className="mt-2 text-sm">
+                                <p className="font-medium">
+                                  Diagnósticos CIE-10
+                                </p>
+                                <ul className="text-muted-foreground">
+                                  {encounter.diagnoses.map(
+                                    ({ code, description, isPrimary }) => (
+                                      <li key={code}>
+                                        {code} · {description}
+                                        {isPrimary
+                                          ? " · Principal"
+                                          : " · Secundario"}
+                                      </li>
+                                    ),
+                                  )}
+                                </ul>
+                              </div>
                             )}
                             {encounter.plan && (
                               <p className="text-foreground mt-2 text-sm leading-6">
@@ -1472,11 +1534,13 @@ function ClinicalPatientView({ params }: Props) {
                       episodeId={episodeId}
                       assessments={result.outcomeAssessments}
                     />
-                    <ObservationPanel
-                      patientId={patientId}
-                      episodeId={episodeId}
-                      observations={result.clinicalObservations}
-                    />
+                    <div id="clinical-vital-signs" className="scroll-mt-6">
+                      <ObservationPanel
+                        patientId={patientId}
+                        episodeId={episodeId}
+                        observations={result.clinicalObservations}
+                      />
+                    </div>
                   </div>
 
                   <aside className="space-y-6">
@@ -1803,6 +1867,7 @@ function ClinicalPatientView({ params }: Props) {
                         subjective: subjective.trim() || null,
                         objective: objective.trim() || null,
                         assessment: assessment.trim() || null,
+                        diagnoses,
                         plan: plan.trim() || null,
                         patientSummary: patientSummary.trim() || null,
                       });

@@ -1,3 +1,4 @@
+import { patientAppointmentChangeMessage } from "~/server/domain/appointments/cancellation-policy";
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import {
@@ -126,7 +127,10 @@ export async function executeVoiceAppointment(
             status: "ACTIVE",
             enabled: true,
             mutationsEnabled: true,
-            doctor: { clinicId: line.clinicId },
+            doctor: {
+              clinicId: line.clinicId,
+              licenseVerificationStatus: "VERIFIED",
+            },
             clinic: {
               subscription: {
                 voiceAgentEnabled: true,
@@ -197,6 +201,12 @@ export async function executeVoiceAppointment(
         if (current && !["PENDING", "CONFIRMED"].includes(current.status))
           throw new VoiceCommandError("Esta cita ya no admite cambios.");
         if (current) {
+          const message = await patientAppointmentChangeMessage(
+            tx,
+            current.id,
+            now,
+          );
+          if (message) throw new VoiceCommandError(message);
           const attendance = await tx.appointmentLifecycleEvent.findFirst({
             where: {
               appointmentId: current.id,

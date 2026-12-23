@@ -72,6 +72,21 @@ export function resolveTimeZone(value: string | null | undefined): string {
   return "America/Mexico_City";
 }
 
+export function appointmentTimeZone({
+  clinic,
+  doctor,
+  location,
+}: {
+  clinic: { timezone: string } | null;
+  doctor: { clinic: { timezone: string } | null };
+  location: { timezone: string | null } | null;
+}): string {
+  // The shared availability engine books local times in the clinic's zone.
+  return resolveTimeZone(
+    clinic?.timezone ?? doctor.clinic?.timezone ?? location?.timezone,
+  );
+}
+
 export function clockTime(minute: number): string {
   return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 }

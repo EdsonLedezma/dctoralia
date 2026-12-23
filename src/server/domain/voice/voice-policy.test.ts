@@ -138,3 +138,81 @@ describe("voice identity and opt-in", () => {
     appointments.mockRestore();
   });
 });
+
+describe("voice appointment cancellation notice", () => {
+  it.each([
+    { name: "cancel_appointment", appointmentId: "appointment" },
+    {
+      name: "reschedule_appointment",
+      appointmentId: "appointment",
+      date: "2026-12-26",
+      time: "11:00",
+    },
+  ] as const)(
+    "blocks $name before changing a booked appointment",
+    async (command) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-23T15:30:00Z"));
+      try {
+        const attendance = vi.fn();
+        const update = vi.fn();
+        const appointment = {
+          id: command.appointmentId,
+          clinicId: line.clinicId,
+          status: "CONFIRMED",
+          clinic: line.clinic,
+          date: new Date("2026-12-24T00:00:00Z"),
+          time: "09:00",
+          location: { timezone: "America/Tijuana" },
+          doctor: {
+            clinic: line.clinic,
+            phone: "+525511111111",
+            bookingSettings: {
+              clinicId: line.clinicId,
+              supportPhone: "+525512345678",
+              cancellationNoticeHours: 24,
+            },
+          },
+        };
+        const tx = {
+          voiceAgentLine: { findFirst: vi.fn().mockResolvedValue(line) },
+          voiceCallSession: {
+            findUnique: vi.fn().mockResolvedValue({
+              id: "session",
+              lineId: line.id,
+              patientId: "patient",
+              expiresAt: new Date("2026-12-23T16:00:00Z"),
+            }),
+          },
+          voiceToolOperation: { findUnique: vi.fn().mockResolvedValue(null) },
+          patient: { findUnique: vi.fn().mockResolvedValue({ id: "patient" }) },
+          appointment: {
+            findFirst: vi.fn().mockResolvedValue(appointment),
+            findUnique: vi.fn().mockResolvedValue(appointment),
+            update,
+          },
+          appointmentLifecycleEvent: { findFirst: attendance },
+        };
+        const database = {
+          $transaction: vi.fn((callback: (client: typeof tx) => unknown) =>
+            callback(tx),
+          ),
+        } as unknown as PrismaClient;
+
+        await expect(
+          executeVoiceAppointment(database, line, otherId, command),
+        ).rejects.toThrow(/24 horas.*\+525512345678/);
+        expect(tx.appointment.findFirst).toHaveBeenCalledWith({
+          where: {
+            id: command.appointmentId,
+            ...voiceAppointmentScope(line, "patient"),
+          },
+        });
+        expect(attendance).not.toHaveBeenCalled();
+        expect(update).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+});

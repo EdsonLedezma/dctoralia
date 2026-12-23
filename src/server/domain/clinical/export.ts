@@ -104,6 +104,10 @@ export async function generateClinicalExport(
             subjective: true,
             objective: true,
             assessment: true,
+            diagnoses: {
+              select: { code: true, description: true, isPrimary: true },
+              orderBy: [{ isPrimary: "desc" }, { code: "asc" }],
+            },
             plan: true,
             signedAt: true,
             authoredBy: { select: { name: true } },
@@ -319,6 +323,13 @@ export async function generateClinicalExport(
     patient,
     patientReportedHistory: medicalHistory,
     ...sections,
+    encounters: sections.encounters.map(({ diagnoses, ...encounter }) => ({
+      ...encounter,
+      diagnoses: diagnoses.map(
+        ({ code, description, isPrimary }) =>
+          `${code} · ${description} · ${isPrimary ? "Principal" : "Secundario"}`,
+      ),
+    })),
     // Clinical files are metadata only. Each binary remains behind its authenticated route.
     fileContentsIncluded: false,
   };
