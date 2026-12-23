@@ -26,6 +26,7 @@ import {
 } from "./consultation-details";
 import { authPageHref } from "~/components/auth/auth-navigation";
 import { DatePicker } from "~/components/ui/date-picker";
+import { WaitlistJoin } from "~/components/waitlist/waitlist-join";
 import { TimeSlotPicker } from "~/components/ui/time-slot-picker";
 import { parseCalendarDate } from "~/components/ui/date-picker.utils";
 import { api } from "~/trpc/react";
@@ -166,6 +167,7 @@ export function BookingView() {
     const suggestedServiceId = params.get("serviceId");
     if (!services.some((item) => item.id === suggestedServiceId)) return;
     setServiceId(suggestedServiceId ?? "");
+    if (params.get("waitlist") === "1") setStep(1);
     const suggestedDate = params.get("date") ?? "";
     const suggestedTime = params.get("time") ?? "";
     if (
@@ -499,13 +501,32 @@ export function BookingView() {
                             </Button>
                           </div>
                         ) : dates.length === 0 ? (
-                          <p
-                            role="status"
-                            className="bg-muted mt-6 rounded-xl p-5 text-sm"
-                          >
-                            No hay horarios libres en el próximo mes. Puedes
-                            elegir otro doctor.
-                          </p>
+                          <div className="bg-muted mt-6 space-y-3 rounded-xl p-5 text-sm">
+                            <p role="status">
+                              No hay horarios libres en el próximo mes.
+                            </p>
+                            {session?.user.role === "PATIENT" && serviceId ? (
+                              <WaitlistJoin
+                                key={`${doctorId}:${serviceId}`}
+                                doctorId={doctorId}
+                                serviceId={serviceId}
+                                today={today}
+                                firstDate={today}
+                                lastDate={lastDay}
+                              />
+                            ) : status === "unauthenticated" && serviceId ? (
+                              <Button asChild variant="outline">
+                                <Link
+                                  href={authPageHref(
+                                    "/login",
+                                    `/book-appointment/${doctorId}?${new URLSearchParams({ serviceId, waitlist: "1", from: directoryHref })}`,
+                                  )}
+                                >
+                                  Iniciar sesión para entrar a lista de espera
+                                </Link>
+                              </Button>
+                            ) : null}
+                          </div>
                         ) : (
                           <div className="mt-6 space-y-5">
                             <div className="space-y-2">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
+import { WaitlistJoin } from "~/components/waitlist/waitlist-join";
 import { OperationsShell } from "./operations-shell";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -345,6 +346,17 @@ export function NewAppointment() {
                   slots={available}
                   unavailableSlots={unavailable}
                   onSelectTime={setTime}
+                />
+              )}
+              {existingPatientId && doctorId && serviceId && (
+                <WaitlistJoin
+                  key={`${doctorId}:${serviceId}:${existingPatientId}:${date}`}
+                  doctorId={doctorId}
+                  serviceId={serviceId}
+                  patientId={existingPatientId}
+                  today={today}
+                  firstDate={date}
+                  lastDate={date}
                 />
               )}
               <label className="flex min-h-11 items-center gap-3 text-xs leading-5">

@@ -69,6 +69,12 @@ function fixture(modality: "PRESENCIAL" | "VIDEO" = "PRESENCIAL") {
         return { count: 1 };
       }),
     },
+    doctor: {
+      findUnique: vi.fn().mockResolvedValue({
+        clinicId: "clinic",
+        bookingSettings: null,
+      }),
+    },
     appointment: {
       findFirst: vi.fn().mockResolvedValue({
         id: "appointment",

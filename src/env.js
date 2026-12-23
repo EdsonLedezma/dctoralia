@@ -51,6 +51,7 @@ export const env = createEnv({
     SENT_TEST_TEMPLATE: z.string().min(1).optional(),
     SENT_APPOINTMENT_REMINDER_TEMPLATE: z.string().min(1).optional(),
     SENT_FOLLOW_UP_REMINDER_TEMPLATE: z.string().min(1).optional(),
+    SENT_WAITLIST_OFFER_TEMPLATE: z.string().min(1).optional(),
     SENT_ENABLED: z.enum(["true", "false"]).default("false"),
     SENT_SANDBOX: z.enum(["true", "false"]).default("true"),
     VAPI_API_KEY: z.string().min(1).optional(),
@@ -125,6 +126,7 @@ export const env = createEnv({
       process.env.SENT_APPOINTMENT_REMINDER_TEMPLATE,
     SENT_FOLLOW_UP_REMINDER_TEMPLATE:
       process.env.SENT_FOLLOW_UP_REMINDER_TEMPLATE,
+    SENT_WAITLIST_OFFER_TEMPLATE: process.env.SENT_WAITLIST_OFFER_TEMPLATE,
     SENT_ENABLED: process.env.SENT_ENABLED,
     SENT_SANDBOX: process.env.SENT_SANDBOX,
     VAPI_API_KEY: process.env.VAPI_API_KEY,

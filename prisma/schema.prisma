@@ -137,6 +137,8 @@ model Clinic {
   informedConsents  InformedConsent[]
   noteTemplates     ClinicalNoteTemplate[]
   quickPhrases      ClinicalQuickPhrase[]
+  waitlistEntries   WaitlistEntry[]
+  waitlistReleases  WaitlistRelease[]
 }
 
 /// One public doctor number routes to one verified Vapi DID in one clinic.
@@ -377,6 +379,8 @@ model Doctor {
   calendarFeed             DoctorCalendarFeed?
   googleCalendar           GoogleCalendarConnection?
   googleCalendarEventLinks GoogleCalendarEventLink[]
+  waitlistEntries          WaitlistEntry[]
+  waitlistReleases         WaitlistRelease[]
 
   @@index([clinicId])
   @@index([licenseVerificationStatus, createdAt, id], map: "Doctor_license_review_queue_idx")
@@ -434,6 +438,7 @@ model Patient {
 
   clinicalHistories ClinicalHistory[]
   informedConsents  InformedConsent[]
+  waitlistEntries   WaitlistEntry[]
 
   @@index([clinicId])
 }
@@ -480,9 +485,10 @@ model Service {
 
   modality ServiceModality @default(PRESENCIAL)
 
-  doctor       Doctor        @relation("DoctorServices", fields: [doctorId], references: [id], onDelete: Cascade)
-  clinic       Clinic?       @relation("ClinicServices", fields: [clinicId], references: [id], onDelete: SetNull)
-  appointments Appointment[] @relation("ServiceAppointments")
+  doctor          Doctor          @relation("DoctorServices", fields: [doctorId], references: [id], onDelete: Cascade)
+  clinic          Clinic?         @relation("ClinicServices", fields: [clinicId], references: [id], onDelete: SetNull)
+  appointments    Appointment[]   @relation("ServiceAppointments")
+  waitlistEntries WaitlistEntry[]
 
   @@index([clinicId, isActive])
 }
@@ -531,11 +537,13 @@ model Appointment {
   clinicalEncounter ClinicalEncounter?
   lifecycleEvents   AppointmentLifecycleEvent[]
   payments          AppointmentPayment[]
+  waitlistOffer     WaitlistOffer?
 
   @@unique([id, clinicId])
   @@index([refundPending])
   @@index([clinicId, date, status])
   @@index([locationId, date])
+  @@index([clinicId, patientId, status, date])
 }
 
 model AppointmentPayment {
@@ -1273,6 +1281,7 @@ enum PatientMessagePurpose {
   PORTAL_INVITATION
   APPOINTMENT_REMINDER
   FOLLOW_UP_REMINDER
+  WAITLIST_OFFER
 }
 
 enum MessageDeliveryStatus {
@@ -1295,6 +1304,7 @@ enum NotificationType {
   APPOINTMENT_COMPLETED
   FOLLOW_UP_TASK_ASSIGNED
   FOLLOW_UP_TASK_DUE
+  WAITLIST_OFFER
 }
 
 model ValidationFeedback {
@@ -1684,4 +1694,90 @@ model GoogleCalendarEventLink {
   doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@id([doctorId, clinicId, googleSubject, appointmentId])
+}
+
+enum WaitlistStatus {
+  ACTIVE
+  OFFERED
+  BOOKED
+  EXPIRED
+  CANCELLED
+}
+
+enum WaitlistChannel {
+  APP
+  SMS
+  WHATSAPP
+}
+
+enum WaitlistOfferStatus {
+  PENDING
+  BOOKED
+  EXPIRED
+  UNAVAILABLE
+}
+
+model WaitlistEntry {
+  id         String          @id @default(cuid())
+  clinicId   String
+  doctorId   String
+  patientId  String
+  serviceId  String?
+  startDate  DateTime        @db.Date
+  endDate    DateTime        @db.Date
+  validUntil DateTime
+  windows    Json
+  channel    WaitlistChannel @default(APP)
+  status     WaitlistStatus  @default(ACTIVE)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  clinic  Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctor  Doctor          @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  service Service?        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  offers  WaitlistOffer[]
+
+  @@index([clinicId, doctorId, status, createdAt, id])
+  @@index([patientId, status])
+  @@index([status, validUntil])
+}
+
+model WaitlistRelease {
+  // Appointment lifecycle event or deleted schedule exception, namespaced by source.
+  id       String          @id
+  clinicId String
+  doctorId String
+  startsAt DateTime
+  endsAt   DateTime
+  readyAt  DateTime?
+  clinic   Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctor   Doctor          @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  offers   WaitlistOffer[]
+
+  @@index([readyAt, id])
+}
+
+model WaitlistOffer {
+  id            String              @id @default(cuid())
+  releaseId     String
+  entryId       String
+  serviceId     String
+  locationId    String
+  date          DateTime            @db.Date
+  time          String
+  duration      Int
+  tokenHash     String              @unique
+  status        WaitlistOfferStatus @default(PENDING)
+  createdAt     DateTime            @default(now())
+  expiresAt     DateTime
+  appointmentId String?             @unique
+
+  release     WaitlistRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  entry       WaitlistEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  appointment Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@unique([releaseId, entryId])
+  @@index([entryId, status])
+  @@index([createdAt])
 }

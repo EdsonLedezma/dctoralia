@@ -20,13 +20,15 @@ export function safeAuthReturnPath(
       matches("/dashboard") ||
       matches("/patient") ||
       matches("/book-appointment") ||
-      matches("/doctor")
+      matches("/doctor") ||
+      url.pathname === "/lista-de-espera/oferta"
     )
   )
     return null;
   if (
     (role === "PATIENT" && matches("/dashboard")) ||
-    (role === "DOCTOR" && matches("/patient"))
+    (role === "DOCTOR" &&
+      (matches("/patient") || url.pathname === "/lista-de-espera/oferta"))
   )
     return null;
   return `${url.pathname}${url.search}${url.hash}`;

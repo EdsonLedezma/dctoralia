@@ -7,6 +7,7 @@ import {
   automaticRefundDue,
   requestDepositRefund,
 } from "~/server/integrations/stripe/connect-refunds";
+import { releaseAppointment } from "~/server/domain/waitlist/releases";
 import {
   cancellationPolicy,
   cancellationPolicySelect,
@@ -801,7 +802,7 @@ export const useAppointment = createTRPCRouter({
             if (updated.modality === "VIDEO")
               await queueAppointmentConfirmation(tx, updated);
 
-            await recordAppointmentLifecycleEvent(tx, {
+            const event = await recordAppointmentLifecycleEvent(tx, {
               clinicId: updated.clinicId,
               appointmentId: updated.id,
               patientId: updated.patientId,
@@ -817,6 +818,11 @@ export const useAppointment = createTRPCRouter({
                 previousTime: current.time,
               },
             });
+            if (
+              current.date.getTime() !== updated.date.getTime() ||
+              current.time !== updated.time
+            )
+              await releaseAppointment(tx, event.id, current);
 
             await tx.notification.createMany({
               data: [
@@ -972,7 +978,7 @@ export const useAppointment = createTRPCRouter({
             });
             await cancelPendingAppointmentReminders(tx, updated.id);
 
-            await recordAppointmentLifecycleEvent(tx, {
+            const event = await recordAppointmentLifecycleEvent(tx, {
               clinicId: updated.clinicId,
               appointmentId: updated.id,
               patientId: updated.patientId,
@@ -985,6 +991,8 @@ export const useAppointment = createTRPCRouter({
               scheduledTime: updated.time,
               metadata: input.reason ? { reasonProvided: true } : undefined,
             });
+
+            await releaseAppointment(tx, event.id, current);
 
             const reasonSuffix = input.reason ? ` Motivo: ${input.reason}` : "";
             await tx.notification.createMany({
@@ -1145,7 +1153,7 @@ export const useAppointment = createTRPCRouter({
             where: { id: current.id },
             include: appointmentInclude,
           });
-          await recordAppointmentLifecycleEvent(tx, {
+          const event = await recordAppointmentLifecycleEvent(tx, {
             clinicId: updated.clinicId,
             appointmentId: updated.id,
             patientId: updated.patientId,
@@ -1162,6 +1170,12 @@ export const useAppointment = createTRPCRouter({
           } else {
             await scheduleAppointmentReminders(tx, updated);
           }
+
+          if (updated.status === "CANCELLED")
+            await releaseAppointment(tx, event.id, {
+              ...updated,
+              status: current.status,
+            });
 
           const patientStatusNotice =
             updated.status === "CONFIRMED"

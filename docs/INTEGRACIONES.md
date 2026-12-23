@@ -161,3 +161,10 @@ La disponibilidad usa la última copia de los próximos 60 días. La ventana se 
 2. Crea, confirma y reagenda una cita de prueba. Ejecuta el cron tras cada cambio y confirma que Google muestra un solo evento con el nuevo horario y el enlace a esa cita. Cancela, ejecuta otro ciclo y verifica que el evento desaparezca. Para ejecutar ciclos seguidos, espera cuatro minutos entre llamadas o ajusta `nextSyncAt` en la base de pruebas.
 3. Crea un evento ocupado externo dentro de 60 días. Después del siguiente ciclo verifica que el horario ya no se ofrezca por web, invitado, recepción ni voz. Comprueba que un evento libre o una cita exportada por Dopilot no genera un bloqueo externo. Elimina el evento externo y comprueba que el horario se libera tras el siguiente ciclo.
 4. Revoca el permiso desde la cuenta de Google y ejecuta otro ciclo. Comprueba el aviso de reautorización. Desconecta y confirma que se eliminan los bloqueos de Google. En otro despliegue sin las tres variables de Google Calendar, comprueba que desaparece la tarjeta.
+
+
+## Lista de espera
+
+El workflow de producción llama a `GET /api/cron/waitlist` cada cinco minutos, antes de despachar el outbox. Usa los mismos secretos `APP_URL` y `CRON_SECRET` de los demás crons. La vigencia de una oferta es de hasta 30 minutos y la siguiente se genera en la primera ejecución disponible del cron. Las demoras de GitHub pueden retrasar la primera oferta y el relevo.
+
+Para SMS o WhatsApp, usa la cuenta Sent y el webhook de estado ya descritos. Configura `SENT_WAITLIST_OFFER_TEMPLATE` con el nombre exacto de una plantilla aprobada que reciba `date`, `time` y `url`. La URL abre `/lista-de-espera/oferta` en el dominio HTTPS de `APP_URL`. La aceptación requiere la cuenta de paciente destinataria. Activa primero el sandbox. Sin plantilla o con el envío deshabilitado, las ofertas se avisan en Dopilot. El canal elegido en la lista es una preferencia. El envío requiere el consentimiento independiente `WAITLIST_OFFER` para esa clínica y canal, comprobado al encolar y antes de enviar.

@@ -1,5 +1,6 @@
 import type {
   MessageDeliveryStatus,
+  MessageOutbox,
   Prisma,
   PrismaClient,
 } from "@prisma/client";
@@ -67,6 +68,7 @@ export async function dispatchMessageOutbox(
     maxAttempts?: number;
     now?: Date;
     preparePayload?: (payload: Prisma.JsonValue) => Promise<Prisma.JsonValue>;
+    canSend?: (candidate: MessageOutbox, now: Date) => Promise<boolean>;
   } = {},
 ) {
   const limit = options.limit ?? 25;
@@ -148,6 +150,21 @@ export async function dispatchMessageOutbox(
 
     const attempt = candidate.attempts + 1;
     try {
+      if (
+        options.canSend &&
+        !(await options.canSend(candidate, options.now ?? new Date()))
+      ) {
+        await db.messageOutbox.update({
+          where: { id: candidate.id, leaseToken, status: "PROCESSING" },
+          data: {
+            status: "CANCELLED",
+            leaseToken: null,
+            leaseUntil: null,
+            lastErrorCode: "DELIVERY_NOT_AUTHORIZED",
+          },
+        });
+        continue;
+      }
       const delivery = await provider.send({
         channel: candidate.channel,
         recipient: candidate.recipient,

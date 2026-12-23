@@ -109,3 +109,20 @@ export function paymentClinicScope(
       return { clinicId: workspace.clinicId };
   }
 }
+
+/** Clinic owners and admins see aggregate operations. A doctor sees their own agenda. */
+export function reportDoctorScope(
+  actor: AuthenticatedActor,
+  workspace: { clinicId: string; membershipRole: ClinicMemberRole } | null,
+): Prisma.DoctorWhereInput | null {
+  if (
+    !workspace ||
+    actor.role === "PATIENT" ||
+    workspace.membershipRole === "RECEPTIONIST"
+  )
+    return null;
+  return {
+    clinicId: workspace.clinicId,
+    ...(workspace.membershipRole === "DOCTOR" ? { userId: actor.id } : {}),
+  };
+}
