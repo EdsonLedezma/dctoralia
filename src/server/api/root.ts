@@ -16,6 +16,7 @@ import { reviewRouter } from "~/server/api/routers/review";
 import { workspaceRouter } from "~/server/api/routers/workspace";
 import { billingRouter } from "~/server/api/routers/billing";
 import { messagingRouter } from "~/server/api/routers/messaging";
+import { clinicalAdoptionRouter } from "~/server/api/routers/clinical-adoption";
 import { clinicalRouter } from "~/server/api/routers/clinical";
 import { voiceAgentRouter } from "~/server/api/routers/voice-agent";
 import { legalRouter } from "~/server/api/routers/legal";
@@ -44,6 +45,7 @@ export const appRouter = createTRPCRouter({
   billing: billingRouter,
   messaging: messagingRouter,
   clinical: clinicalRouter,
+  clinicalAdoption: clinicalAdoptionRouter,
   voiceAgent: voiceAgentRouter,
   legal: legalRouter,
 });

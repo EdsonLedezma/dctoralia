@@ -71,7 +71,11 @@ export function localTimeToUtc(parts: LocalParts, timeZone: string): Date {
   return new Date(candidate);
 }
 
-function appointmentInstant(date: Date, time: string, timeZone: string): Date {
+export function appointmentInstant(
+  date: Date,
+  time: string,
+  timeZone: string,
+): Date {
   const [hour, minute] = time.split(":").map(Number);
   return localTimeToUtc(
     {

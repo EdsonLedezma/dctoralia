@@ -818,6 +818,10 @@ export const clinicalRouter = createTRPCRouter({
             subjective: true,
             objective: true,
             assessment: true,
+            diagnoses: {
+              select: { code: true, description: true, isPrimary: true },
+              orderBy: [{ isPrimary: "desc" }, { code: "asc" }],
+            },
             plan: true,
             patientSummary: true,
             prescriptions: {

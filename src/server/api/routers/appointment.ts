@@ -1,3 +1,8 @@
+import {
+  cancellationPolicy,
+  cancellationPolicySelect,
+  patientAppointmentChangeMessage,
+} from "~/server/domain/appointments/cancellation-policy";
 import { assignedConsultorio } from "~/server/domain/booking/assigned-consultorio";
 import { redactAppointmentForReception } from "~/server/domain/appointments/reception-appointment";
 import {
@@ -75,6 +80,33 @@ function appointmentForActor(
   if (!actor.receptionist) return appointment;
   return redactAppointmentForReception(appointment);
 }
+const appointmentWithPolicyInclude = {
+  ...appointmentInclude,
+  doctor: {
+    include: {
+      ...appointmentInclude.doctor.include,
+      bookingSettings: cancellationPolicySelect.doctor.select.bookingSettings,
+    },
+  },
+  clinic: cancellationPolicySelect.clinic,
+} satisfies Prisma.AppointmentInclude;
+
+function appointmentWithPolicyForActor(
+  appointment: Prisma.AppointmentGetPayload<{
+    include: typeof appointmentWithPolicyInclude;
+  }>,
+  actor: AuthenticatedActor,
+) {
+  const policy =
+    actor.role === "PATIENT" ? cancellationPolicy(appointment) : null;
+  const { doctor, clinic: _clinic, ...entry } = appointment;
+  const { bookingSettings: _settings, ...publicDoctor } = doctor;
+  return {
+    ...appointmentForActor({ ...entry, doctor: publicDoctor }, actor),
+    changePolicy: policy,
+  };
+}
+
 const activeAppointmentStatuses = ["PENDING", "CONFIRMED"] as const;
 const finalAppointmentStatuses = new Set<AppointmentStatus>([
   "COMPLETED",
@@ -136,13 +168,13 @@ export const useAppointment = createTRPCRouter({
     try {
       const appointments = await ctx.db.appointment.findMany({
         where: appointmentScopeForActor(actor),
-        include: appointmentInclude,
+        include: appointmentWithPolicyInclude,
         orderBy: [{ date: "desc" }, { time: "desc" }],
       });
 
       return trpcSuccess(
         appointments.map((appointment) =>
-          appointmentForActor(appointment, actor),
+          appointmentWithPolicyForActor(appointment, actor),
         ),
         "Citas obtenidas correctamente",
       );
@@ -208,7 +240,7 @@ export const useAppointment = createTRPCRouter({
           where: {
             AND: [{ id: input.id }, appointmentScopeForActor(actor)],
           },
-          include: appointmentInclude,
+          include: appointmentWithPolicyInclude,
         });
 
         if (!appointment) {
@@ -220,7 +252,7 @@ export const useAppointment = createTRPCRouter({
         }
 
         return trpcSuccess(
-          appointmentForActor(appointment, actor),
+          appointmentWithPolicyForActor(appointment, actor),
           "Cita obtenida correctamente",
         );
       } catch {
@@ -767,6 +799,13 @@ export const useAppointment = createTRPCRouter({
         );
         const appointment = await ctx.db.$transaction(
           async (tx) => {
+            if (actor.role === "PATIENT") {
+              const message = await patientAppointmentChangeMessage(
+                tx,
+                current.id,
+              );
+              if (message) return { blockedByPolicy: message };
+            }
             const attendanceEvent =
               await tx.appointmentLifecycleEvent.findFirst({
                 where: {
@@ -832,7 +871,11 @@ export const useAppointment = createTRPCRouter({
             );
             if (!location?.address?.trim()) return null;
             const updated = await tx.appointment.update({
-              where: { id: current.id },
+              where: {
+                id: current.id,
+                updatedAt: current.updatedAt,
+                AND: [appointmentScopeForActor(actor)],
+              },
               data: {
                 locationId: location.id,
                 locationName: location.name,
@@ -921,6 +964,13 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
+        if ("blockedByPolicy" in appointment)
+          return trpcFailure(
+            "CANCELLATION_NOTICE_REQUIRED",
+            appointment.blockedByPolicy,
+            409,
+          );
+
         return trpcSuccess(
           appointmentForActor(appointment, actor),
           "Cita reagendada correctamente",
@@ -934,6 +984,15 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2025"
+        )
+          return trpcFailure(
+            "CONFLICT",
+            "La cita cambió. Actualiza e inténtalo de nuevo.",
+            409,
+          );
         console.error("Unable to reschedule appointment");
         return trpcFailure(
           "INTERNAL_ERROR",
@@ -976,60 +1035,74 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        const appointment = await ctx.db.$transaction(async (tx) => {
-          const changed = await tx.appointment.updateMany({
-            where: { id: current.id, status: current.status },
-            data: { status: "CANCELLED" },
-          });
-          if (changed.count !== 1) return null;
-          const updated = await tx.appointment.findUniqueOrThrow({
-            where: { id: current.id },
-            include: appointmentInclude,
-          });
-          await cancelPendingAppointmentReminders(tx, updated.id);
-
-          await recordAppointmentLifecycleEvent(tx, {
-            clinicId: updated.clinicId,
-            appointmentId: updated.id,
-            patientId: updated.patientId,
-            doctorId: updated.doctorId,
-            actorUserId: ctx.session.user.id,
-            eventType: "STATUS_CHANGED",
-            fromStatus: current.status,
-            toStatus: updated.status,
-            scheduledAt: updated.date,
-            scheduledTime: updated.time,
-            metadata: input.reason ? { reasonProvided: true } : undefined,
-          });
-
-          const reasonSuffix = input.reason ? ` Motivo: ${input.reason}` : "";
-          await tx.notification.createMany({
-            data: [
-              {
-                recipientUserId: updated.doctor.user.id,
-                doctorId: current.doctorId,
-                patientId: current.patientId,
-                type: "APPOINTMENT_CANCELLED",
-                clinicId: updated.clinicId,
-                title: "Cita cancelada",
-                message: `La cita del ${current.date.toISOString().slice(0, 10)} a las ${current.time} fue cancelada.${reasonSuffix}`,
-                appointmentId: current.id,
+        const appointment = await ctx.db.$transaction(
+          async (tx) => {
+            if (actor.role === "PATIENT") {
+              const message = await patientAppointmentChangeMessage(
+                tx,
+                current.id,
+              );
+              if (message) return { blockedByPolicy: message };
+            }
+            const changed = await tx.appointment.updateMany({
+              where: {
+                id: current.id,
+                updatedAt: current.updatedAt,
+                AND: [appointmentScopeForActor(actor)],
               },
-              {
-                recipientUserId: updated.patient.user.id,
-                doctorId: current.doctorId,
-                patientId: current.patientId,
-                type: "APPOINTMENT_CANCELLED",
-                clinicId: updated.clinicId,
-                title: "Tu cita fue cancelada",
-                message: `Tu cita del ${current.date.toISOString().slice(0, 10)} a las ${current.time} fue cancelada.`,
-                appointmentId: current.id,
-              },
-            ],
-          });
+              data: { status: "CANCELLED" },
+            });
+            if (changed.count !== 1) return null;
+            const updated = await tx.appointment.findUniqueOrThrow({
+              where: { id: current.id },
+              include: appointmentInclude,
+            });
+            await cancelPendingAppointmentReminders(tx, updated.id);
 
-          return updated;
-        });
+            await recordAppointmentLifecycleEvent(tx, {
+              clinicId: updated.clinicId,
+              appointmentId: updated.id,
+              patientId: updated.patientId,
+              doctorId: updated.doctorId,
+              actorUserId: ctx.session.user.id,
+              eventType: "STATUS_CHANGED",
+              fromStatus: current.status,
+              toStatus: updated.status,
+              scheduledAt: updated.date,
+              scheduledTime: updated.time,
+              metadata: input.reason ? { reasonProvided: true } : undefined,
+            });
+
+            const reasonSuffix = input.reason ? ` Motivo: ${input.reason}` : "";
+            await tx.notification.createMany({
+              data: [
+                {
+                  recipientUserId: updated.doctor.user.id,
+                  doctorId: current.doctorId,
+                  patientId: current.patientId,
+                  type: "APPOINTMENT_CANCELLED",
+                  clinicId: updated.clinicId,
+                  title: "Cita cancelada",
+                  message: `La cita del ${current.date.toISOString().slice(0, 10)} a las ${current.time} fue cancelada.${reasonSuffix}`,
+                  appointmentId: current.id,
+                },
+                {
+                  recipientUserId: updated.patient.user.id,
+                  doctorId: current.doctorId,
+                  patientId: current.patientId,
+                  type: "APPOINTMENT_CANCELLED",
+                  clinicId: updated.clinicId,
+                  title: "Tu cita fue cancelada",
+                  message: `Tu cita del ${current.date.toISOString().slice(0, 10)} a las ${current.time} fue cancelada.`,
+                  appointmentId: current.id,
+                },
+              ],
+            });
+
+            return updated;
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
 
         if (!appointment) {
           return trpcFailure(
@@ -1039,11 +1112,24 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
+        if ("blockedByPolicy" in appointment)
+          return trpcFailure(
+            "CANCELLATION_NOTICE_REQUIRED",
+            appointment.blockedByPolicy,
+            409,
+          );
+
         return trpcSuccess(
           appointmentForActor(appointment, actor),
           "Cita cancelada correctamente",
         );
-      } catch {
+      } catch (error) {
+        if (isSerializationConflict(error))
+          return trpcFailure(
+            "CONFLICT",
+            "La cita cambió. Actualiza e inténtalo de nuevo.",
+            409,
+          );
         console.error("Unable to cancel appointment");
         return trpcFailure(
           "INTERNAL_ERROR",
