@@ -74,3 +74,10 @@ Los avisos de seguimiento se guardan en la bandeja de Dopilot. La entrega por SM
 - E2E autenticado y revisión visual móvil de las nuevas pantallas contra datos de prueba.
 
 Vapi tiene ahora solicitudes de línea por doctor, un webhook autenticado y tres tools de consulta. Su alta operativa, límites y pasos pendientes para CRUD telefónico están en [VAPI_VOZ.md](./VAPI_VOZ.md).
+
+
+## Lista de espera
+
+El workflow de producción llama a `GET /api/cron/waitlist` cada cinco minutos, antes de despachar el outbox. Usa los mismos secretos `APP_URL` y `CRON_SECRET` de los demás crons. La vigencia de una oferta es de hasta 30 minutos y la siguiente se genera en la primera ejecución disponible del cron. Las demoras de GitHub pueden retrasar la primera oferta y el relevo.
+
+Para SMS o WhatsApp, usa la cuenta Sent y el webhook de estado ya descritos. Configura `SENT_WAITLIST_OFFER_TEMPLATE` con el nombre exacto de una plantilla aprobada que reciba `date`, `time` y `url`. La URL abre `/lista-de-espera/oferta` en el dominio HTTPS de `APP_URL`. La aceptación requiere la cuenta de paciente destinataria. Activa primero el sandbox. Sin plantilla o con el envío deshabilitado, las ofertas se avisan en Dopilot. El canal elegido en la lista es una preferencia. El envío requiere el consentimiento independiente `WAITLIST_OFFER` para esa clínica y canal, comprobado al encolar y antes de enviar.

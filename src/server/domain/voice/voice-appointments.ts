@@ -1,3 +1,4 @@
+import { releaseAppointment } from "../waitlist/releases";
 import { patientAppointmentChangeMessage } from "~/server/domain/appointments/cancellation-policy";
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@prisma/client";
@@ -304,7 +305,7 @@ export async function executeVoiceAppointment(
           await cancelPendingAppointmentReminders(tx, updated.id);
         if (command.name !== "cancel_appointment")
           await scheduleAppointmentReminders(tx, updated);
-        await recordAppointmentLifecycleEvent(tx, {
+        const event = await recordAppointmentLifecycleEvent(tx, {
           clinicId: line.clinicId,
           doctorId: line.doctorId,
           patientId: patient.id,
@@ -323,6 +324,13 @@ export async function executeVoiceAppointment(
           idempotencyKey: "vapi:" + session.id + ":" + requestKey,
           metadata: { source: "VAPI", callId },
         });
+        if (
+          current &&
+          (command.name === "cancel_appointment" ||
+            current.date.getTime() !== updated.date.getTime() ||
+            current.time !== updated.time)
+        )
+          await releaseAppointment(tx, event.id, current);
         const type =
           command.name === "create_appointment"
             ? "APPOINTMENT_BOOKED"

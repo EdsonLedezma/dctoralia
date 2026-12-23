@@ -6,6 +6,8 @@ import { captureException } from "~/server/observability/server";
 import { dispatchMessageOutbox } from "~/server/domain/messaging/outbox";
 import { SentMessagingProvider } from "~/server/integrations/sent/sent-messaging-provider";
 
+import { canDispatchWaitlistMessage } from "~/server/domain/waitlist/offers";
+
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function GET(request: Request) {
@@ -29,7 +31,10 @@ export async function GET(request: Request) {
   );
   try {
     return Response.json(
-      await dispatchMessageOutbox(db, provider, { limit: 4 }),
+      await dispatchMessageOutbox(db, provider, {
+        limit: 4,
+        canSend: (message, now) => canDispatchWaitlistMessage(db, message, now),
+      }),
     );
   } catch (error) {
     await captureException(error, "cron.messages");

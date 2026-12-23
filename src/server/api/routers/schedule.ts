@@ -1,3 +1,4 @@
+import { enqueueWaitlistRelease } from "~/server/domain/waitlist/releases";
 import { Prisma, ScheduleExceptionReason } from "@prisma/client";
 import { z } from "zod";
 
@@ -645,20 +646,37 @@ export const useSchedule = createTRPCRouter({
           "No puedes administrar esta agenda.",
           403,
         );
-      const { count } = await ctx.db.scheduleException.deleteMany({
-        where: {
-          id: input.id,
-          doctorId: doctor.id,
-          clinicId: doctor.clinic.id,
-        },
-      });
-      if (!count)
-        return trpcFailure(
-          "EXCEPTION_NOT_FOUND",
-          "No se encontró el bloqueo.",
-          404,
+      try {
+        return await ctx.db.$transaction(async (tx) => {
+          const exception = await tx.scheduleException.findFirst({
+            where: {
+              id: input.id,
+              doctorId: doctor.id,
+              clinicId: doctor.clinic.id,
+            },
+          });
+          if (!exception)
+            return trpcFailure(
+              "EXCEPTION_NOT_FOUND",
+              "No se encontró el bloqueo.",
+              404,
+            );
+          await tx.scheduleException.delete({ where: { id: exception.id } });
+          await enqueueWaitlistRelease(tx, {
+            id: "exception:" + exception.id,
+            doctorId: exception.doctorId,
+            clinicId: exception.clinicId,
+            startsAt: exception.startsAt,
+            endsAt: exception.endsAt,
+          });
+          return trpcSuccess(input.id, "Bloqueo eliminado");
+        }, serializable);
+      } catch (error) {
+        return scheduleWriteFailure(
+          error,
+          "No fue posible eliminar el bloqueo",
         );
-      return trpcSuccess(input.id, "Bloqueo eliminado");
+      }
     }),
 
   getAvailableSlots: publicProcedure
