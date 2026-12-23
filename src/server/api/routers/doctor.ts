@@ -12,6 +12,7 @@ import {
   resolveClinicalActor,
 } from "~/server/domain/clinical/access";
 import { calculateAvailability } from "~/server/domain/availability/availability";
+import { getExternalBusyBlocks } from "~/server/domain/google-calendar/external-busy";
 import {
   calendarDay,
   clinicToday,
@@ -151,6 +152,20 @@ export const useDoctor = createTRPCRouter({
         orderBy: { createdAt: "desc" },
         take: 100,
       });
+      const externalBusy = await getExternalBusyBlocks(
+        ctx.db,
+        doctors.flatMap(({ id, clinic }) =>
+          clinic ? [{ doctorId: id, clinicId: clinic.id }] : [],
+        ),
+        start,
+        end,
+      );
+      const busyByDoctor = new Map<string, typeof externalBusy>();
+      for (const busy of externalBusy) {
+        const blocks = busyByDoctor.get(busy.doctorId) ?? [];
+        blocks.push(busy);
+        busyByDoctor.set(busy.doctorId, blocks);
+      }
       const directory = doctors.map(
         ({
           schedules,
@@ -170,9 +185,12 @@ export const useDoctor = createTRPCRouter({
               (appointment) =>
                 !appointment.clinicId || appointment.clinicId === clinic.id,
             ),
-            exceptions: scheduleExceptions.filter(
-              (exception) => exception.clinicId === clinic.id,
-            ),
+            exceptions: [
+              ...scheduleExceptions.filter(
+                (exception) => exception.clinicId === clinic.id,
+              ),
+              ...(busyByDoctor.get(doctor.id) ?? []),
+            ],
             duration: service.duration,
             bufferMinutes:
               bookingSettings?.clinicId === clinic.id

@@ -53,7 +53,7 @@ model User {
   accounts                     Account[]
   sessions                     Session[]
   doctor                       Doctor?
-  doctorLicenseReviews         Doctor[]                    @relation("DoctorLicenseReviewer")
+  doctorLicenseReviews         Doctor[]                     @relation("DoctorLicenseReviewer")
   patient                      Patient?
   clinicMemberships            ClinicMember[]
   clinicInvitations            ClinicInvitation[]           @relation("ClinicInvitations")
@@ -70,14 +70,14 @@ model User {
   issuedPrescriptions          ClinicalPrescription[]       @relation("ClinicalPrescriptionIssuer")
   voidedPrescriptions          ClinicalPrescription[]       @relation("ClinicalPrescriptionVoider")
   appointmentLifecycleEvents   AppointmentLifecycleEvent[]  @relation("AppointmentLifecycleActor")
-  recordedAppointmentPayments  AppointmentPayment[]       @relation("AppointmentPaymentRecorder")
-  voidedAppointmentPayments    AppointmentPayment[]       @relation("AppointmentPaymentVoider")
+  recordedAppointmentPayments  AppointmentPayment[]         @relation("AppointmentPaymentRecorder")
+  voidedAppointmentPayments    AppointmentPayment[]         @relation("AppointmentPaymentVoider")
   addedClinicPatients          ClinicPatient[]              @relation("ClinicPatientAdder")
   uploadedClinicalFiles        ClinicalFile[]               @relation("ClinicalFileUploader")
   receivedNotifications        Notification[]               @relation("NotificationRecipient")
-  validationFeedback ValidationFeedback[]
-  patientUploadReservations PatientUploadReservation[]
-  agendaAdministrations AgendaAdministrator[]
+  validationFeedback           ValidationFeedback[]
+  patientUploadReservations    PatientUploadReservation[]
+  agendaAdministrations        AgendaAdministrator[]
 
   patientAccountLinks PatientAccountLink[]
 
@@ -126,38 +126,38 @@ model Clinic {
   medicalHistoryConsents      MedicalHistoryConsent[]
   patientMessageConsents      PatientMessageConsent[]
   voiceAgentLines             VoiceAgentLine[]
-  bookingSettings DoctorBookingSettings[]
-  portalAccess PatientPortalAccess[]
-  portalInvitations PatientPortalInvitation[]
-  patientUploadGrants PatientUploadGrant[]
-  agendaAdministrators AgendaAdministrator[]
+  bookingSettings             DoctorBookingSettings[]
+  portalAccess                PatientPortalAccess[]
+  portalInvitations           PatientPortalInvitation[]
+  patientUploadGrants         PatientUploadGrant[]
+  agendaAdministrators        AgendaAdministrator[]
 
   clinicalHistories ClinicalHistory[]
-  consentTemplates ConsentTemplate[]
-  informedConsents InformedConsent[]
-  noteTemplates ClinicalNoteTemplate[]
-  quickPhrases ClinicalQuickPhrase[]
+  consentTemplates  ConsentTemplate[]
+  informedConsents  InformedConsent[]
+  noteTemplates     ClinicalNoteTemplate[]
+  quickPhrases      ClinicalQuickPhrase[]
 }
 
 /// One public doctor number routes to one verified Vapi DID in one clinic.
 model VoiceAgentLine {
-  id                String   @id @default(cuid())
+  id                String               @id @default(cuid())
   clinicId          String
   doctorId          String
-  enabled           Boolean  @default(false)
-  mutationsEnabled  Boolean  @default(false)
-  vapiPhoneNumberId String?  @unique
+  enabled           Boolean              @default(false)
+  mutationsEnabled  Boolean              @default(false)
+  vapiPhoneNumberId String?              @unique
   vapiDialInNumber  String?
   vapiAssistantId   String?
-  phoneNumber       String   @unique
+  phoneNumber       String               @unique
   status            VoiceAgentLineStatus @default(PENDING)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
 
   patientCodes VoicePatientCode[]
   callSessions VoiceCallSession[]
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctor       Doctor             @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@unique([clinicId, doctorId])
   @@index([doctorId, status])
@@ -165,42 +165,45 @@ model VoiceAgentLine {
 
 /// Single-use account-issued authorization; never infer identity from caller ID.
 model VoicePatientCode {
-  id         String   @id @default(cuid())
+  id         String         @id @default(cuid())
   lineId     String
   patientId  String
-  tokenHash  String   @unique
+  tokenHash  String         @unique
   expiresAt  DateTime
   consumedAt DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
   line       VoiceAgentLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
-  patient    Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient    Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
   @@index([lineId, patientId, createdAt])
 }
 
 model VoiceCallSession {
-  id          String   @id @default(cuid())
-  callId      String   @unique
-  lineId      String
-  patientId   String?
-  attempts    Int      @default(0)
-  expiresAt   DateTime
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  line        VoiceAgentLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
-  patient     Patient? @relation(fields: [patientId], references: [id], onDelete: SetNull)
-  operations  VoiceToolOperation[]
+  id         String               @id @default(cuid())
+  callId     String               @unique
+  lineId     String
+  patientId  String?
+  attempts   Int                  @default(0)
+  expiresAt  DateTime
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  line       VoiceAgentLine       @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  patient    Patient?             @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  operations VoiceToolOperation[]
+
   @@index([lineId, createdAt])
 }
 
 model VoiceToolOperation {
-  id         String   @id @default(cuid())
+  id         String           @id @default(cuid())
   sessionId  String
   requestKey String
   result     Json
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
   session    VoiceCallSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
   @@unique([sessionId, requestKey])
 }
 
@@ -211,21 +214,21 @@ enum VoiceAgentLineStatus {
 }
 
 model ClinicLocation {
-  latitude Float?
-  longitude Float?
+  latitude   Float?
+  longitude  Float?
   directions String?
-  id        String   @id @default(cuid())
-  clinicId  String
-  name      String
-  address   String?
-  timezone  String?
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  clinicId   String
+  name       String
+  address    String?
+  timezone   String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments Appointment[] @relation("LocationAppointments")
-  schedules Schedule[]
+  schedules    Schedule[]
 
   @@index([clinicId, isActive])
 }
@@ -286,7 +289,7 @@ model ClinicSubscription {
   checkoutAttempt          Int                @default(0)
   billingLockToken         String?
   billingLockUntil         DateTime?
-  voiceAgentEnabled Boolean @default(false)
+  voiceAgentEnabled        Boolean            @default(false)
   createdAt                DateTime           @default(now())
   updatedAt                DateTime           @updatedAt
 
@@ -323,28 +326,28 @@ model VerificationToken {
 }
 
 model Doctor {
-  id            String   @id @default(cuid())
-  userId        String   @unique
-  specialty     String
-  license       String   @unique
+  id                        String                    @id @default(cuid())
+  userId                    String                    @unique
+  specialty                 String
+  license                   String                    @unique
   licenseVerificationStatus LicenseVerificationStatus @default(PENDING)
   licenseReviewedAt         DateTime?
   licenseReviewedById       String?
   licenseReviewNote         String?
-  phone         String
-  about         String?
-  experience    Int? // años de experiencia
-  rating        Float? // promedio de calificaciones
-  totalReviews  Int? // total de reseñas
-  address       String?
-  city          String?
-  state         String?
-  googleMapsUrl String?
-  latitude      Float?
-  longitude     Float?
-  clinicId      String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  phone                     String
+  about                     String?
+  experience                Int? // años de experiencia
+  rating                    Float? // promedio de calificaciones
+  totalReviews              Int? // total de reseñas
+  address                   String?
+  city                      String?
+  state                     String?
+  googleMapsUrl             String?
+  latitude                  Float?
+  longitude                 Float?
+  clinicId                  String?
+  createdAt                 DateTime                  @default(now())
+  updatedAt                 DateTime                  @updatedAt
 
   user                       User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   licenseReviewedBy          User?                       @relation("DoctorLicenseReviewer", fields: [licenseReviewedById], references: [id], onDelete: SetNull)
@@ -362,19 +365,21 @@ model Doctor {
   clinicalOrders             ClinicalOrder[]
   appointmentLifecycleEvents AppointmentLifecycleEvent[]
   voiceAgentLines            VoiceAgentLine[]
+  bookingSettings            DoctorBookingSettings?
+  portalAccess               PatientPortalAccess[]
+  portalInvitations          PatientPortalInvitation[]
+  patientUploadGrants        PatientUploadGrant[]
+  agendaAdministrators       AgendaAdministrator[]
+
+  informedConsents         InformedConsent[]
+  noteTemplates            ClinicalNoteTemplate[]
+  quickPhrases             ClinicalQuickPhrase[]
+  calendarFeed             DoctorCalendarFeed?
+  googleCalendar           GoogleCalendarConnection?
+  googleCalendarEventLinks GoogleCalendarEventLink[]
 
   @@index([clinicId])
   @@index([licenseVerificationStatus, createdAt, id], map: "Doctor_license_review_queue_idx")
-  bookingSettings DoctorBookingSettings?
-  portalAccess PatientPortalAccess[]
-  portalInvitations PatientPortalInvitation[]
-  patientUploadGrants PatientUploadGrant[]
-  agendaAdministrators AgendaAdministrator[]
-
-  informedConsents InformedConsent[]
-  noteTemplates ClinicalNoteTemplate[]
-  quickPhrases ClinicalQuickPhrase[]
-  calendarFeed DoctorCalendarFeed?
 }
 
 model DoctorProfessionalProfile {
@@ -419,18 +424,18 @@ model Patient {
   medicalHistoryConsents     MedicalHistoryConsent[]
   patientMessageConsents     PatientMessageConsent[]
 
-  voiceCodes VoicePatientCode[]
-  voiceSessions VoiceCallSession[]
-
-  @@index([clinicId])
-  portalAccess PatientPortalAccess[]
+  voiceCodes        VoicePatientCode[]
+  voiceSessions     VoiceCallSession[]
+  portalAccess      PatientPortalAccess[]
   portalInvitations PatientPortalInvitation[]
-  uploadGrants PatientUploadGrant[]
+  uploadGrants      PatientUploadGrant[]
 
   accountLink PatientAccountLink?
 
   clinicalHistories ClinicalHistory[]
-  informedConsents InformedConsent[]
+  informedConsents  InformedConsent[]
+
+  @@index([clinicId])
 }
 
 /// Explicit membership of a patient identity in a practice. A patient can
@@ -440,7 +445,7 @@ model ClinicPatient {
   clinicId      String
   patientId     String
   addedByUserId String?
-  importNotes  String?             @db.Text
+  importNotes   String?             @db.Text
   source        ClinicPatientSource @default(MANUAL)
   status        ClinicPatientStatus @default(ACTIVE)
   createdAt     DateTime            @default(now())
@@ -456,9 +461,9 @@ model ClinicPatient {
 }
 
 model Service {
-  depositMode DepositMode @default(DISABLED)
-  depositValue Int @default(0)
-  depositRequired Boolean @default(false)
+  depositMode     DepositMode @default(DISABLED)
+  depositValue    Int         @default(0)
+  depositRequired Boolean     @default(false)
 
   id          String   @id @default(cuid())
   doctorId    String
@@ -481,39 +486,37 @@ model Service {
 }
 
 model Appointment {
-  paymentHoldUntil DateTime?
-  depositAmountCents Int?
+  paymentHoldUntil       DateTime?
+  depositAmountCents     Int?
   depositStripeAccountId String?
-  depositStatusToken String? @unique @db.Uuid
-  refundPending Boolean @default(false)
+  depositStatusToken     String?   @unique @db.Uuid
+  refundPending          Boolean   @default(false)
 
-  @@index([refundPending])
-
-  id                String               @id @default(cuid())
-  doctorId          String
-  patientId         String
-  serviceId         String
-  date              DateTime
-  time              String
-  duration          Int // en minutos
-  status            AppointmentStatus    @default(PENDING)
+  id                 String               @id @default(cuid())
+  doctorId           String
+  patientId          String
+  serviceId          String
+  date               DateTime
+  time               String
+  duration           Int // en minutos
+  status             AppointmentStatus    @default(PENDING)
   // Severidad percibida de la consulta/cita. Se utilizará para el algoritmo de card de salud.
-  severity          AppointmentSeverity?
-  notes             String?
-  reason            String?
-  intakeSymptoms    String?              @db.Text
-  intakeAllergies   String?              @db.Text
-  intakeMedications String?              @db.Text
-  intakeContext     String?              @db.Text
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  clinicId          String?
-  locationName String?
-  locationAddress String?
+  severity           AppointmentSeverity?
+  notes              String?
+  reason             String?
+  intakeSymptoms     String?              @db.Text
+  intakeAllergies    String?              @db.Text
+  intakeMedications  String?              @db.Text
+  intakeContext      String?              @db.Text
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  clinicId           String?
+  locationName       String?
+  locationAddress    String?
   locationDirections String?
-  locationLatitude Float?
-  locationLongitude Float?
-  locationId        String?
+  locationLatitude   Float?
+  locationLongitude  Float?
+  locationId         String?
 
   doctor            Doctor                      @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Cascade)
   patient           Patient                     @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
@@ -525,23 +528,24 @@ model Appointment {
   payments          AppointmentPayment[]
 
   @@unique([id, clinicId])
+  @@index([refundPending])
   @@index([clinicId, date, status])
   @@index([locationId, date])
 }
 
 model AppointmentPayment {
-  source AppointmentPaymentSource @default(MANUAL)
-  externalPaymentId String? @unique
-  refundedCents Int @default(0)
+  source            AppointmentPaymentSource @default(MANUAL)
+  externalPaymentId String?                  @unique
+  refundedCents     Int                      @default(0)
 
-  id               String                   @id @default(cuid())
+  id               String                     @id @default(cuid())
   clinicId         String
   appointmentId    String
   amountCents      Int
   currency         AppointmentPaymentCurrency @default(MXN)
   method           AppointmentPaymentMethod
   reference        String?
-  paidAt           DateTime                 @default(now())
+  paidAt           DateTime                   @default(now())
   recordedByUserId String?
   voidedAt         DateTime?
   voidReason       String?
@@ -568,19 +572,19 @@ enum AppointmentPaymentMethod {
 }
 
 model Schedule {
-  id        String   @id @default(cuid())
-  doctorId  String
-  dayOfWeek Int // 0 = Domingo, 1 = Lunes, etc.
-  startTime String
-  endTime   String
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  clinicId  String?
+  id         String   @id @default(cuid())
+  doctorId   String
+  dayOfWeek  Int // 0 = Domingo, 1 = Lunes, etc.
+  startTime  String
+  endTime    String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  clinicId   String?
   locationId String?
 
-  doctor Doctor  @relation(fields: [doctorId], references: [id])
-  clinic Clinic? @relation("ClinicSchedules", fields: [clinicId], references: [id], onDelete: SetNull)
+  doctor   Doctor          @relation(fields: [doctorId], references: [id])
+  clinic   Clinic?         @relation("ClinicSchedules", fields: [clinicId], references: [id], onDelete: SetNull)
   location ClinicLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
   @@index([doctorId, dayOfWeek])
@@ -839,27 +843,27 @@ model ClinicalEncounter {
   createdAt        DateTime                @default(now())
   updatedAt        DateTime                @updatedAt
 
-  clinic        Clinic                       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  patient       Patient                      @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor        Doctor                       @relation(fields: [doctorId], references: [id], onDelete: Restrict)
-  appointment   Appointment?                 @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
-  episode       CareEpisode?                 @relation(fields: [episodeId], references: [id], onDelete: SetNull)
-  authoredBy    User                         @relation("ClinicalEncounterAuthor", fields: [authoredByUserId], references: [id], onDelete: Restrict)
-  amendments    ClinicalEncounterAmendment[]
-  followUpTasks FollowUpTask[]
-  assessments   OutcomeAssessment[]
-  observations  ClinicalObservation[]
-  clinicalFiles ClinicalFile[]
-  prescriptions ClinicalPrescription[]
+  clinic         Clinic                       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient        Patient                      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor         Doctor                       @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  appointment    Appointment?                 @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  episode        CareEpisode?                 @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+  authoredBy     User                         @relation("ClinicalEncounterAuthor", fields: [authoredByUserId], references: [id], onDelete: Restrict)
+  amendments     ClinicalEncounterAmendment[]
+  followUpTasks  FollowUpTask[]
+  assessments    OutcomeAssessment[]
+  observations   ClinicalObservation[]
+  clinicalFiles  ClinicalFile[]
+  prescriptions  ClinicalPrescription[]
   clinicalOrders ClinicalOrder[]
+  uploadGrant    PatientUploadGrant?
+
+  diagnoses        EncounterDiagnosis[]
+  informedConsents InformedConsent[]
 
   @@index([clinicId, patientId, encounterAt(sort: Desc)])
   @@index([clinicId, doctorId, encounterAt(sort: Desc)])
   @@index([clinicId, episodeId, encounterAt(sort: Desc)])
-  uploadGrant PatientUploadGrant?
-
-  diagnoses EncounterDiagnosis[]
-  informedConsents InformedConsent[]
 }
 
 /// Append-only correction attached to a signed encounter.
@@ -1081,19 +1085,19 @@ model ClinicalFile {
   category         ClinicalFileCategory @default(OTHER)
   createdAt        DateTime             @default(now())
 
-  clinic     Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  patient    Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  episode    CareEpisode?       @relation(fields: [episodeId], references: [id], onDelete: SetNull)
-  encounter  ClinicalEncounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
-  uploadedBy User               @relation("ClinicalFileUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  clinic              Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient             Patient                   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  episode             CareEpisode?              @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+  encounter           ClinicalEncounter?        @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  uploadedBy          User                      @relation("ClinicalFileUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  uploadReservationId String?                   @unique
+  uploadReservation   PatientUploadReservation? @relation(fields: [uploadReservationId], references: [id], onDelete: SetNull)
+
+  consentPdf       InformedConsent?
+  consentSignature ConsentSignature?
 
   @@index([clinicId, patientId, createdAt(sort: Desc)])
   @@index([clinicId, episodeId, createdAt(sort: Desc)])
-  uploadReservationId String? @unique
-  uploadReservation PatientUploadReservation? @relation(fields: [uploadReservationId], references: [id], onDelete: SetNull)
-
-  consentPdf InformedConsent?
-  consentSignature ConsentSignature?
 }
 
 /// Patient-controlled permission for one clinic to read their self-reported
@@ -1289,146 +1293,155 @@ enum NotificationType {
 }
 
 model ValidationFeedback {
-  id String @id @default(cuid())
+  id           String   @id @default(cuid())
   authorUserId String
-  body String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  author User @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+  body         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  author       User     @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
   @@index([createdAt])
   @@index([authorUserId, createdAt])
 }
 
 model DoctorBookingSettings {
-  bufferMinutes Int @default(0)
-  id String @id @default(cuid())
-  doctorId String @unique
-  clinicId String
-  supportPhone String?
-  publicBookingEnabled Boolean @default(true)
-  autoConfirm Boolean @default(false)
-  sendConfirmation Boolean @default(true)
-  inviteAfterConsultation Boolean @default(true)
-  agendaAdminEnabled Boolean @default(false)
-  confirmationTemplate String?
-  invitationTemplate String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  bufferMinutes           Int      @default(0)
+  id                      String   @id @default(cuid())
+  doctorId                String   @unique
+  clinicId                String
+  supportPhone            String?
+  publicBookingEnabled    Boolean  @default(true)
+  autoConfirm             Boolean  @default(false)
+  sendConfirmation        Boolean  @default(true)
+  inviteAfterConsultation Boolean  @default(true)
+  agendaAdminEnabled      Boolean  @default(false)
+  confirmationTemplate    String?
+  invitationTemplate      String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  doctor                  Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  clinic                  Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  cancellationNoticeHours Int      @default(0)
+
   @@index([clinicId])
-  cancellationNoticeHours Int @default(0)
 }
 
 model PatientPortalAccess {
-  id String @id @default(cuid())
+  id        String   @id @default(cuid())
   patientId String
-  doctorId String
-  clinicId String
-  active Boolean @default(false)
+  doctorId  String
+  clinicId  String
+  active    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
   @@unique([patientId, doctorId])
   @@index([clinicId, active])
 }
 
 model PatientPortalInvitation {
-  id String @id @default(cuid())
-  patientId String
-  doctorId String
-  clinicId String
-  encounterId String @unique
-  tokenHash String @unique
-  claimAttempts Int @default(0)
+  id             String    @id @default(cuid())
+  patientId      String
+  doctorId       String
+  clinicId       String
+  encounterId    String    @unique
+  tokenHash      String    @unique
+  claimAttempts  Int       @default(0)
   recipientPhone String
-  expiresAt DateTime
-  consumedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  patient        Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  clinic         Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
   @@index([patientId, expiresAt])
 }
 
 model PatientUploadGrant {
-  id String @id @default(cuid())
-  patientId String
-  doctorId String
-  clinicId String
-  encounterId String @unique
-  used Int @default(0)
-  capacity Int @default(2)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Restrict)
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  encounter ClinicalEncounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  id           String                     @id @default(cuid())
+  patientId    String
+  doctorId     String
+  clinicId     String
+  encounterId  String                     @unique
+  used         Int                        @default(0)
+  capacity     Int                        @default(2)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  patient      Patient                    @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor       Doctor                     @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic       Clinic                     @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  encounter    ClinicalEncounter          @relation(fields: [encounterId], references: [id], onDelete: Restrict)
   reservations PatientUploadReservation[]
+
   @@index([patientId, doctorId, createdAt])
 }
 
 model PatientUploadReservation {
-  id String @id @default(cuid())
-  grantId String
-  userId String
-  pathname String @unique
+  id               String             @id @default(cuid())
+  grantId          String
+  userId           String
+  pathname         String             @unique
   originalFilename String
-  contentHash String
-  status String @default("RESERVED")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  grant PatientUploadGrant @relation(fields: [grantId], references: [id], onDelete: Restrict)
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
-  file ClinicalFile?
+  contentHash      String
+  status           String             @default("RESERVED")
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  grant            PatientUploadGrant @relation(fields: [grantId], references: [id], onDelete: Restrict)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  file             ClinicalFile?
+
   @@index([grantId, status])
 }
 
 model AgendaAdministrator {
-  id String @id @default(cuid())
-  doctorId String
-  clinicId String
-  userId String
-  active Boolean @default(true)
+  id        String   @id @default(cuid())
+  doctorId  String
+  clinicId  String
+  userId    String
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([doctorId, userId])
   @@index([userId, active])
 }
+
 model PatientAccountLink {
-  id String @id @default(cuid())
-  patientId String @unique
-  userId String
-  active Boolean @default(true)
+  id        String   @id @default(cuid())
+  patientId String   @unique
+  userId    String
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, active])
 }
 
 model ClinicalHistory {
-  id                      String   @id @default(cuid())
-  clinicId                String
-  patientId               String
-  updatedByUserId         String
-  version                 Int      @default(1)
-  familyHistory           String   @db.Text
-  pathologicalHistory     String   @db.Text
-  nonPathologicalHistory  String   @db.Text
-  gynecologicHistory      String?  @db.Text
-  presentIllness          String   @db.Text
-  reviewOfSystems         String   @db.Text
-  physicalExamination     String   @db.Text
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
+  id                     String   @id @default(cuid())
+  clinicId               String
+  patientId              String
+  updatedByUserId        String
+  version                Int      @default(1)
+  familyHistory          String   @db.Text
+  pathologicalHistory    String   @db.Text
+  nonPathologicalHistory String   @db.Text
+  gynecologicHistory     String?  @db.Text
+  presentIllness         String   @db.Text
+  reviewOfSystems        String   @db.Text
+  physicalExamination    String   @db.Text
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   clinic    Clinic  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -1503,7 +1516,7 @@ model ConsentSignature {
   consentId String
   signer    ConsentSigner
   name      String
-  fileId    String @unique
+  fileId    String        @unique
 
   consent InformedConsent @relation(fields: [consentId], references: [id], onDelete: Restrict)
   file    ClinicalFile    @relation(fields: [fileId], references: [id], onDelete: Restrict)
@@ -1512,15 +1525,15 @@ model ConsentSignature {
 }
 
 model ClinicalNoteTemplate {
-  id           String  @id @default(cuid())
-  clinicId     String
-  doctorId     String
-  name         String
-  specialty    String
-  subjective   String  @db.Text
-  objective    String  @db.Text
-  assessment   String  @db.Text
-  plan         String  @db.Text
+  id         String @id @default(cuid())
+  clinicId   String
+  doctorId   String
+  name       String
+  specialty  String
+  subjective String @db.Text
+  objective  String @db.Text
+  assessment String @db.Text
+  plan       String @db.Text
 
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
@@ -1561,16 +1574,90 @@ enum AppointmentPaymentSource {
 }
 
 model ClinicPaymentAccount {
-  clinicId String @id
-  stripeAccountId String @unique
-  country String @default("MX")
+  clinicId         String  @id
+  stripeAccountId  String  @unique
+  country          String  @default("MX")
   detailsSubmitted Boolean @default(false)
-  chargesEnabled Boolean @default(false)
-  payoutsEnabled Boolean @default(false)
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  chargesEnabled   Boolean @default(false)
+  payoutsEnabled   Boolean @default(false)
+  clinic           Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 }
 
 model ConnectWebhookEvent {
-  id String @id
+  id          String   @id
   processedAt DateTime @default(now())
+}
+
+model GoogleCalendarConnection {
+  doctorId      String    @id
+  clinicId      String
+  googleSubject String
+  email         String
+  refreshToken  String
+  destinationId String?
+  expiresAt     DateTime?
+  reauthAt      DateTime?
+  lastSyncedAt  DateTime?
+  nextSyncAt    DateTime  @default(now())
+  syncFailures  Int       @default(0)
+  leaseId       String?
+  leaseUntil    DateTime?
+
+  doctor    Doctor                 @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  calendars GoogleCalendarSource[]
+  jobs      GoogleCalendarJob[]
+
+  @@index([nextSyncAt])
+}
+
+model GoogleCalendarSource {
+  doctorId    String
+  calendarId  String
+  syncToken   String?
+  refreshedAt DateTime?
+
+  connection GoogleCalendarConnection  @relation(fields: [doctorId], references: [doctorId], onDelete: Cascade)
+  busy       GoogleCalendarBusyBlock[]
+
+  @@id([doctorId, calendarId])
+}
+
+model GoogleCalendarBusyBlock {
+  doctorId   String
+  calendarId String
+  eventId    String
+  startsAt   DateTime
+  endsAt     DateTime
+
+  source GoogleCalendarSource @relation(fields: [doctorId, calendarId], references: [doctorId, calendarId], onDelete: Cascade)
+
+  @@id([doctorId, calendarId, eventId])
+  @@index([doctorId, startsAt, endsAt])
+}
+
+// The queue and link survive appointment deletion until Google is reconciled.
+model GoogleCalendarJob {
+  doctorId      String
+  appointmentId String
+  revision      Int      @default(1)
+  attempts      Int      @default(0)
+  runAt         DateTime @default(now())
+
+  connection GoogleCalendarConnection @relation(fields: [doctorId], references: [doctorId], onDelete: Cascade)
+
+  @@id([doctorId, appointmentId])
+  @@index([doctorId, runAt])
+}
+
+model GoogleCalendarEventLink {
+  doctorId      String
+  clinicId      String
+  googleSubject String
+  appointmentId String
+  calendarId    String
+  googleEventId String
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@id([doctorId, clinicId, googleSubject, appointmentId])
 }
