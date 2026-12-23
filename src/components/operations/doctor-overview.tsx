@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -32,7 +33,9 @@ function formatDate(value: Date, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("es-MX", options).format(value);
 }
 
-export function DoctorOverview() {
+export function DoctorOverview({
+  calendarAction,
+}: { calendarAction?: ReactNode } = {}) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -211,6 +214,9 @@ export function DoctorOverview() {
                   Nueva cita
                 </Link>
               </Button>
+              {calendarAction && (
+                <div className="col-span-2">{calendarAction}</div>
+              )}
             </div>
           </motion.header>
 

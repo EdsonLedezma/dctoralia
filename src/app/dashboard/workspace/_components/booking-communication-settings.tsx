@@ -9,6 +9,7 @@ import { Label } from "~/components/ui/label";
 import { Checkbox } from "~/components/ui/checkbox";
 type Settings = {
   supportPhone: string;
+  cancellationNoticeHours: number;
   publicBookingEnabled: boolean;
   sendConfirmation: boolean;
   inviteAfterConsultation: boolean;
@@ -24,6 +25,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
       unwrapTrpcResult(
         await mutation.mutateAsync({
           supportPhone: value.supportPhone,
+          cancellationNoticeHours: value.cancellationNoticeHours,
           publicBookingEnabled: value.publicBookingEnabled,
           sendConfirmation: value.sendConfirmation,
           inviteAfterConsultation: value.inviteAfterConsultation,
@@ -51,6 +53,33 @@ function SettingsForm({ initial }: { initial: Settings }) {
             setValue({ ...value, supportPhone: event.target.value })
           }
         />
+      </div>
+      <div className="max-w-sm space-y-2">
+        <Label htmlFor="cancellation-notice-hours">
+          Anticipación mínima para cancelar o reagendar
+        </Label>
+        <Input
+          id="cancellation-notice-hours"
+          type="number"
+          min={0}
+          max={168}
+          step={1}
+          value={value.cancellationNoticeHours}
+          onChange={(event) =>
+            setValue({
+              ...value,
+              cancellationNoticeHours: Number(event.target.value),
+            })
+          }
+          aria-describedby="cancellation-notice-help"
+        />
+        <p
+          id="cancellation-notice-help"
+          className="text-muted-foreground text-xs"
+        >
+          Horas de anticipación para cambios desde el portal y por voz. Usa 0
+          para permitir cambios sin esta restricción.
+        </p>
       </div>
       <div className="divide-border divide-y">
         <label className="flex min-h-12 items-center justify-between gap-4 py-2 text-sm">
@@ -99,7 +128,12 @@ function SettingsForm({ initial }: { initial: Settings }) {
       <Button
         type="button"
         onClick={() => void save()}
-        disabled={mutation.isPending}
+        disabled={
+          mutation.isPending ||
+          !Number.isInteger(value.cancellationNoticeHours) ||
+          value.cancellationNoticeHours < 0 ||
+          value.cancellationNoticeHours > 168
+        }
       >
         {mutation.isPending ? "Guardando…" : "Guardar preferencias"}
       </Button>
