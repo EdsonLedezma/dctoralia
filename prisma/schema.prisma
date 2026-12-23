@@ -69,6 +69,8 @@ model User {
   issuedPrescriptions          ClinicalPrescription[]       @relation("ClinicalPrescriptionIssuer")
   voidedPrescriptions          ClinicalPrescription[]       @relation("ClinicalPrescriptionVoider")
   appointmentLifecycleEvents   AppointmentLifecycleEvent[]  @relation("AppointmentLifecycleActor")
+  recordedAppointmentPayments  AppointmentPayment[]       @relation("AppointmentPaymentRecorder")
+  voidedAppointmentPayments    AppointmentPayment[]       @relation("AppointmentPaymentVoider")
   addedClinicPatients          ClinicPatient[]              @relation("ClinicPatientAdder")
   uploadedClinicalFiles        ClinicalFile[]               @relation("ClinicalFileUploader")
   receivedNotifications        Notification[]               @relation("NotificationRecipient")
@@ -98,6 +100,7 @@ model Clinic {
   patients                    Patient[]                    @relation("ClinicPatients")
   services                    Service[]                    @relation("ClinicServices")
   appointments                Appointment[]                @relation("ClinicAppointments")
+  appointmentPayments         AppointmentPayment[]
   schedules                   Schedule[]                   @relation("ClinicSchedules")
   reviews                     Review[]                     @relation("ClinicReviews")
   notifications               Notification[]               @relation("ClinicNotifications")
@@ -399,6 +402,7 @@ model ClinicPatient {
   clinicId      String
   patientId     String
   addedByUserId String?
+  importNotes  String?             @db.Text
   source        ClinicPatientSource @default(MANUAL)
   status        ClinicPatientStatus @default(ACTIVE)
   createdAt     DateTime            @default(now())
@@ -418,7 +422,9 @@ model Service {
   doctorId    String
   name        String
   description String
+  /// @deprecated Use priceCents for monetary calculations.
   price       Float
+  priceCents  Int
   duration    Int // en minutos
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -466,9 +472,45 @@ model Appointment {
   location          ClinicLocation?             @relation("LocationAppointments", fields: [locationId], references: [id], onDelete: SetNull)
   clinicalEncounter ClinicalEncounter?
   lifecycleEvents   AppointmentLifecycleEvent[]
+  payments          AppointmentPayment[]
 
+  @@unique([id, clinicId])
   @@index([clinicId, date, status])
   @@index([locationId, date])
+}
+
+model AppointmentPayment {
+  id               String                   @id @default(cuid())
+  clinicId         String
+  appointmentId    String
+  amountCents      Int
+  currency         AppointmentPaymentCurrency @default(MXN)
+  method           AppointmentPaymentMethod
+  reference        String?
+  paidAt           DateTime                 @default(now())
+  recordedByUserId String
+  voidedAt         DateTime?
+  voidReason       String?
+  voidedByUserId   String?
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointment Appointment @relation(fields: [appointmentId, clinicId], references: [id, clinicId], onDelete: Restrict, onUpdate: Restrict)
+  recordedBy  User        @relation("AppointmentPaymentRecorder", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  voidedBy    User?       @relation("AppointmentPaymentVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, paidAt])
+  @@index([appointmentId, clinicId, voidedAt])
+}
+
+enum AppointmentPaymentCurrency {
+  MXN
+}
+
+enum AppointmentPaymentMethod {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  OTRO
 }
 
 model Schedule {
