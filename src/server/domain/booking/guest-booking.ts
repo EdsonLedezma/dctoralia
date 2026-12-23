@@ -1,15 +1,12 @@
-import { assignedConsultorio } from "./assigned-consultorio";
+import { bookingLocationSnapshot } from "./assigned-consultorio";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import {
-  hasTimeConflict,
-  isSlotInsideSchedule,
-} from "~/server/domain/appointments/appointment-time";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
 import {
-  localTimeToUtc,
+  bookingDeadline,
+  clinicInstant,
   resolveTimeZone,
-  zonedParts,
-} from "~/server/domain/messaging/appointment-reminders";
+} from "../availability/clinic-time";
+import { getDoctorAvailability } from "../availability/doctor-availability";
 import type { GuestBookingInput } from "./guest-booking.schema";
 export class GuestBookingError extends Error {
   constructor(
@@ -20,26 +17,8 @@ export class GuestBookingError extends Error {
   }
 }
 export function bookingInstant(date: string, time: string, zone: string) {
-  const day = new Date(date + "T00:00:00Z");
-  const [hour, minute] = time.split(":").map(Number);
-  if (hour === undefined || minute === undefined)
-    throw new GuestBookingError("Horario inválido.");
-  const parts = {
-    year: day.getUTCFullYear(),
-    month: day.getUTCMonth() + 1,
-    day: day.getUTCDate(),
-    hour,
-    minute,
-  };
-  const instant = localTimeToUtc(parts, zone),
-    roundtrip = zonedParts(instant, zone);
-  if (
-    roundtrip.year !== parts.year ||
-    roundtrip.month !== parts.month ||
-    roundtrip.day !== parts.day ||
-    roundtrip.hour !== hour ||
-    roundtrip.minute !== minute
-  )
+  const instant = clinicInstant(date, time, zone);
+  if (!instant)
     throw new GuestBookingError("Horario no válido para el consultorio.");
   return instant;
 }
@@ -85,10 +64,8 @@ export async function createGuestBooking(
         input.time,
         resolveTimeZone(doctor.clinic?.timezone),
       );
-      if (
-        instant <= new Date() ||
-        instant.getTime() > Date.now() + 90 * 86400_000
-      )
+      const now = new Date();
+      if (instant <= now || instant > bookingDeadline(now))
         throw new GuestBookingError(
           "Selecciona un horario futuro dentro de los próximos 90 días.",
         );
@@ -104,63 +81,18 @@ export async function createGuestBooking(
       if (!service || service.duration <= 0)
         throw new GuestBookingError("Servicio no disponible.", 404);
       const day = new Date(input.date + "T00:00:00Z");
-      const windows = await tx.schedule.findMany({
-        where: {
-          doctorId: doctor.id,
-          dayOfWeek: day.getUTCDay(),
-          isActive: true,
-        },
-        select: { startTime: true, endTime: true, locationId: true },
+      const [slot] = await getDoctorAvailability(tx, {
+        doctorId: doctor.id,
+        clinicId: doctor.clinicId,
+        startDate: input.date,
+        duration: service.duration,
+        candidateTime: input.time,
+        now,
       });
-      if (
-        !windows.some((window) =>
-          isSlotInsideSchedule(
-            input.time,
-            service.duration,
-            window.startTime,
-            window.endTime,
-          ),
-        )
-      )
-        throw new GuestBookingError("Horario fuera de la jornada disponible.");
-      const window = windows.find((item) =>
-        isSlotInsideSchedule(
-          input.time,
-          service.duration,
-          item.startTime,
-          item.endTime,
-        ),
-      );
-      const locations = await tx.clinicLocation.findMany({
-        where: {
-          clinicId: doctor.clinicId,
-          isActive: true,
-          ...(window?.locationId ? { id: window.locationId } : {}),
-        },
-        take: 2,
-      });
-      const location = assignedConsultorio(
-        locations,
-        doctor.clinicId,
-        window?.locationId,
-      );
-      if (!location?.address?.trim())
+      const location = slot?.block.location;
+      if (!slot?.available || !location?.address)
         throw new GuestBookingError(
-          "El doctor debe asignar un consultorio con dirección a este horario.",
-          409,
-        );
-      const busy = await tx.appointment.findMany({
-        where: {
-          doctorId: doctor.id,
-          clinicId: doctor.clinicId,
-          date: { gte: day, lt: new Date(day.getTime() + 86400_000) },
-          status: { in: ["PENDING", "CONFIRMED"] },
-        },
-        select: { time: true, duration: true },
-      });
-      if (hasTimeConflict(input.time, service.duration, busy))
-        throw new GuestBookingError(
-          "Ese horario ya fue ocupado. Elige otro.",
+          "Ese horario no está disponible. Elige otro.",
           409,
         );
       let patient = context.existingPatientId
@@ -261,12 +193,7 @@ export async function createGuestBooking(
           clinicId: doctor.clinicId,
           patientId: patient.id,
           serviceId: input.serviceId,
-          locationId: location.id,
-          locationName: location.name,
-          locationAddress: location.address,
-          locationDirections: location.directions,
-          locationLatitude: location.latitude,
-          locationLongitude: location.longitude,
+          ...bookingLocationSnapshot(location),
           date: day,
           time: input.time,
           duration: service.duration,

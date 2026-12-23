@@ -1,4 +1,4 @@
-import { assignedConsultorio } from "~/server/domain/booking/assigned-consultorio";
+import { bookingLocationSnapshot } from "~/server/domain/booking/assigned-consultorio";
 import { redactAppointmentForReception } from "~/server/domain/appointments/reception-appointment";
 import {
   Prisma,
@@ -19,14 +19,9 @@ import {
   canManageAllAppointments,
   type AuthenticatedActor,
 } from "~/server/domain/authorization/access-policy";
-import {
-  getUtcDayBounds,
-  getAvailableAppointmentSlots,
-  hasTimeConflict,
-  isAppointmentTimeInFuture,
-  isSlotInsideSchedule,
-  isTodayOrFuture,
-} from "~/server/domain/appointments/appointment-time";
+import { getUtcDayBounds } from "~/server/domain/appointments/appointment-time";
+import { calendarDay } from "~/server/domain/availability/clinic-time";
+import { getDoctorAvailability } from "~/server/domain/availability/doctor-availability";
 import { recordAppointmentLifecycleEvent } from "~/server/domain/appointments/lifecycle";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import { resolveClinicalActor } from "~/server/domain/clinical/access";
@@ -248,7 +243,13 @@ export const useAppointment = createTRPCRouter({
           where: {
             AND: [{ id: input.appointmentId }, appointmentScopeForActor(actor)],
           },
-          select: { id: true, doctorId: true, duration: true, status: true },
+          select: {
+            id: true,
+            doctorId: true,
+            clinicId: true,
+            duration: true,
+            status: true,
+          },
         });
 
         if (!current) {
@@ -267,45 +268,18 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        if (!isTodayOrFuture(input.date)) {
-          return trpcFailure(
-            "INVALID_DATE",
-            "Consulta horarios para hoy o una fecha futura",
-            400,
-          );
-        }
-
-        const { start, end } = getUtcDayBounds(input.date);
-        const schedule = await ctx.db.schedule.findFirst({
-          where: {
-            doctorId: current.doctorId,
-            dayOfWeek: start.getUTCDay(),
-            isActive: true,
-          },
-          select: { startTime: true, endTime: true },
+        const slots = await getDoctorAvailability(ctx.db, {
+          doctorId: current.doctorId,
+          clinicId: current.clinicId,
+          startDate: calendarDay(input.date),
+          duration: current.duration,
+          excludeAppointmentId: current.id,
         });
 
-        if (!schedule) return trpcSuccess([], "No hay jornada para esta fecha");
-
-        const existingAppointments = await ctx.db.appointment.findMany({
-          where: {
-            id: { not: current.id },
-            doctorId: current.doctorId,
-            date: { gte: start, lt: end },
-            status: { in: [...activeAppointmentStatuses] },
-          },
-          select: { time: true, duration: true },
-        });
-
-        const slots = getAvailableAppointmentSlots(
-          input.date,
-          current.duration,
-          schedule.startTime,
-          schedule.endTime,
-          existingAppointments,
+        return trpcSuccess(
+          slots.filter((slot) => slot.available).map((slot) => slot.time),
+          "Horarios disponibles obtenidos",
         );
-
-        return trpcSuccess(slots, "Horarios disponibles obtenidos");
       } catch {
         console.error("Unable to list appointment slots");
         return trpcFailure(
@@ -329,14 +303,6 @@ export const useAppointment = createTRPCRouter({
           "FORBIDDEN",
           "Sólo el doctor puede consultar su agenda",
           403,
-        );
-      }
-
-      if (!isTodayOrFuture(input.date)) {
-        return trpcFailure(
-          "INVALID_DATE",
-          "Consulta horarios para hoy o una fecha futura",
-          400,
         );
       }
 
@@ -380,34 +346,17 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        const { start, end } = getUtcDayBounds(input.date);
-        const schedule = await ctx.db.schedule.findFirst({
-          where: {
-            doctorId: doctor.id,
-            dayOfWeek: start.getUTCDay(),
-            isActive: true,
-          },
-          select: { startTime: true, endTime: true },
+        const slots = await getDoctorAvailability(ctx.db, {
+          doctorId: doctor.id,
+          clinicId: actor.clinicId,
+          startDate: calendarDay(input.date),
+          duration: service.duration,
         });
-        if (!schedule) return trpcSuccess([], "No hay jornada para esta fecha");
 
-        const existingAppointments = await ctx.db.appointment.findMany({
-          where: {
-            doctorId: doctor.id,
-            date: { gte: start, lt: end },
-            status: { in: [...activeAppointmentStatuses] },
-          },
-          select: { time: true, duration: true },
-        });
-        const slots = getAvailableAppointmentSlots(
-          input.date,
-          service.duration,
-          schedule.startTime,
-          schedule.endTime,
-          existingAppointments,
+        return trpcSuccess(
+          slots.filter((slot) => slot.available).map((slot) => slot.time),
+          "Horarios disponibles obtenidos",
         );
-
-        return trpcSuccess(slots, "Horarios disponibles obtenidos");
       } catch {
         console.error("Unable to list booking slots");
         return trpcFailure(
@@ -449,22 +398,6 @@ export const useAppointment = createTRPCRouter({
           "Recepción solo puede registrar datos administrativos de la cita.",
           403,
         );
-
-      if (!isTodayOrFuture(input.date)) {
-        return trpcFailure(
-          "INVALID_DATE",
-          "La cita debe programarse para hoy o una fecha futura",
-          400,
-        );
-      }
-
-      if (!isAppointmentTimeInFuture(input.date, input.time)) {
-        return trpcFailure(
-          "INVALID_TIME",
-          "El horario debe ser posterior a la hora actual",
-          400,
-        );
-      }
 
       try {
         const doctor =
@@ -542,63 +475,19 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        const { start: appointmentDate, end: nextDay } = getUtcDayBounds(
-          input.date,
-        );
+        const { start: appointmentDate } = getUtcDayBounds(input.date);
         const appointment = await ctx.db.$transaction(
           async (tx) => {
-            const schedule = await tx.schedule.findFirst({
-              where: {
-                doctorId: doctor.id,
-                dayOfWeek: appointmentDate.getUTCDay(),
-                isActive: true,
-              },
+            const [slot] = await getDoctorAvailability(tx, {
+              doctorId: doctor.id,
+              clinicId: doctor.clinicId,
+              startDate: calendarDay(appointmentDate),
+              duration: service.duration,
+              candidateTime: input.time,
             });
-
-            if (
-              !schedule ||
-              !isSlotInsideSchedule(
-                input.time,
-                service.duration,
-                schedule.startTime,
-                schedule.endTime,
-              )
-            ) {
-              return null;
-            }
-
-            const locations = await tx.clinicLocation.findMany({
-              where: {
-                clinicId: doctor.clinicId ?? "",
-                isActive: true,
-                ...(schedule.locationId ? { id: schedule.locationId } : {}),
-              },
-              take: 2,
-            });
-            const location = assignedConsultorio(
-              locations,
-              doctor.clinicId ?? "",
-              schedule.locationId,
-            );
-            if (!location?.address?.trim()) return null;
-            const existingAppointments = await tx.appointment.findMany({
-              where: {
-                doctorId: doctor.id,
-                date: { gte: appointmentDate, lt: nextDay },
-                status: { in: [...activeAppointmentStatuses] },
-              },
-              select: { time: true, duration: true },
-            });
-
-            if (
-              hasTimeConflict(
-                input.time,
-                service.duration,
-                existingAppointments,
-              )
-            ) {
-              return false;
-            }
+            if (!slot) return null;
+            if (!slot.available) return false;
+            const location = slot.block.location;
 
             const created = await tx.appointment.create({
               data: {
@@ -606,12 +495,7 @@ export const useAppointment = createTRPCRouter({
                 doctorId: doctor.id,
                 serviceId: service.id,
                 clinicId: doctor.clinicId,
-                locationId: location.id,
-                locationName: location.name,
-                locationAddress: location.address,
-                locationDirections: location.directions,
-                locationLatitude: location.latitude,
-                locationLongitude: location.longitude,
+                ...bookingLocationSnapshot(location),
                 date: appointmentDate,
                 time: input.time,
                 duration: service.duration,
@@ -676,7 +560,7 @@ export const useAppointment = createTRPCRouter({
         if (appointment === null) {
           return trpcFailure(
             "SCHEDULE_UNAVAILABLE",
-            "El horario está fuera de la jornada disponible del médico",
+            "El horario ya no está disponible en la jornada del médico",
             400,
           );
         }
@@ -723,22 +607,6 @@ export const useAppointment = createTRPCRouter({
     .mutation(async ({ input, ctx }) => {
       const actor = await getActor(ctx);
 
-      if (!isTodayOrFuture(input.newDate)) {
-        return trpcFailure(
-          "INVALID_DATE",
-          "La cita debe programarse para hoy o una fecha futura",
-          400,
-        );
-      }
-
-      if (!isAppointmentTimeInFuture(input.newDate, input.newTime)) {
-        return trpcFailure(
-          "INVALID_TIME",
-          "El horario debe ser posterior a la hora actual",
-          400,
-        );
-      }
-
       try {
         const current = await ctx.db.appointment.findFirst({
           where: {
@@ -762,9 +630,7 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        const { start: appointmentDate, end: nextDay } = getUtcDayBounds(
-          input.newDate,
-        );
+        const { start: appointmentDate } = getUtcDayBounds(input.newDate);
         const appointment = await ctx.db.$transaction(
           async (tx) => {
             const attendanceEvent =
@@ -777,69 +643,22 @@ export const useAppointment = createTRPCRouter({
               });
             if (attendanceEvent) return "attendance_recorded" as const;
 
-            const schedule = await tx.schedule.findFirst({
-              where: {
-                doctorId: current.doctorId,
-                dayOfWeek: appointmentDate.getUTCDay(),
-                isActive: true,
-              },
+            const [slot] = await getDoctorAvailability(tx, {
+              doctorId: current.doctorId,
+              clinicId: current.clinicId,
+              startDate: calendarDay(appointmentDate),
+              duration: current.duration,
+              candidateTime: input.newTime,
+              excludeAppointmentId: current.id,
             });
+            if (!slot) return null;
+            if (!slot.available) return false;
+            const location = slot.block.location;
 
-            if (
-              !schedule ||
-              !isSlotInsideSchedule(
-                input.newTime,
-                current.duration,
-                schedule.startTime,
-                schedule.endTime,
-              )
-            ) {
-              return null;
-            }
-
-            const existingAppointments = await tx.appointment.findMany({
-              where: {
-                id: { not: current.id },
-                doctorId: current.doctorId,
-                date: { gte: appointmentDate, lt: nextDay },
-                status: { in: [...activeAppointmentStatuses] },
-              },
-              select: { time: true, duration: true },
-            });
-
-            if (
-              hasTimeConflict(
-                input.newTime,
-                current.duration,
-                existingAppointments,
-              )
-            ) {
-              return false;
-            }
-
-            const locations = await tx.clinicLocation.findMany({
-              where: {
-                clinicId: current.clinicId ?? "",
-                isActive: true,
-                ...(schedule.locationId ? { id: schedule.locationId } : {}),
-              },
-              take: 2,
-            });
-            const location = assignedConsultorio(
-              locations,
-              current.clinicId ?? "",
-              schedule.locationId,
-            );
-            if (!location?.address?.trim()) return null;
             const updated = await tx.appointment.update({
               where: { id: current.id },
               data: {
-                locationId: location.id,
-                locationName: location.name,
-                locationAddress: location.address,
-                locationDirections: location.directions,
-                locationLatitude: location.latitude,
-                locationLongitude: location.longitude,
+                ...bookingLocationSnapshot(location),
                 date: appointmentDate,
                 time: input.newTime,
                 status: "CONFIRMED",
@@ -900,7 +719,7 @@ export const useAppointment = createTRPCRouter({
         if (appointment === null) {
           return trpcFailure(
             "SCHEDULE_UNAVAILABLE",
-            "El horario está fuera de la jornada disponible del médico",
+            "El horario ya no está disponible en la jornada del médico",
             400,
           );
         }
@@ -1548,48 +1367,19 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        const { start, end } = getUtcDayBounds(current.date);
         const result = await ctx.db.$transaction(
           async (tx) => {
-            const schedule = await tx.schedule.findFirst({
-              where: {
-                doctorId: current.doctorId,
-                dayOfWeek: start.getUTCDay(),
-                isActive: true,
-              },
+            const [slot] = await getDoctorAvailability(tx, {
+              doctorId: current.doctorId,
+              clinicId: current.clinicId,
+              startDate: calendarDay(current.date),
+              duration: input.duration,
+              candidateTime: current.time,
+              excludeAppointmentId: current.id,
+              now: new Date(0),
             });
-
-            if (
-              !schedule ||
-              !isSlotInsideSchedule(
-                current.time,
-                input.duration,
-                schedule.startTime,
-                schedule.endTime,
-              )
-            ) {
-              return null;
-            }
-
-            const existingAppointments = await tx.appointment.findMany({
-              where: {
-                id: { not: current.id },
-                doctorId: current.doctorId,
-                date: { gte: start, lt: end },
-                status: { in: [...activeAppointmentStatuses] },
-              },
-              select: { time: true, duration: true },
-            });
-
-            if (
-              hasTimeConflict(
-                current.time,
-                input.duration,
-                existingAppointments,
-              )
-            ) {
-              return false;
-            }
+            if (!slot) return null;
+            if (!slot.available) return false;
 
             return tx.appointment.update({
               where: { id: current.id },

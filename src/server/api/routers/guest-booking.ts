@@ -6,6 +6,7 @@ import {
 } from "~/server/api/trpc";
 import { env } from "~/env";
 import { enforceRateLimit } from "~/server/security/rate-limit";
+import { resolveTimeZone } from "~/server/domain/availability/clinic-time";
 import { bookingInput } from "~/server/domain/booking/guest-booking.schema";
 import {
   createGuestBooking,
@@ -191,6 +192,7 @@ export const guestBookingRouter = createTRPCRouter({
           doctors: doctors.map(({ userId: _userId, ...doctor }) => doctor),
           defaultDoctorId: workspace.doctorId,
           isReceptionist: workspace.receptionist,
+          timezone: resolveTimeZone(workspace.clinic.timezone),
         },
         "Agenda del consultorio.",
       );

@@ -77,6 +77,7 @@ export const doctorProfile = {
       isActive: true,
     },
   ],
+  timezone: "America/Mexico_City",
   reviews: [
     {
       id: "demo-review",
