@@ -18,6 +18,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { api, type RouterOutputs } from "~/trpc/react";
 import DashboardWrapper from "~/components/auth/DashboardWrapper";
+import { ClinicPrivacyLink } from "~/components/legal/clinic-privacy-link";
 
 type Appointment = Exclude<
   RouterOutputs["appointments"]["getById"]["result"],
@@ -256,6 +257,10 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
             </p>
           )}
         </div>
+        <ClinicPrivacyLink
+          doctorId={appointment.doctorId}
+          clinicId={appointment.clinicId}
+        />
       </InfoSection>
 
       {(appointment.status === "PENDING" ||

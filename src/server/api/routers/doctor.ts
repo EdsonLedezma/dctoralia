@@ -4,7 +4,7 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { z } from "zod";
-import type { PrismaClient, Role } from "@prisma/client";
+import type { Prisma, PrismaClient, Role } from "@prisma/client";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 import { checkDoctorWithSep, resetLicenseReview } from "~/server/domain/doctor-verification/sep-review";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
@@ -829,7 +829,7 @@ export const useDoctor = createTRPCRouter({
 async function saveCredentials(
   db: PrismaClient,
   doctorId: string,
-  data: import("@prisma/client").Prisma.DoctorUncheckedUpdateInput,
+  data: Prisma.DoctorUncheckedUpdateInput,
 ) {
   const { doctor, changed } = await db.$transaction(async (tx) => {
     const current = await tx.doctor.findUniqueOrThrow({

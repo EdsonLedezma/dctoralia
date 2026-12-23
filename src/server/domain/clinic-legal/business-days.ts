@@ -34,7 +34,9 @@ export function isBusinessDay(date: Date, extraDates: readonly string[] = []) {
   );
 }
 
-export function deadlineAlert(due: Date, today: Date, extraDates: readonly string[] = []) {
+export type DeadlineAlert = "OVERDUE" | "DUE_SOON";
+
+export function deadlineAlert(due: Date, today: Date, extraDates: readonly string[] = []): DeadlineAlert | null {
   if (due < today) return "OVERDUE";
   if (due <= addBusinessDays(today, 3, extraDates)) return "DUE_SOON";
   return null;

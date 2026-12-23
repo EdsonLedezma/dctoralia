@@ -1,8 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-
-export function clinicPrivacyHref(slug: string) {
-  return `/privacidad/${encodeURIComponent(slug)}`;
-}
+import { clinicPrivacyHref } from "~/lib/legal/clinic-privacy";
 
 export async function publishedPrivacyHref(db: Pick<PrismaClient, "clinicPrivacyNotice">, clinicId?: string | null) {
   if (!clinicId) return null;
@@ -12,4 +9,3 @@ export async function publishedPrivacyHref(db: Pick<PrismaClient, "clinicPrivacy
   });
   return notice ? clinicPrivacyHref(notice.clinic.slug) : null;
 }
-

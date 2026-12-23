@@ -45,3 +45,23 @@ export function clinicPrivacyTemplate(name: string, address: string, contact: st
   };
 }
 
+
+export const LEGAL_REVIEW_WARNING =
+  "Esta plantilla es un punto de partida y requiere revisión legal antes de publicarse. Ajusta las finalidades, transferencias y medios de contacto a la operación real de tu clínica.";
+
+/** Orders the notice for display. The responsible party's identity always comes first. */
+export function privacyNoticeSections(notice: PrivacyNotice) {
+  return [
+    {
+      title: "Identidad y domicilio del responsable",
+      content: [`${notice.name} es responsable del tratamiento de tus datos personales.`, `Domicilio: ${notice.address}`],
+    },
+    { title: privacyNoticeFields.contact, content: [notice.contact] },
+    ...(["data", "primary", "secondary", "transfers", "limitations", "arco", "revocation", "changes"] as const)
+      .map((key) => ({ title: privacyNoticeFields[key], content: [notice[key]] })),
+  ];
+}
+
+export function clinicPrivacyHref(slug: string) {
+  return `/privacidad/${encodeURIComponent(slug)}`;
+}

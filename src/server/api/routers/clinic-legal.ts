@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { Prisma } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { env } from "~/env";
@@ -41,17 +41,35 @@ const arcoSelect = {
   respondedAt: true, fulfillDueAt: true, fulfilledAt: true, response: true,
 } satisfies Prisma.ClinicArcoRequestSelect;
 
+/** Checks for attached exports without loading the PDF bytes. */
+async function withExportFlag<T extends { id: string }>(db: PrismaClient, requests: T[]) {
+  const attached = requests.length ? await db.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "ClinicArcoRequest"
+    WHERE "id" IN (${Prisma.join(requests.map(({ id }) => id))}) AND "exportPdf" IS NOT NULL
+  ` : [];
+  return requests.map((request) => ({ ...request, hasExport: attached.some((item) => item.id === request.id) }));
+}
+
 const conflicts = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
 export const clinicLegalRouter = createTRPCRouter({
-  bookingNotice: publicProcedure.input(z.object({ doctorId: id })).query(async ({ ctx, input }) => {
-    const doctor = await ctx.db.doctor.findUnique({
-      where: { id: input.doctorId, licenseVerificationStatus: "VERIFIED" },
-      select: { clinicId: true },
-    });
-    return publishedPrivacyHref(ctx.db, doctor?.clinicId);
-  }),
+  /** Link to the responsible clinic's notice for booking pages and appointment confirmations. */
+  bookingNotice: publicProcedure
+    .input(z.object({ doctorId: id, clinicId: id.nullish() }))
+    .query(async ({ ctx, input }) => {
+      if (input.clinicId) {
+        const href = await publishedPrivacyHref(ctx.db, input.clinicId);
+        if (href) return href;
+      }
+      const doctor = await ctx.db.doctor.findUnique({
+        where: { id: input.doctorId, licenseVerificationStatus: "VERIFIED" },
+        select: { clinicId: true },
+      });
+      return publishedPrivacyHref(ctx.db, doctor?.clinicId);
+    }),
+
+  publicChannels: publicProcedure.query(() => arcoChannels()),
 
   configuration: manager.query(async ({ ctx }) => {
     const { clinicId, clinic, membershipRole } = ctx.workspace;
@@ -189,7 +207,7 @@ export const clinicLegalRouter = createTRPCRouter({
         distinct: ["clinicId"], select: { clinicId: true },
       }),
       ctx.db.clinicArcoRequest.findMany({
-        where: { requestedBy: ctx.session.user.id, OR: access.map(({ clinicId, patientId }) => ({ clinicId, patientId })) },
+        where: { requestedBy: ctx.session.user.id },
         orderBy: { receivedAt: "desc" }, take: 100,
         select: { ...arcoSelect, clinic: { select: { name: true } } },
       }),
@@ -197,7 +215,7 @@ export const clinicLegalRouter = createTRPCRouter({
     return {
       clinics: access.filter((item, index) => access.findIndex((other) => other.clinicId === item.clinicId) === index)
         .map(({ clinicId, clinic }) => ({ ...clinic, published: notices.some((item) => item.clinicId === clinicId) })),
-      requests,
+      requests: await withExportFlag(ctx.db, requests),
     };
   }),
 
@@ -245,14 +263,10 @@ export const clinicLegalRouter = createTRPCRouter({
         select: { ...arcoSelect, patientId: true, requestedBy: true, requester: true, contact: true, details: true },
       }),
     ]);
-    const attached = requests.length ? await ctx.db.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "ClinicArcoRequest"
-      WHERE "clinicId" = ${clinicId} AND "id" IN (${Prisma.join(requests.map(({ id }) => id))}) AND "exportPdf" IS NOT NULL
-    ` : [];
-    return { total, requests: requests.map((request) => {
+    return { total, requests: (await withExportFlag(ctx.db, requests)).map((request) => {
       const due = request.status === "APPROVED" ? request.fulfillDueAt :
         request.status === "RECEIVED" || request.status === "IN_REVIEW" ? request.responseDueAt : null;
-      return { ...request, alert: due ? deadlineAlert(due, today, extras) : null, hasExport: attached.some((item) => item.id === request.id) };
+      return { ...request, alert: due ? deadlineAlert(due, today, extras) : null };
     }) };
   }),
 

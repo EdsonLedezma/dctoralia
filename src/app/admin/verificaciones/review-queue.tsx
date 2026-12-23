@@ -9,6 +9,7 @@ import { api, type RouterOutputs } from "~/trpc/react";
 type PendingDoctor = RouterOutputs["doctorVerification"]["listPending"][number];
 
 const sepResults: Record<string, string> = {
+  MATCH: "Coincidencia exacta",
   PARTIAL: "El nombre o la profesión difieren",
   NOT_FOUND: "Cédula sin resultados",
   UNAVAILABLE: "Servicio no disponible",
@@ -45,9 +46,13 @@ function ReviewCard({ doctor, sepEnabled }: { doctor: PendingDoctor; sepEnabled:
         <p className="text-muted-foreground text-sm">{doctor.specialty}</p>
         <p className="mt-1 text-sm">Cédula {doctor.license}</p>
         {doctor.sepLookup && (
-          <p className="text-sm text-muted-foreground">
-            SEP · {sepResults[doctor.sepLookup.result]} · {doctor.sepLookup.checkedAt.toLocaleString("es-MX")}
-            {doctor.sepLookup.profession && ` · ${doctor.sepLookup.profession}`}
+          <p className="text-muted-foreground text-sm">
+            {doctor.sepLookup.source}:{" "}
+            {sepResults[doctor.sepLookup.result] ?? doctor.sepLookup.result}
+            {doctor.sepLookup.profession &&
+              ` · Profesión registrada: ${doctor.sepLookup.profession}`}
+            {" · "}
+            {doctor.sepLookup.checkedAt.toLocaleString("es-MX")}
           </p>
         )}
       </div>
@@ -68,8 +73,12 @@ function ReviewCard({ doctor, sepEnabled }: { doctor: PendingDoctor; sepEnabled:
       )}
       <div className="flex flex-wrap gap-2">
         {sepEnabled && (
-          <Button variant="outline" disabled={recheck.isPending || review.isPending}
-            onClick={() => recheck.mutate({ doctorId: doctor.id })}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={recheck.isPending || review.isPending}
+            onClick={() => recheck.mutate({ doctorId: doctor.id })}
+          >
             {recheck.isPending ? "Consultando SEP…" : "Reconsultar SEP"}
           </Button>
         )}
@@ -89,7 +98,11 @@ function ReviewCard({ doctor, sepEnabled }: { doctor: PendingDoctor; sepEnabled:
           Rechazar cédula
         </Button>
       </div>
-      {recheck.error && <p role="alert">No se pudo reconsultar la cédula.</p>}
+      {recheck.error && (
+        <p role="alert" className="text-sm">
+          {recheck.error.message}
+        </p>
+      )}
     </li>
   );
 }
