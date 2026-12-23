@@ -42,7 +42,7 @@ function timestamp(date: Date) {
   return date.toISOString().replace(/[-:]|\.\d{3}/g, "");
 }
 
-function patientInitials(name: string) {
+export function patientInitials(name: string) {
   return name
     .match(/[\p{L}][\p{L}\p{M}]*/gu)
     ?.slice(0, 4)

@@ -2,6 +2,7 @@ import type { AppointmentStatus, Prisma } from "@prisma/client";
 import { assignedConsultorio } from "../booking/assigned-consultorio";
 import { calculateAvailability } from "./availability";
 import { localDate, resolveTimeZone, shiftDay } from "./clinic-time";
+import { getExternalBusyBlocks } from "../google-calendar/external-busy";
 
 export const bookingStatuses = [
   "PENDING",
@@ -81,7 +82,7 @@ export async function getDoctorAvailability(
   const compatibleClinic = [{ clinicId: clinic.id }, { clinicId: null }];
   // Appointment.date is a local calendar label. Include adjacent labels for
   // buffers and older appointments whose duration crosses midnight.
-  const [blocks, exceptions, appointments] = await Promise.all([
+  const [blocks, exceptions, appointments, externalBusy] = await Promise.all([
     db.schedule.findMany({
       where: { doctorId, isActive: true, OR: compatibleClinic },
       select: {
@@ -111,11 +112,17 @@ export async function getDoctorAvailability(
       },
       select: { date: true, time: true, duration: true },
     }),
+    getExternalBusyBlocks(
+      db,
+      [{ doctorId, clinicId: clinic.id }],
+      shiftDay(first, -1),
+      shiftDay(last, 2),
+    ),
   ]);
 
   return calculateAvailability({
     blocks: bookableBlocks(blocks, clinic.locations, clinic.id),
-    exceptions,
+    exceptions: [...exceptions, ...externalBusy],
     appointments,
     now,
     latest,

@@ -373,6 +373,8 @@ model Doctor {
   noteTemplates ClinicalNoteTemplate[]
   quickPhrases ClinicalQuickPhrase[]
   calendarFeed DoctorCalendarFeed?
+  googleCalendar GoogleCalendarConnection?
+  googleCalendarEventLinks GoogleCalendarEventLink[]
 }
 
 model DoctorProfessionalProfile {
@@ -1529,4 +1531,78 @@ model DoctorCalendarFeed {
   rotatedAt DateTime @updatedAt
 
   doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+model GoogleCalendarConnection {
+  doctorId      String   @id
+  clinicId      String
+  googleSubject String
+  email         String
+  refreshToken  String
+  destinationId String?
+  expiresAt     DateTime?
+  reauthAt      DateTime?
+  lastSyncedAt  DateTime?
+  nextSyncAt    DateTime @default(now())
+  syncFailures  Int      @default(0)
+  leaseId       String?
+  leaseUntil    DateTime?
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  calendars GoogleCalendarSource[]
+  jobs GoogleCalendarJob[]
+
+  @@index([nextSyncAt])
+}
+
+model GoogleCalendarSource {
+  doctorId   String
+  calendarId String
+  syncToken  String?
+  refreshedAt DateTime?
+
+  connection GoogleCalendarConnection @relation(fields: [doctorId], references: [doctorId], onDelete: Cascade)
+  busy GoogleCalendarBusyBlock[]
+
+  @@id([doctorId, calendarId])
+}
+
+model GoogleCalendarBusyBlock {
+  doctorId   String
+  calendarId String
+  eventId    String
+  startsAt   DateTime
+  endsAt     DateTime
+
+  source GoogleCalendarSource @relation(fields: [doctorId, calendarId], references: [doctorId, calendarId], onDelete: Cascade)
+
+  @@id([doctorId, calendarId, eventId])
+  @@index([doctorId, startsAt, endsAt])
+}
+
+// The queue and link survive appointment deletion until Google is reconciled.
+model GoogleCalendarJob {
+  doctorId      String
+  appointmentId String
+  revision      Int      @default(1)
+  attempts      Int      @default(0)
+  runAt         DateTime @default(now())
+
+  connection GoogleCalendarConnection @relation(fields: [doctorId], references: [doctorId], onDelete: Cascade)
+
+  @@id([doctorId, appointmentId])
+  @@index([doctorId, runAt])
+}
+
+model GoogleCalendarEventLink {
+  doctorId      String
+  clinicId      String
+  googleSubject String
+  appointmentId String
+  calendarId    String
+  googleEventId String
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@id([doctorId, clinicId, googleSubject, appointmentId])
 }

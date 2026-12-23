@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDoctorAvailability } from "./doctor-availability";
 import { createGuestBooking } from "../booking/guest-booking";
 import {
   executeVoiceAppointment,
@@ -7,7 +8,13 @@ import {
 } from "../voice/voice-appointments";
 import type { VoiceLine } from "../voice/voice-context";
 
-vi.mock("~/env", () => ({ env: {} }));
+const env = vi.hoisted(() => ({
+  APP_URL: "https://dopilot.example",
+  GOOGLE_CLIENT_ID: undefined as string | undefined,
+  GOOGLE_CLIENT_SECRET: "test-secret",
+  GOOGLE_CALENDAR_TOKEN_KEY: "ac".repeat(32),
+}));
+vi.mock("~/env", () => ({ env }));
 
 const now = new Date("2026-12-01T14:00:00Z");
 const date = "2026-12-01";
@@ -87,6 +94,7 @@ function fixture() {
         },
       ]),
     },
+    googleCalendarBusyBlock: { findMany: vi.fn().mockResolvedValue([]) },
     appointment: {
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn().mockResolvedValue(appointment),
@@ -172,5 +180,55 @@ describe("booking channels with schedule exceptions", () => {
     ).rejects.toThrow("Ese horario no está disponible");
     expect(tx.appointment.create).not.toHaveBeenCalled();
     expect(tx.appointment.update).not.toHaveBeenCalled();
+  });
+
+  it("removes external busy ranges from shared availability, guest, reception and voice", async () => {
+    const { db, tx } = fixture();
+    env.GOOGLE_CLIENT_ID = "calendar-client";
+    tx.googleCalendarBusyBlock.findMany.mockResolvedValue([
+      {
+        startsAt: new Date("2026-12-01T15:00:00Z"),
+        endsAt: new Date("2026-12-01T16:00:00Z"),
+      },
+    ]);
+    try {
+      await expect(
+        getDoctorAvailability(db, {
+          doctorId: line.doctorId,
+          clinicId: line.clinicId,
+          startDate: date,
+          candidateTime: "09:00",
+          duration: 30,
+        }),
+      ).resolves.toEqual([]);
+      await expect(
+        voiceAvailability(db, line, "service", date),
+      ).resolves.toMatchObject({
+        slots: ["11:00", "11:15", "11:30"],
+      });
+      for (const publicRequest of [true, false]) {
+        await expect(
+          createGuestBooking(
+            db,
+            {
+              doctorId: line.doctorId,
+              serviceId: "service",
+              date,
+              time: "09:00",
+              name: "Paciente de prueba",
+              phone: "+525512345678",
+              contactConsent: false,
+            },
+            {
+              publicRequest,
+              ...(publicRequest ? {} : { clinicId: line.clinicId }),
+            },
+          ),
+        ).rejects.toMatchObject({ status: 409 });
+      }
+      expect(tx.appointment.create).not.toHaveBeenCalled();
+    } finally {
+      env.GOOGLE_CLIENT_ID = undefined;
+    }
   });
 });
