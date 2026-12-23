@@ -16,7 +16,7 @@ Configura `DAILY_API_KEY`, `APP_URL` con HTTPS y un `AUTH_SECRET` estable. Las v
 
 Los enlaces del paciente deben conservar su fragmento al pasar por el proveedor de mensajes. La ventana se vuelve a comprobar al entrar. Un token de Daily ya entregado conserva su caducidad original aun si Dopilot cambia la cita.
 
-## Verificación
+## Verificación de la entrega inicial
 
 | Validación | Resultado |
 | --- | --- |
@@ -33,3 +33,18 @@ El intento de reserva pública en el servidor de producción local devolvió 503
 ## Integración de ramas
 
 Los cruces previstos son `prisma/schema.prisma`, `src/env.js`, `.env.example`, `docs/INTEGRACIONES.md`, `src/server/api/root.ts` y los routers de citas, disponibilidad y expediente. Conserva los prefijos de migración y los ganchos de modalidad al resolver cambios de cobros, calendarios, lista de espera y firma. El componente de ficha se movió a `src/components/clinical/clinical-patient-view.tsx` para que Dopilot lo reutilice junto al video. Si otra línea modifica la ficha, aplica sus cambios al componente compartido.
+
+## Integración con las líneas F y G
+
+| Conflicto | Resolución |
+| --- | --- |
+| `.env.example` | Se conservaron las variables de Daily, las plantillas de video y la configuración de Stripe Connect y Google Calendar. |
+| `docs/INTEGRACIONES.md` | Se conservaron los tres flujos de configuración y se documentó el acceso autenticado desde Google Calendar. |
+| `prisma/schema.prisma` | Se conservaron las retenciones, los campos de anticipo, `ClinicPaymentAccount`, `AppointmentPayment.source`, los modelos `GoogleCalendar*` y los campos y modelos de teleconsulta. |
+| `doctor-agenda.tsx` | Las filas conservan modalidad, pago en línea y reembolso pendiente. |
+| `root.ts` | Quedaron registrados los routers de telemedicina, Stripe Connect y Google Calendar. |
+| `service.ts` | La actualización de modalidad conserva la validación del anticipo y la comprobación de concurrencia al editar el precio. |
+| `doctor-availability.ts` | Se filtran las retenciones vencidas y se aplican los bloques ocupados de Google también a los horarios de video sin sede. |
+| `guest-booking.ts` | La reserva escribe modalidad, ubicación nula para video y retención de anticipo cuando corresponde. El webhook vuelve a validar según la modalidad al procesar el pago. |
+
+En Google Calendar se usa `/consulta/[appointmentId]`, con autenticación de Dopilot y autorización por cita. Los enlaces firmados de invitado siguen en Sent. Las pruebas cubren el pago de una consulta por video sin ubicación, el bloqueo de disponibilidad por Google y el enlace de acceso en el evento.

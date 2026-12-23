@@ -28,6 +28,13 @@ export const env = createEnv({
     VERCEL_OIDC_TOKEN: z.string().optional(),
     APP_URL: z.string().url().optional(),
     STRIPE_SECRET_KEY: z.string().min(1).optional(),
+    STRIPE_CONNECT_WEBHOOK_SECRET: z.string().min(1).optional(),
+    STRIPE_CONNECT_APPLICATION_FEE_CENTS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(99999999)
+      .optional(),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
     STRIPE_PRICE_PRO: z.string().startsWith("price_").optional(),
     STRIPE_PRICE_ENTERPRISE: z.string().startsWith("price_").optional(),
@@ -56,6 +63,9 @@ export const env = createEnv({
     SENTRY_DSN: z.string().url().optional(),
     UPSTASH_REDIS_REST_URL: z.string().url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+    GOOGLE_CALENDAR_TOKEN_KEY: z.string().regex(/^[a-f\d]{64}$/i).optional(),
   },
 
   /**
@@ -93,6 +103,9 @@ export const env = createEnv({
     VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
     APP_URL: process.env.APP_URL,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_CONNECT_WEBHOOK_SECRET: process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+    STRIPE_CONNECT_APPLICATION_FEE_CENTS:
+      process.env.STRIPE_CONNECT_APPLICATION_FEE_CENTS,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_PRICE_PRO: process.env.STRIPE_PRICE_PRO,
     STRIPE_PRICE_ENTERPRISE: process.env.STRIPE_PRICE_ENTERPRISE,
@@ -125,6 +138,9 @@ export const env = createEnv({
     SENTRY_DSN: process.env.SENTRY_DSN,
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+    GOOGLE_CALENDAR_TOKEN_KEY: process.env.GOOGLE_CALENDAR_TOKEN_KEY,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

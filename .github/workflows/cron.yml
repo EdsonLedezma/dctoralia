@@ -39,3 +39,21 @@ jobs:
           curl --fail-with-body --silent --show-error --max-time 70 \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             "${APP_URL%/}/api/cron/notifications"
+
+      - name: Retry Stripe Connect refunds
+        if: >-
+          !cancelled() && env.APP_URL != '' && env.CRON_SECRET != '' &&
+          github.event.schedule != '7,22,37,52 * * * *'
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 70 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/cron/stripe-connect"
+
+      - name: Sync Google Calendar
+        if: >-
+          !cancelled() && env.APP_URL != '' && env.CRON_SECRET != '' &&
+          github.event.schedule != '7,22,37,52 * * * *'
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 70 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/cron/calendar-sync"

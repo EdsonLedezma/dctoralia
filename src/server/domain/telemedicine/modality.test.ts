@@ -14,6 +14,7 @@ const blocks = [
     endTime: "12:00",
   },
 ];
+const findExternalBusy = vi.fn().mockResolvedValue([]);
 const db = {
   doctor: {
     findFirst: vi.fn().mockResolvedValue({
@@ -24,6 +25,7 @@ const db = {
   schedule: { findMany: vi.fn().mockResolvedValue(blocks) },
   scheduleException: { findMany: vi.fn().mockResolvedValue([]) },
   appointment: { findMany: vi.fn().mockResolvedValue([]) },
+  googleCalendarBusyBlock: { findMany: findExternalBusy },
 } as unknown as Prisma.TransactionClient;
 
 const query = {
@@ -57,5 +59,38 @@ describe("video service availability", () => {
     await expect(
       getDoctorAvailability(db, { ...query, modality: "PRESENCIAL" }),
     ).resolves.toEqual([]);
+  });
+
+  it("blocks video for Google busy time and queries only unexpired payment holds", async () => {
+    vi.stubEnv("DAILY_API_KEY", "mock-daily-key");
+    vi.stubEnv("GOOGLE_CLIENT_ID", "mock-google-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "mock-google-secret");
+    vi.stubEnv("GOOGLE_CALENDAR_TOKEN_KEY", "00".repeat(32));
+    vi.stubEnv("APP_URL", "https://dopilot.example");
+    findExternalBusy.mockResolvedValueOnce([
+      {
+        doctorId: "doctor",
+        startsAt: new Date("2026-12-24T16:00:00Z"),
+        endsAt: new Date("2026-12-24T16:30:00Z"),
+      },
+    ]);
+
+    await expect(
+      getDoctorAvailability(db, { ...query, modality: "VIDEO" }),
+    ).resolves.toEqual([]);
+    expect(db.appointment.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: [
+            {
+              OR: [
+                { paymentHoldUntil: null },
+                { paymentHoldUntil: { gt: query.now } },
+              ],
+            },
+          ],
+        }),
+      }),
+    );
   });
 });

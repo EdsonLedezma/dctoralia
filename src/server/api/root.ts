@@ -24,6 +24,9 @@ import { paymentsRouter } from "~/server/api/routers/payments";
 import { patientsImportRouter } from "~/server/api/routers/patients-import";
 import { telemedicineRouter } from "~/server/api/routers/telemedicine";
 import { legalRouter } from "~/server/api/routers/legal";
+import { googleCalendarRouter } from "~/server/api/routers/google-calendar";
+
+import { stripeConnectRouter } from "~/server/api/routers/stripe-connect";
 
 /**
  * This is the primary router for your server.
@@ -56,6 +59,8 @@ export const appRouter = createTRPCRouter({
   voiceAgent: voiceAgentRouter,
   legal: legalRouter,
   telemedicine: telemedicineRouter,
+  stripeConnect: stripeConnectRouter,
+  googleCalendar: googleCalendarRouter,
 });
 
 // export type definition of API
