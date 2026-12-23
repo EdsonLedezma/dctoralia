@@ -67,18 +67,22 @@ de fecha indicado para que no choquen.
   imprimir una receta válida; registrar el cobro de una consulta y ver el corte
   del día; importar su lista de pacientes.
 
-## Pendientes antes de producción
+## Bloqueadores resueltos
 
-- **Next.js 16.4.3 tiene una vulnerabilidad conocida.** `next build` se detiene
-  con `SecurityFatalError` en el primer intento. Hay que actualizar Next antes
-  de desplegar.
-- **Las migraciones no reproducen el esquema completo.** Una base limpia con
-  `prisma migrate deploy` queda sin `ClinicalPrescription`,
-  `ClinicalPrescriptionMedication`, `PatientPortalAccess`,
-  `PatientPortalInvitation`, `PatientUploadGrant`, `PatientUploadReservation`,
-  `AgendaAdministrator`, `PatientAccountLink` y varias columnas, porque se
-  crearon con `db:push`. Esto es anterior a esta rama. Antes de un cliente real
-  hay que agregar una migración de reconciliación idempotente o marcarla con
-  `prisma migrate resolve` según el estado de producción.
-- Pruebas manuales por línea: ver los reportes en los mensajes de commit y en
-  `docs/ROADMAP_LINEA_E.md`.
+- **Next.js** se actualizó de 16.4.3 a 16.4.6, que corrige los avisos de
+  seguridad de 16.4.0–16.4.4. `next build` ya no se detiene con
+  `SecurityFatalError`.
+- **Deriva de `db push`.** La migración `20261223000000_reconcile_db_push_drift`
+  crea lo que nunca se migró (portal de pacientes, recetas, agente de voz,
+  administradores de agenda y varias columnas). Cada sentencia es idempotente.
+  Se probó en dos escenarios: una base limpia y una base como la de producción
+  (migraciones de `main` más el esquema de `main` aplicado encima). En ambos,
+  `migrate deploy` termina y `migrate diff` no muestra diferencias contra
+  `schema.prisma`.
+
+## Pendiente antes de producción
+
+- Pruebas manuales con PostgreSQL y Blob reales por línea: ver los reportes en
+  los mensajes de commit y en `docs/ROADMAP_LINEA_E.md`.
+- Respaldo de la base de producción antes del primer `migrate deploy` de esta
+  rama.
