@@ -54,6 +54,12 @@ declare module "pdfkit" {
       text: string,
       options?: { width?: number; lineGap?: number },
     ): number;
+    image(
+      bytes: Buffer,
+      x: number,
+      y: number,
+      options: { fit: [number, number] },
+    ): this;
     moveDown(lines?: number): this;
     addPage(): this;
     save(): this;

@@ -106,6 +106,7 @@ model Clinic {
   careEpisodes                CareEpisode[]
   encounters                  ClinicalEncounter[]
   prescriptions               ClinicalPrescription[]
+  clinicalOrders              ClinicalOrder[]
   followUpTasks               FollowUpTask[]
   outcomeAssessments          OutcomeAssessment[]
   clinicalObservations        ClinicalObservation[]
@@ -338,6 +339,8 @@ model Doctor {
   careEpisodes               CareEpisode[]
   encounters                 ClinicalEncounter[]
   prescriptions              ClinicalPrescription[]
+  professionalProfile        DoctorProfessionalProfile?
+  clinicalOrders             ClinicalOrder[]
   appointmentLifecycleEvents AppointmentLifecycleEvent[]
   voiceAgentLines            VoiceAgentLine[]
 
@@ -348,6 +351,17 @@ model Doctor {
   patientUploadGrants PatientUploadGrant[]
   agendaAdministrators AgendaAdministrator[]
 
+}
+
+model DoctorProfessionalProfile {
+  doctorId             String  @id
+  degreeInstitution    String?
+  specialtyLicense     String?
+  specialtyInstitution String?
+  signaturePathname    String?
+  logoPathname         String?
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 }
 
 model Patient {
@@ -370,6 +384,7 @@ model Patient {
   careEpisodes               CareEpisode[]
   encounters                 ClinicalEncounter[]
   prescriptions              ClinicalPrescription[]
+  clinicalOrders             ClinicalOrder[]
   followUpTasks              FollowUpTask[]
   outcomeAssessments         OutcomeAssessment[]
   clinicalObservations       ClinicalObservation[]
@@ -725,6 +740,7 @@ model ClinicalEncounter {
   observations  ClinicalObservation[]
   clinicalFiles ClinicalFile[]
   prescriptions ClinicalPrescription[]
+  clinicalOrders ClinicalOrder[]
 
   @@index([clinicId, patientId, encounterAt(sort: Desc)])
   @@index([clinicId, doctorId, encounterAt(sort: Desc)])
@@ -791,6 +807,33 @@ model ClinicalPrescriptionMedication {
   prescription ClinicalPrescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
 
   @@index([prescriptionId])
+}
+
+enum ClinicalOrderType {
+  LABORATORIO
+  IMAGEN
+  REFERENCIA
+}
+
+model ClinicalOrder {
+  id                   String            @id @default(cuid())
+  clinicId             String
+  patientId            String
+  doctorId             String
+  encounterId          String
+  type                 ClinicalOrderType
+  studies              String[]
+  destinationSpecialty String?
+  presumptiveDiagnosis String
+  instructions         String?           @db.Text
+  issuedAt             DateTime          @default(now())
+
+  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  encounter ClinicalEncounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+
+  @@index([encounterId, issuedAt(sort: Desc)])
 }
 
 /// Operational work that keeps a care plan moving between consultations.
