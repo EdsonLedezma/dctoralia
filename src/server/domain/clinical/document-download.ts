@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 
+import { env } from "~/env";
 import { createTRPCContext } from "~/server/api/trpc";
 import {
   patientClinicalScope,
@@ -165,13 +166,45 @@ export async function downloadClinicalDocument(
       );
     }
 
+    const electronicSignature = await ctx.db.documentSignature.findUnique({
+      where: {
+        clinicId_type_documentId: {
+          clinicId: record.clinicId,
+          type: kind === "prescription" ? "RECETA" : "ORDEN",
+          documentId: record.id,
+        },
+      },
+      select: {
+        id: true,
+        signerName: true,
+        rfc: true,
+        serialNumber: true,
+        signedAt: true,
+        digest: true,
+        verification: true,
+      },
+    });
     const [signature, logo] = await Promise.all([
       readProfessionalImage(
-        document.voided ? null : profile?.signaturePathname,
+        document.voided || electronicSignature
+          ? null
+          : profile?.signaturePathname,
       ),
       readProfessionalImage(profile?.logoPathname),
     ]);
-    const pdf = await renderClinicalDocumentPdf(document, { signature, logo });
+    const pdf = await renderClinicalDocumentPdf(
+      document,
+      { signature, logo },
+      electronicSignature
+        ? {
+            ...electronicSignature,
+            url: new URL(
+              `/verificar/${electronicSignature.id}`,
+              env.APP_URL ?? request.url,
+            ).href,
+          }
+        : undefined,
+    );
 
     await ctx.db.clinicalAuditEvent.create({
       data: {

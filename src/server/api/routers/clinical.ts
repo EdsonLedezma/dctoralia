@@ -1042,13 +1042,65 @@ export const clinicalRouter = createTRPCRouter({
           : []),
       ]);
 
+      const signatures = await ctx.db.documentSignature.findMany({
+        where: {
+          clinicId: actor.clinicId,
+          OR: [
+            {
+              type: "NOTA",
+              documentId: { in: encounters.map(({ id }) => id) },
+            },
+            {
+              type: "RECETA",
+              documentId: {
+                in: encounters.flatMap(({ prescriptions }) =>
+                  prescriptions.map(({ id }) => id),
+                ),
+              },
+            },
+            {
+              type: "ORDEN",
+              documentId: {
+                in: encounters.flatMap(({ clinicalOrders }) =>
+                  clinicalOrders.map(({ id }) => id),
+                ),
+              },
+            },
+          ],
+        },
+        select: { id: true, type: true, documentId: true, verification: true },
+      });
+      const signaturesByDocument = new Map(
+        signatures.map((signature) => [
+          `${signature.type}:${signature.documentId}`,
+          { id: signature.id, verification: signature.verification },
+        ]),
+      );
+
       return trpcSuccess(
         {
           patient: { ...patient, medicalHistory },
           medicalHistoryAccess: hasMedicalHistoryAccess,
           storageClinicId: actor.clinicId,
           episodes,
-          encounters,
+          encounters: encounters.map((encounter) => ({
+            ...encounter,
+            electronicSignature: signaturesByDocument.get(
+              `NOTA:${encounter.id}`,
+            ),
+            prescriptions: encounter.prescriptions.map((prescription) => ({
+              ...prescription,
+              electronicSignature: signaturesByDocument.get(
+                `RECETA:${prescription.id}`,
+              ),
+            })),
+            clinicalOrders: encounter.clinicalOrders.map((order) => ({
+              ...order,
+              electronicSignature: signaturesByDocument.get(
+                `ORDEN:${order.id}`,
+              ),
+            })),
+          })),
           followUpTasks: tasks,
           clinicalFiles,
           appointmentIntakes,
@@ -1433,6 +1485,9 @@ export const clinicalRouter = createTRPCRouter({
         degreeInstitution: input.degreeInstitution || null,
         specialtyLicense: input.specialtyLicense || null,
         specialtyInstitution: input.specialtyInstitution || null,
+        ...(input.signatureRfc !== undefined && {
+          signatureRfc: input.signatureRfc || null,
+        }),
       };
       const profile = await ctx.db.doctorProfessionalProfile.upsert({
         where: { doctorId: actor.doctorId },

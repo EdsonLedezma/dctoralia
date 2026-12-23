@@ -29,6 +29,7 @@ import { googleCalendarRouter } from "~/server/api/routers/google-calendar";
 import { stripeConnectRouter } from "~/server/api/routers/stripe-connect";
 import { reportsRouter } from "~/server/api/routers/reports";
 import { waitlistRouter } from "~/server/api/routers/waitlist";
+import { documentSignaturesRouter } from "~/server/api/routers/document-signatures";
 
 /**
  * This is the primary router for your server.
@@ -65,6 +66,7 @@ export const appRouter = createTRPCRouter({
   googleCalendar: googleCalendarRouter,
   reports: reportsRouter,
   waitlist: waitlistRouter,
+  documentSignatures: documentSignaturesRouter,
 });
 
 // export type definition of API
