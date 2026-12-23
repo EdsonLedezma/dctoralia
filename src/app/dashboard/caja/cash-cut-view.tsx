@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { DepositRefund } from "~/components/appointments/deposit-refund";
 import { AppointmentPaymentButton } from "~/components/appointments/appointment-payment";
 import { OperationsShell } from "~/components/operations/operations-shell";
 import { Button } from "~/components/ui/button";
@@ -53,8 +54,10 @@ function exportCut(cut: Cut) {
       "Cobro",
       localTime.format(payment.paidAt),
       payment.appointment.patient.user.name,
-      paymentMethodLabels[payment.method],
-      payment.amountCents,
+      payment.source === "ONLINE"
+        ? "Tarjeta en línea"
+        : paymentMethodLabels[payment.method],
+      payment.amountCents - payment.refundedCents,
       payment.currency,
       payment.reference ?? "",
       payment.voidedAt ? "Anulado" : "Vigente",
@@ -63,11 +66,11 @@ function exportCut(cut: Cut) {
       payment.id,
     ]),
     ...cut.unpaid.map((appointment) => [
-      "Cita sin cobro",
+      "Cita con saldo pendiente",
       `${cut.date} ${appointment.time}`,
       appointment.patient.user.name,
       "",
-      appointment.service.priceCents,
+      appointment.balanceCents,
       "MXN",
       "",
       "Pendiente",
@@ -93,8 +96,24 @@ function exportCut(cut: Cut) {
         "MXN",
       ],
     ]),
-    ["Total del día", cut.date, "", "Todos", cut.dayTotals.totalCents, "MXN"],
-    ["Total del mes", month, "", "Todos", cut.monthTotals.totalCents, "MXN"],
+    [
+      "Total del día",
+      cut.date,
+      "",
+      "Cobros manuales",
+      cut.dayTotals.totalCents,
+      "MXN",
+    ],
+    [
+      "Total del mes",
+      month,
+      "",
+      "Cobros manuales",
+      cut.monthTotals.totalCents,
+      "MXN",
+    ],
+    ["Total del día", cut.date, "", "En línea", cut.dayOnlineCents, "MXN"],
+    ["Total del mes", month, "", "En línea", cut.monthOnlineCents, "MXN"],
   ];
   const url = URL.createObjectURL(
     new Blob(
@@ -285,12 +304,28 @@ export function CashCut() {
         {data && collectionTime && !cut.isError && (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
-              <CutTotals title="Total del día" totals={data.dayTotals} />
               <CutTotals
-                title={`Total de ${monthLabel}`}
+                title="Cobros manuales del día"
+                totals={data.dayTotals}
+              />
+              <CutTotals
+                title={`Cobros manuales de ${monthLabel}`}
                 totals={data.monthTotals}
               />
             </div>
+            {(data.dayOnlineCents > 0 ||
+              data.monthOnlineCents > 0 ||
+              data.payments.some((payment) => payment.source === "ONLINE")) && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Cobros en línea</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-6 text-sm">
+                  <p>Del día · {formatMxn(data.dayOnlineCents)}</p>
+                  <p>Del mes · {formatMxn(data.monthOnlineCents)}</p>
+                </CardContent>
+              </Card>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle>Cobros del día</CardTitle>
@@ -313,9 +348,19 @@ export function CashCut() {
                         </p>
                         <p className="text-muted-foreground text-sm">
                           {collectionTime.format(payment.paidAt)} ·{" "}
-                          {paymentMethodLabels[payment.method]}
+                          {payment.source === "ONLINE"
+                            ? "Tarjeta en línea"
+                            : paymentMethodLabels[payment.method]}
                           {payment.reference && ` · ${payment.reference}`}
                         </p>
+                        {payment.appointment.refundPending && (
+                          <p className="text-sm">Reembolso en proceso</p>
+                        )}
+                        {payment.refundedCents > 0 && (
+                          <p className="text-sm">
+                            Reembolso · {formatMxn(payment.refundedCents)}
+                          </p>
+                        )}
                         {payment.voidedAt && (
                           <p className="text-sm">
                             Anulado · {payment.voidReason}
@@ -326,7 +371,17 @@ export function CashCut() {
                         <span className="font-medium tabular-nums">
                           {formatMxn(payment.amountCents)}
                         </span>
-                        {!payment.voidedAt && <VoidPayment payment={payment} />}
+                        {!payment.voidedAt && payment.source === "MANUAL" && (
+                          <VoidPayment payment={payment} />
+                        )}
+                        {!payment.voidedAt &&
+                          payment.source === "ONLINE" &&
+                          payment.appointment.status === "CANCELLED" &&
+                          !payment.appointment.refundPending && (
+                            <DepositRefund
+                              appointmentId={payment.appointment.id}
+                            />
+                          )}
                       </div>
                     </li>
                   ))}
@@ -335,7 +390,7 @@ export function CashCut() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Citas completadas sin cobro</CardTitle>
+                <CardTitle>Citas completadas con saldo pendiente</CardTitle>
               </CardHeader>
               <CardContent>
                 {!data.unpaid.length && (
@@ -344,26 +399,28 @@ export function CashCut() {
                   </p>
                 )}
                 <ul className="divide-border divide-y">
-                  {data.unpaid.map(({ id, time, patient, service }) => (
-                    <li
-                      key={id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div>
-                        <p className="font-medium">{patient.user.name}</p>
-                        <p className="text-muted-foreground text-sm">
-                          {time} · {service.name} ·{" "}
-                          {formatMxn(service.priceCents)}
-                        </p>
-                      </div>
-                      <AppointmentPaymentButton
-                        appointmentId={id}
-                        patientName={patient.user.name}
-                        priceCents={service.priceCents}
-                        balanceCents={service.priceCents}
-                      />
-                    </li>
-                  ))}
+                  {data.unpaid.map(
+                    ({ id, time, patient, service, balanceCents }) => (
+                      <li
+                        key={id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div>
+                          <p className="font-medium">{patient.user.name}</p>
+                          <p className="text-muted-foreground text-sm">
+                            {time} · {service.name} · Saldo{" "}
+                            {formatMxn(balanceCents)}
+                          </p>
+                        </div>
+                        <AppointmentPaymentButton
+                          appointmentId={id}
+                          patientName={patient.user.name}
+                          priceCents={service.priceCents}
+                          balanceCents={balanceCents}
+                        />
+                      </li>
+                    ),
+                  )}
                 </ul>
               </CardContent>
             </Card>

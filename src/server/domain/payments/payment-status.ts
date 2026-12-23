@@ -23,10 +23,18 @@ export const maxPaymentCents = 2_147_483_647;
 
 export function paymentSummary(
   priceCents: number,
-  payments: { amountCents: number; voidedAt?: Date | null }[],
+  payments: {
+    amountCents: number;
+    refundedCents?: number;
+    voidedAt?: Date | null;
+  }[],
 ) {
   const paidCents = payments.reduce(
-    (total, payment) => total + (payment.voidedAt ? 0 : payment.amountCents),
+    (total, payment) =>
+      total +
+      (payment.voidedAt
+        ? 0
+        : payment.amountCents - (payment.refundedCents ?? 0)),
     0,
   );
   const balanceCents = Math.max(0, priceCents - paidCents);

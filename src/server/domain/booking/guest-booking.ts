@@ -1,3 +1,7 @@
+import {
+  paymentHold,
+  startDepositCheckout,
+} from "~/server/integrations/stripe/connect-checkout";
 import { bookingLocationSnapshot } from "./assigned-consultorio";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
@@ -31,8 +35,12 @@ export async function createGuestBooking(
     existingPatientId?: string;
     publicRequest: boolean;
   },
-) {
-  return db.$transaction(
+): Promise<{
+  id: string;
+  status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+  checkoutUrl?: string;
+}> {
+  const reservation = await db.$transaction(
     async (tx) => {
       const doctor = await tx.doctor.findFirst({
         where: {
@@ -190,6 +198,17 @@ export async function createGuestBooking(
           });
         }
       }
+      const hold = context.publicRequest
+        ? await paymentHold(
+            tx,
+            {
+              id: input.serviceId,
+              doctorId: doctor.id,
+              clinicId: doctor.clinicId,
+            },
+            input.payDeposit ?? false,
+          )
+        : undefined;
       const appointment = await tx.appointment.create({
         data: {
           doctorId: doctor.id,
@@ -201,6 +220,7 @@ export async function createGuestBooking(
           time: input.time,
           duration: service.duration,
           status: "PENDING",
+          ...hold,
           reason:
             input.intake?.symptoms.slice(0, 500) ??
             "Cita registrada por recepción",
@@ -227,23 +247,47 @@ export async function createGuestBooking(
           },
         },
       });
-      await tx.notification.create({
-        data: {
-          recipientUserId: doctor.userId,
-          clinicId: doctor.clinicId,
-          doctorId: doctor.id,
-          patientId: patient.id,
-          appointmentId: appointment.id,
-          type: "APPOINTMENT_BOOKED",
-          title: "Nueva solicitud de cita",
-          message: `Solicitud para el ${input.date} a las ${input.time}.`,
-        },
-      });
-      return appointment;
+      if (!hold)
+        await tx.notification.create({
+          data: {
+            recipientUserId: doctor.userId,
+            clinicId: doctor.clinicId,
+            doctorId: doctor.id,
+            patientId: patient.id,
+            appointmentId: appointment.id,
+            type: "APPOINTMENT_BOOKED",
+            title: "Nueva solicitud de cita",
+            message: `Solicitud para el ${input.date} a las ${input.time}.`,
+          },
+        });
+      return {
+        appointment,
+        hold,
+        clinicId: doctor.clinicId,
+        doctorId: doctor.id,
+      };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       timeout: 10000,
     },
   );
+  const { appointment, hold, clinicId, doctorId } = reservation;
+  let checkoutUrl: string | null = null;
+  if (hold) {
+    try {
+      checkoutUrl = await startDepositCheckout(db, {
+        ...hold,
+        id: appointment.id,
+        clinicId,
+        doctorId,
+      });
+    } catch {
+      throw new GuestBookingError(
+        "No se pudo abrir el pago del anticipo. Intenta reservar de nuevo.",
+        503,
+      );
+    }
+  }
+  return checkoutUrl ? { ...appointment, checkoutUrl } : appointment;
 }

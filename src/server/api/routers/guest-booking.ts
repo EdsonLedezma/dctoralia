@@ -167,7 +167,9 @@ export const guestBookingRouter = createTRPCRouter({
         });
         return trpcSuccess(
           result,
-          "Solicitud enviada. El consultorio debe confirmar el horario.",
+          result.checkoutUrl
+            ? "Continúa a Stripe para pagar el anticipo."
+            : "Solicitud enviada. El consultorio debe confirmar el horario.",
           201,
         );
       } catch (error) {

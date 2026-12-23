@@ -1,4 +1,12 @@
 import {
+  paymentHold,
+  startDepositCheckout,
+} from "~/server/integrations/stripe/connect-checkout";
+import {
+  automaticRefundDue,
+  requestDepositRefund,
+} from "~/server/integrations/stripe/connect-refunds";
+import {
   cancellationPolicy,
   cancellationPolicySelect,
   patientAppointmentChangeMessage,
@@ -60,6 +68,10 @@ const appointmentInclude = {
   },
   service: true,
   location: true,
+  payments: {
+    where: { source: "ONLINE" },
+    select: { amountCents: true, refundedCents: true, voidedAt: true },
+  },
   lifecycleEvents: {
     where: { eventType: { in: ["CHECKED_IN", "CONSULTATION_STARTED"] } },
     select: { id: true, eventType: true, occurredAt: true },
@@ -74,9 +86,14 @@ type IncludedAppointment = Prisma.AppointmentGetPayload<{
 function appointmentForActor(
   appointment: IncludedAppointment,
   actor: AuthenticatedActor,
-): IncludedAppointment {
-  if (!actor.receptionist) return appointment;
-  return redactAppointmentForReception(appointment);
+) {
+  const {
+    depositStatusToken: _token,
+    depositStripeAccountId: _account,
+    ...entry
+  } = appointment;
+  if (!actor.receptionist) return entry;
+  return redactAppointmentForReception(entry);
 }
 const appointmentWithPolicyInclude = {
   ...appointmentInclude,
@@ -145,7 +162,9 @@ export const useAppointment = createTRPCRouter({
 
     try {
       const appointments = await ctx.db.appointment.findMany({
-        where: appointmentScopeForActor(actor),
+        where: {
+          AND: [appointmentScopeForActor(actor), { paymentHoldUntil: null }],
+        },
         include: appointmentInclude,
         orderBy: [{ date: "asc" }, { time: "asc" }],
       });
@@ -171,7 +190,9 @@ export const useAppointment = createTRPCRouter({
 
     try {
       const appointments = await ctx.db.appointment.findMany({
-        where: appointmentScopeForActor(actor),
+        where: {
+          AND: [appointmentScopeForActor(actor), { paymentHoldUntil: null }],
+        },
         include: appointmentWithPolicyInclude,
         orderBy: [{ date: "desc" }, { time: "desc" }],
       });
@@ -209,6 +230,7 @@ export const useAppointment = createTRPCRouter({
               appointmentScopeForActor(actor),
               {
                 date: { gte: today },
+                paymentHoldUntil: null,
                 status: { in: [...activeAppointmentStatuses] },
               },
             ],
@@ -242,7 +264,10 @@ export const useAppointment = createTRPCRouter({
       try {
         const appointment = await ctx.db.appointment.findFirst({
           where: {
-            AND: [{ id: input.id }, appointmentScopeForActor(actor)],
+            AND: [
+              { id: input.id, paymentHoldUntil: null },
+              appointmentScopeForActor(actor),
+            ],
           },
           include: appointmentWithPolicyInclude,
         });
@@ -290,6 +315,7 @@ export const useAppointment = createTRPCRouter({
             clinicId: true,
             duration: true,
             status: true,
+            paymentHoldUntil: true,
           },
         });
 
@@ -301,7 +327,10 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        if (finalAppointmentStatuses.has(current.status)) {
+        if (
+          current.paymentHoldUntil ||
+          finalAppointmentStatuses.has(current.status)
+        ) {
           return trpcFailure(
             "INVALID_STATE",
             "Esta cita ya no se puede reagendar",
@@ -419,6 +448,7 @@ export const useAppointment = createTRPCRouter({
         time: timeSchema,
         duration: z.number().int().positive().max(480).optional(),
         reason: z.string().trim().min(1).max(500),
+        payDeposit: z.boolean().optional(),
         severity: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]).optional(),
         notes: z.string().trim().max(2000).optional(),
         intake: z
@@ -544,6 +574,18 @@ export const useAppointment = createTRPCRouter({
             if (!slot.available) return false;
             const location = slot.block.location;
 
+            const hold =
+              actor.role === "PATIENT" && doctor.clinicId
+                ? await paymentHold(
+                    tx,
+                    {
+                      id: service.id,
+                      doctorId: doctor.id,
+                      clinicId: doctor.clinicId,
+                    },
+                    input.payDeposit ?? false,
+                  )
+                : undefined;
             const created = await tx.appointment.create({
               data: {
                 patientId: patient.id,
@@ -564,11 +606,12 @@ export const useAppointment = createTRPCRouter({
                 intakeContext: input.intake?.context ?? null,
                 severity: input.severity,
                 status: "PENDING",
+                ...hold,
               },
               include: appointmentInclude,
             });
 
-            await scheduleAppointmentReminders(tx, created);
+            if (!hold) await scheduleAppointmentReminders(tx, created);
 
             await recordAppointmentLifecycleEvent(tx, {
               clinicId: created.clinicId,
@@ -582,30 +625,31 @@ export const useAppointment = createTRPCRouter({
               scheduledTime: created.time,
             });
 
-            await tx.notification.createMany({
-              data: [
-                {
-                  recipientUserId: created.doctor.user.id,
-                  doctorId: doctor.id,
-                  patientId: patient.id,
-                  type: "APPOINTMENT_BOOKED",
-                  clinicId: doctor.clinicId,
-                  title: "Nueva solicitud de cita",
-                  message: `Hay una solicitud para el ${appointmentDate.toISOString().slice(0, 10)} a las ${input.time}.`,
-                  appointmentId: created.id,
-                },
-                {
-                  recipientUserId: created.patient.user.id,
-                  doctorId: doctor.id,
-                  patientId: patient.id,
-                  type: "APPOINTMENT_BOOKED",
-                  clinicId: doctor.clinicId,
-                  title: "Solicitud enviada",
-                  message: `Tu solicitud para el ${appointmentDate.toISOString().slice(0, 10)} a las ${input.time} fue enviada al consultorio.`,
-                  appointmentId: created.id,
-                },
-              ],
-            });
+            if (!hold)
+              await tx.notification.createMany({
+                data: [
+                  {
+                    recipientUserId: created.doctor.user.id,
+                    doctorId: doctor.id,
+                    patientId: patient.id,
+                    type: "APPOINTMENT_BOOKED",
+                    clinicId: doctor.clinicId,
+                    title: "Nueva solicitud de cita",
+                    message: `Hay una solicitud para el ${appointmentDate.toISOString().slice(0, 10)} a las ${input.time}.`,
+                    appointmentId: created.id,
+                  },
+                  {
+                    recipientUserId: created.patient.user.id,
+                    doctorId: doctor.id,
+                    patientId: patient.id,
+                    type: "APPOINTMENT_BOOKED",
+                    clinicId: doctor.clinicId,
+                    title: "Solicitud enviada",
+                    message: `Tu solicitud para el ${appointmentDate.toISOString().slice(0, 10)} a las ${input.time} fue enviada al consultorio.`,
+                    appointmentId: created.id,
+                  },
+                ],
+              });
 
             return created;
           },
@@ -629,7 +673,10 @@ export const useAppointment = createTRPCRouter({
         }
 
         return trpcSuccess(
-          appointmentForActor(appointment, actor),
+          {
+            ...appointmentForActor(appointment, actor),
+            checkoutUrl: await startDepositCheckout(ctx.db, appointment),
+          },
           "Cita creada correctamente",
           201,
         );
@@ -677,7 +724,10 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        if (finalAppointmentStatuses.has(current.status)) {
+        if (
+          current.paymentHoldUntil ||
+          finalAppointmentStatuses.has(current.status)
+        ) {
           return trpcFailure(
             "INVALID_STATE",
             "Esta cita ya no se puede reagendar",
@@ -880,13 +930,17 @@ export const useAppointment = createTRPCRouter({
 
         const appointment = await ctx.db.$transaction(
           async (tx) => {
-            if (actor.role === "PATIENT") {
+            if (actor.role === "PATIENT" && !current.depositStripeAccountId) {
               const message = await patientAppointmentChangeMessage(
                 tx,
                 current.id,
               );
               if (message) return { blockedByPolicy: message };
             }
+            const refundPending =
+              current.depositStripeAccountId && !current.paymentHoldUntil
+                ? await automaticRefundDue(tx, current.id)
+                : false;
             const changed = await tx.appointment.updateMany({
               where: {
                 id: current.id,
@@ -894,7 +948,7 @@ export const useAppointment = createTRPCRouter({
                 updatedAt: current.updatedAt,
                 AND: [appointmentScopeForActor(actor)],
               },
-              data: { status: "CANCELLED" },
+              data: { status: "CANCELLED", refundPending },
             });
             if (changed.count !== 1) return null;
             const updated = await tx.appointment.findUniqueOrThrow({
@@ -963,6 +1017,11 @@ export const useAppointment = createTRPCRouter({
             409,
           );
 
+        if (appointment.refundPending && appointment.clinicId)
+          await requestDepositRefund(ctx.db, {
+            id: appointment.id,
+            clinicId: appointment.clinicId,
+          }).catch(() => undefined);
         return trpcSuccess(
           appointmentForActor(appointment, actor),
           "Cita cancelada correctamente",
@@ -1037,13 +1096,34 @@ export const useAppointment = createTRPCRouter({
             409,
           );
 
+        if (
+          input.status !== "CANCELLED" &&
+          (current.paymentHoldUntil ||
+            (current.depositStripeAccountId && current.status === "CANCELLED"))
+        )
+          return trpcFailure(
+            "INVALID_STATE",
+            "La cita requiere una nueva reserva.",
+            409,
+          );
+
         if (current.status === input.status) {
           return trpcSuccess(current.status, "La cita ya tenía ese estado");
         }
         const appointment = await ctx.db.$transaction(async (tx) => {
+          const refundPending =
+            input.status === "CANCELLED" &&
+            current.depositStripeAccountId &&
+            !current.paymentHoldUntil
+              ? await automaticRefundDue(tx, current.id)
+              : current.refundPending;
           const changed = await tx.appointment.updateMany({
-            where: { id: current.id, status: current.status },
-            data: { status: input.status },
+            where: {
+              id: current.id,
+              status: current.status,
+              updatedAt: current.updatedAt,
+            },
+            data: { status: input.status, refundPending },
           });
           if (changed.count !== 1) return null;
           const updated = await tx.appointment.findUniqueOrThrow({
@@ -1117,6 +1197,11 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
+        if (appointment.refundPending && appointment.clinicId)
+          await requestDepositRefund(ctx.db, {
+            id: appointment.id,
+            clinicId: appointment.clinicId,
+          }).catch(() => undefined);
         return trpcSuccess(
           appointment.status,
           "Estado de la cita actualizado correctamente",
@@ -1157,7 +1242,12 @@ export const useAppointment = createTRPCRouter({
       try {
         const current = await ctx.db.appointment.findFirst({
           where: { AND: [{ id: input.id }, appointmentScopeForActor(actor)] },
-          select: { id: true, clinicId: true, date: true },
+          select: {
+            id: true,
+            clinicId: true,
+            date: true,
+            paymentHoldUntil: true,
+          },
         });
         if (!current) {
           return trpcFailure(
@@ -1166,6 +1256,13 @@ export const useAppointment = createTRPCRouter({
             404,
           );
         }
+
+        if (current.paymentHoldUntil)
+          return trpcFailure(
+            "INVALID_STATE",
+            "La cita está pendiente de pago.",
+            409,
+          );
 
         const clinic = current.clinicId
           ? await ctx.db.clinic.findUnique({
@@ -1470,7 +1567,7 @@ export const useAppointment = createTRPCRouter({
             AND: [{ id: input.id }, appointmentScopeForActor(actor)],
           },
         });
-        if (!current) {
+        if (!current || current.paymentHoldUntil) {
           return trpcFailure(
             "APPOINTMENT_NOT_FOUND",
             "Cita no encontrada",
@@ -1561,6 +1658,13 @@ export const useAppointment = createTRPCRouter({
             404,
           );
         }
+
+        if (current.depositStripeAccountId)
+          return trpcFailure(
+            "INVALID_STATE",
+            "La cita está vinculada con un anticipo en línea.",
+            409,
+          );
 
         const deleted = await ctx.db.appointment.delete({
           where: { id: current.id },

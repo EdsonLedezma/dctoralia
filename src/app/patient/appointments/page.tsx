@@ -106,6 +106,7 @@ export default function PatientAppointmentsPage() {
     address: "",
     phone: appointment.changePolicy?.phone || appointment.doctor.phone,
     changePolicy: appointment.changePolicy,
+    paidOnline: appointment.payments.some((payment) => !payment.voidedAt),
     diagnosis: appointment.notes ?? "",
   }));
   const currentAppointment = appointments.find(
@@ -175,7 +176,18 @@ export default function PatientAppointmentsPage() {
   );
 
   const handleCancel = async (appointmentId: string) => {
-    if (!confirm("¿Estás seguro de cancelar esta cita?")) return;
+    const appointment = appointments.find(({ id }) => id === appointmentId);
+    const deadline = appointment?.changePolicy?.deadline;
+    const noRefund =
+      appointment?.paidOnline && deadline && new Date() > deadline;
+    if (
+      !confirm(
+        noRefund
+          ? "¿Cancelar la cita? Por la política del consultorio, esta cancelación no reembolsa el anticipo automáticamente."
+          : "¿Estás seguro de cancelar esta cita?",
+      )
+    )
+      return;
 
     try {
       const response = await cancelMutation.mutateAsync({
@@ -366,6 +378,11 @@ export default function PatientAppointmentsPage() {
                             <Badge className="border-border bg-background text-muted-foreground mt-2 border text-xs font-normal">
                               {getStatusText(appointment.status)}
                             </Badge>
+                            {appointment.paidOnline && (
+                              <Badge variant="outline" className="ml-2">
+                                Pagado en línea
+                              </Badge>
+                            )}
                             {appointment.diagnosis && (
                               <p className="border-border text-muted-foreground mt-2 border-l-2 pl-3 text-xs leading-5">
                                 {appointment.diagnosis}
@@ -373,7 +390,9 @@ export default function PatientAppointmentsPage() {
                             )}
                             {active && upcoming && pastDeadline && (
                               <p className="text-muted-foreground mt-2 text-sm">
-                                Para cancelar o reagendar, llama al consultorio.
+                                {appointment.paidOnline
+                                  ? "Para reagendar, llama al consultorio. Si cancelas, el anticipo no se reembolsa automáticamente."
+                                  : "Para cancelar o reagendar, llama al consultorio."}
                               </p>
                             )}
                             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -385,20 +404,23 @@ export default function PatientAppointmentsPage() {
                                 </Button>
                               </Link>
                               {active && upcoming && !pastDeadline && (
-                                <>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() =>
-                                      openRescheduleDialog(
-                                        appointment.id,
-                                        appointment.date,
-                                        appointment.time,
-                                      )
-                                    }
-                                  >
-                                    Reagendar
-                                  </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    openRescheduleDialog(
+                                      appointment.id,
+                                      appointment.date,
+                                      appointment.time,
+                                    )
+                                  }
+                                >
+                                  Reagendar
+                                </Button>
+                              )}
+                              {active &&
+                                upcoming &&
+                                (!pastDeadline || appointment.paidOnline) && (
                                   <Button
                                     size="sm"
                                     variant="ghost"
@@ -406,8 +428,7 @@ export default function PatientAppointmentsPage() {
                                   >
                                     Cancelar
                                   </Button>
-                                </>
-                              )}
+                                )}
                               {appointment.phone && (
                                 <Button size="sm" variant="ghost" asChild>
                                   <a href={`tel:${appointment.phone}`}>
