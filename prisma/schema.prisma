@@ -87,6 +87,8 @@ model User {
 /// Tenant boundary for a medical practice. Links on current operational
 /// models are optional until the owner runs the reviewed backfill migration.
 model Clinic {
+  paymentAccount ClinicPaymentAccount?
+
   id        String   @id @default(cuid())
   name      String
   slug      String   @unique
@@ -454,6 +456,10 @@ model ClinicPatient {
 }
 
 model Service {
+  depositMode DepositMode @default(DISABLED)
+  depositValue Int @default(0)
+  depositRequired Boolean @default(false)
+
   id          String   @id @default(cuid())
   doctorId    String
   name        String
@@ -475,6 +481,14 @@ model Service {
 }
 
 model Appointment {
+  paymentHoldUntil DateTime?
+  depositAmountCents Int?
+  depositStripeAccountId String?
+  depositStatusToken String? @unique @db.Uuid
+  refundPending Boolean @default(false)
+
+  @@index([refundPending])
+
   id                String               @id @default(cuid())
   doctorId          String
   patientId         String
@@ -516,6 +530,10 @@ model Appointment {
 }
 
 model AppointmentPayment {
+  source AppointmentPaymentSource @default(MANUAL)
+  externalPaymentId String? @unique
+  refundedCents Int @default(0)
+
   id               String                   @id @default(cuid())
   clinicId         String
   appointmentId    String
@@ -524,14 +542,14 @@ model AppointmentPayment {
   method           AppointmentPaymentMethod
   reference        String?
   paidAt           DateTime                 @default(now())
-  recordedByUserId String
+  recordedByUserId String?
   voidedAt         DateTime?
   voidReason       String?
   voidedByUserId   String?
 
   clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   appointment Appointment @relation(fields: [appointmentId, clinicId], references: [id, clinicId], onDelete: Restrict, onUpdate: Restrict)
-  recordedBy  User        @relation("AppointmentPaymentRecorder", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  recordedBy  User?       @relation("AppointmentPaymentRecorder", fields: [recordedByUserId], references: [id], onDelete: Restrict)
   voidedBy    User?       @relation("AppointmentPaymentVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
 
   @@index([clinicId, paidAt])
@@ -1529,4 +1547,30 @@ model DoctorCalendarFeed {
   rotatedAt DateTime @updatedAt
 
   doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+enum DepositMode {
+  DISABLED
+  FIXED
+  PERCENTAGE
+}
+
+enum AppointmentPaymentSource {
+  MANUAL
+  ONLINE
+}
+
+model ClinicPaymentAccount {
+  clinicId String @id
+  stripeAccountId String @unique
+  country String @default("MX")
+  detailsSubmitted Boolean @default(false)
+  chargesEnabled Boolean @default(false)
+  payoutsEnabled Boolean @default(false)
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+}
+
+model ConnectWebhookEvent {
+  id String @id
+  processedAt DateTime @default(now())
 }

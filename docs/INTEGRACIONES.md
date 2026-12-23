@@ -74,3 +74,61 @@ Los avisos de seguimiento se guardan en la bandeja de Dopilot. La entrega por SM
 - E2E autenticado y revisión visual móvil de las nuevas pantallas contra datos de prueba.
 
 Vapi tiene ahora solicitudes de línea por doctor, un webhook autenticado y tres tools de consulta. Su alta operativa, límites y pasos pendientes para CRUD telefónico están en [VAPI_VOZ.md](./VAPI_VOZ.md).
+
+## Stripe Connect para anticipos
+
+Habilita Connect en la cuenta de plataforma de Stripe y configura el registro
+alojado para cuentas mexicanas con panel Express. Dopilot comparte
+`STRIPE_SECRET_KEY` con suscripciones. `APP_URL` debe apuntar al origen HTTPS
+de Dopilot. Agrega las variables opcionales:
+
+- `STRIPE_CONNECT_WEBHOOK_SECRET` es el secreto del destino de eventos **de
+  cuentas conectadas** en `/api/integrations/stripe/connect/webhook`. Suscribe
+  `account.updated`, `checkout.session.completed`, `checkout.session.expired`
+  y `charge.refunded`. Conserva el destino de suscripciones y su secreto.
+- `STRIPE_CONNECT_APPLICATION_FEE_CENTS` fija la comisión por anticipo en
+  centavos de MXN (predeterminado 0). Se limita por debajo del importe cobrado.
+  Checkout crea cargos directos en la cuenta conectada. Las comisiones de
+  procesamiento dependen de la configuración de Stripe de la plataforma.
+
+Autoriza el origen de Dopilot en Stripe si tu configuración lo solicita.
+El Account Link devuelve a `/dashboard/workspace?stripeConnect=return`; un
+enlace vencido vuelve a `/dashboard/workspace?stripeConnect=refresh` para
+continuar el registro. Checkout devuelve al formulario
+`/book-appointment/<doctorId>` con una referencia opaca del estado del pago.
+Dopilot muestra el pago tras reconciliar el webhook. Las rutas de retorno no
+aceptan datos clínicos. Consulta
+[Stripe Checkout para cargos directos](https://docs.stripe.com/connect/direct-charges?platform=web&ui=stripe-hosted)
+y [panel Express](https://docs.stripe.com/connect/express-accounts).
+
+El flujo requiere la clave, el origen y el secreto de Connect. En modo demo y
+en clínicas sin cobros habilitados, se mantiene la reserva sin anticipo en
+línea. La cuenta y los servicios se configuran en **Consultorio → Anticipos en
+línea** como OWNER o ADMIN. Un monto fijo o porcentaje debe resultar en al
+menos $10 MXN. El saldo se muestra en la reserva, y en Caja se separan los
+cobros manuales de los anticipos en línea. Los pagos en línea se reportan
+descontando reembolsos en el periodo del cobro original.
+
+Mantén `APP_URL` y `CRON_SECRET` en el workflow **Production crons** y en el
+servidor. El endpoint autenticado `/api/cron/stripe-connect` reintenta
+reembolsos solicitados. Para un reembolso fallido que persista, revisa el cargo
+en Stripe y concilia desde el Dashboard. El evento de Stripe anula el importe
+reembolsado totalmente y actualiza el saldo en reembolsos parciales.
+
+### Prueba manual en sandbox
+
+1. Desde Consultorio, conecta una cuenta Express de prueba, verifica los
+   indicadores de cobros y depósitos, y abre el panel Express. Habilita un
+   anticipo fijo o porcentual para un servicio con precio.
+2. Reserva desde el directorio como invitado y como paciente autenticado.
+   Confirma el total, anticipo y saldo. Paga con una tarjeta de prueba. En
+   Stripe verifica que el cargo pertenece a la cuenta conectada. Comprueba
+   el estado según `autoConfirm` y la conciliación en Caja.
+3. Deja una segunda sesión sin pagar. Intenta el mismo horario desde otro
+   navegador antes y después de que expire. La retención dura aproximadamente
+   31 minutos por el mínimo de Checkout. Repetir la entrega de los eventos
+   en el destino de Stripe conserva un solo registro de cobro.
+4. Cancela una cita pagada con suficiente aviso y otra dentro de la ventana.
+   Revisa la primera devolución automática y usa **Reembolsar** en la segunda.
+   Prueba también con las variables de Connect ausentes para validar la
+   reserva y el cobro manual.

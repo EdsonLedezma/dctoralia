@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDoctorAvailability } from "./doctor-availability";
 import { createGuestBooking } from "../booking/guest-booking";
 import {
   executeVoiceAppointment,
@@ -146,6 +147,42 @@ describe("booking channels with schedule exceptions", () => {
       expect(tx.appointment.create).not.toHaveBeenCalled();
     },
   );
+
+  it("releases an unpaid hold at its expiration for every booking channel", async () => {
+    const { tx } = fixture();
+    const holdUntil = new Date("2026-12-01T14:05:00Z");
+    tx.appointment.findMany.mockImplementation(
+      (query?: {
+        where: {
+          AND: [
+            {
+              OR: [
+                { paymentHoldUntil: null },
+                { paymentHoldUntil: { gt: Date } },
+              ];
+            },
+          ];
+        };
+      }) => {
+        const cutoff = query?.where.AND[0].OR[1].paymentHoldUntil.gt;
+        return Promise.resolve(
+          cutoff && holdUntil > cutoff
+            ? [{ date: new Date("2026-12-01"), time: "09:00", duration: 30 }]
+            : [],
+        );
+      },
+    );
+    const availability = (reference: Date) =>
+      getDoctorAvailability(tx as unknown as Prisma.TransactionClient, {
+        doctorId: line.doctorId,
+        startDate: date,
+        duration: 30,
+        candidateTime: "09:00",
+        now: reference,
+      });
+    expect(await availability(now)).toMatchObject([{ available: false }]);
+    expect(await availability(holdUntil)).toMatchObject([{ available: true }]);
+  });
 
   it("voice omits the blocked slots and rejects both create and reschedule", async () => {
     const { db, tx } = fixture();

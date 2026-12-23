@@ -6,6 +6,8 @@ export type DailyAppointment = {
   timezone?: string;
   status: string;
   rawStatus: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+  onlinePaid?: boolean;
+  refundPending?: boolean;
   checkedInAt?: Date | null;
   consultationStartedAt?: Date | null;
   reason?: string | null;

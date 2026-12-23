@@ -28,6 +28,13 @@ export const env = createEnv({
     VERCEL_OIDC_TOKEN: z.string().optional(),
     APP_URL: z.string().url().optional(),
     STRIPE_SECRET_KEY: z.string().min(1).optional(),
+    STRIPE_CONNECT_WEBHOOK_SECRET: z.string().min(1).optional(),
+    STRIPE_CONNECT_APPLICATION_FEE_CENTS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(99999999)
+      .optional(),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
     STRIPE_PRICE_PRO: z.string().startsWith("price_").optional(),
     STRIPE_PRICE_ENTERPRISE: z.string().startsWith("price_").optional(),
@@ -90,6 +97,9 @@ export const env = createEnv({
     VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
     APP_URL: process.env.APP_URL,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_CONNECT_WEBHOOK_SECRET: process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+    STRIPE_CONNECT_APPLICATION_FEE_CENTS:
+      process.env.STRIPE_CONNECT_APPLICATION_FEE_CENTS,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_PRICE_PRO: process.env.STRIPE_PRICE_PRO,
     STRIPE_PRICE_ENTERPRISE: process.env.STRIPE_PRICE_ENTERPRISE,

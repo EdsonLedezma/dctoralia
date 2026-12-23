@@ -1,3 +1,9 @@
+import { appointmentScopeForActor } from "~/server/domain/authorization/access-policy";
+import {
+  resolveOperationalActor,
+  selectedDoctorCookie,
+} from "~/server/domain/workspaces/operational-actor";
+import { requestDepositRefund } from "~/server/integrations/stripe/connect-refunds";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
@@ -50,19 +56,20 @@ export const paymentsRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       const { appointments } = cashCutBounds(input.date, ctx.timeZone);
       const entries = await ctx.db.appointment.findMany({
-        where: { ...ctx.clinic, date: appointments },
+        where: { ...ctx.clinic, date: appointments, paymentHoldUntil: null },
         select: {
           id: true,
           service: { select: { priceCents: true } },
           payments: {
             where: { voidedAt: null },
-            select: { amountCents: true },
+            select: { amountCents: true, refundedCents: true, source: true },
           },
         },
       });
       return entries.map(({ id, service, payments }) => ({
         id,
         ...paymentSummary(service.priceCents, payments),
+        paidOnline: payments.some((payment) => payment.source === "ONLINE"),
       }));
     }),
 
@@ -80,7 +87,11 @@ export const paymentsRouter = createTRPCRouter({
       const reference = input.reference || null;
       return ctx.db.$transaction(async (tx) => {
         const appointment = await tx.appointment.findFirst({
-          where: { id: input.appointmentId, ...ctx.clinic },
+          where: {
+            id: input.appointmentId,
+            ...ctx.clinic,
+            paymentHoldUntil: null,
+          },
           select: { id: true },
         });
         if (!appointment) throw missingAppointment();
@@ -125,7 +136,12 @@ export const paymentsRouter = createTRPCRouter({
     )
     .mutation(async ({ input, ctx }) => {
       const result = await ctx.db.appointmentPayment.updateMany({
-        where: { id: input.paymentId, ...ctx.clinic, voidedAt: null },
+        where: {
+          id: input.paymentId,
+          ...ctx.clinic,
+          voidedAt: null,
+          source: "MANUAL",
+        },
         data: {
           voidedAt: new Date(),
           voidReason: input.reason,
@@ -141,13 +157,51 @@ export const paymentsRouter = createTRPCRouter({
       return { id: input.paymentId };
     }),
 
+  refundDeposit: paymentProcedure
+    .input(z.object({ appointmentId: id }))
+    .mutation(async ({ input, ctx }) => {
+      const workspace = await ctx.getWorkspace();
+      const actor = await resolveOperationalActor(
+        ctx.db,
+        ctx.session.user,
+        workspace,
+        selectedDoctorCookie(ctx.headers),
+      );
+      const scope = { id: input.appointmentId, clinicId: ctx.clinic.clinicId };
+      const changed = await ctx.db.appointment.updateMany({
+        where: {
+          ...scope,
+          AND: [
+            workspace?.membershipRole === "OWNER" ||
+            workspace?.membershipRole === "ADMIN"
+              ? {}
+              : appointmentScopeForActor(actor),
+          ],
+          status: "CANCELLED",
+          payments: { some: { source: "ONLINE", voidedAt: null } },
+        },
+        data: { refundPending: true },
+      });
+      if (!changed.count) throw missingAppointment();
+      try {
+        await requestDepositRefund(ctx.db, scope);
+      } catch {
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message:
+            "Stripe no pudo procesar el reembolso. Se reintentará automáticamente.",
+        });
+      }
+      return { id: input.appointmentId };
+    }),
+
   cashCut: paymentProcedure
     .input(z.object({ date: date.optional() }))
     .query(async ({ input, ctx }) => {
       const today = clinicDateKey(new Date(), ctx.timeZone);
       const selectedDay = input.date ?? new Date(`${today}T00:00:00Z`);
       const bounds = cashCutBounds(selectedDay, ctx.timeZone);
-      const [payments, unpaid, month] = await ctx.db.$transaction(
+      const [payments, completed, month] = await ctx.db.$transaction(
         [
           ctx.db.appointmentPayment.findMany({
             where: { ...ctx.clinic, paidAt: bounds.payments },
@@ -157,11 +211,20 @@ export const paymentsRouter = createTRPCRouter({
               amountCents: true,
               currency: true,
               method: true,
+              source: true,
+              refundedCents: true,
               reference: true,
               paidAt: true,
               voidedAt: true,
               voidReason: true,
-              appointment: { select: { id: true, patient: patientName } },
+              appointment: {
+                select: {
+                  id: true,
+                  patient: patientName,
+                  status: true,
+                  refundPending: true,
+                },
+              },
             },
           }),
           ctx.db.appointment.findMany({
@@ -170,7 +233,6 @@ export const paymentsRouter = createTRPCRouter({
               date: bounds.appointments,
               status: "COMPLETED",
               service: { priceCents: { gt: 0 } },
-              payments: { none: { voidedAt: null } },
             },
             orderBy: { time: "asc" },
             select: {
@@ -178,13 +240,17 @@ export const paymentsRouter = createTRPCRouter({
               time: true,
               patient: patientName,
               service: { select: { name: true, priceCents: true } },
+              payments: {
+                where: { voidedAt: null },
+                select: { amountCents: true, refundedCents: true },
+              },
             },
           }),
           ctx.db.appointmentPayment.groupBy({
-            by: ["method"],
+            by: ["method", "source"],
             orderBy: { method: "asc" },
             where: { ...ctx.clinic, paidAt: bounds.month, voidedAt: null },
-            _sum: { amountCents: true },
+            _sum: { amountCents: true, refundedCents: true },
           }),
         ],
         { isolationLevel: "RepeatableRead" },
@@ -195,15 +261,44 @@ export const paymentsRouter = createTRPCRouter({
         today,
         timeZone: ctx.timeZone,
         payments,
-        unpaid,
+        unpaid: completed
+          .map(({ payments, ...appointment }) => ({
+            ...appointment,
+            balanceCents: paymentSummary(
+              appointment.service.priceCents,
+              payments,
+            ).balanceCents,
+          }))
+          .filter(({ balanceCents }) => balanceCents > 0),
         dayTotals: totalsByMethod(
-          payments.filter((payment) => !payment.voidedAt),
+          payments.filter(
+            (payment) => payment.source === "MANUAL" && !payment.voidedAt,
+          ),
         ),
         monthTotals: totalsByMethod(
-          month.map(({ method, _sum }) => ({
-            method,
-            amountCents: _sum?.amountCents ?? 0,
-          })),
+          month
+            .filter(({ source }) => source === "MANUAL")
+            .map(({ method, _sum }) => ({
+              method,
+              amountCents: _sum?.amountCents ?? 0,
+            })),
+        ),
+        dayOnlineCents: payments.reduce(
+          (sum, payment) =>
+            sum +
+            (payment.source === "ONLINE" && !payment.voidedAt
+              ? payment.amountCents - payment.refundedCents
+              : 0),
+          0,
+        ),
+        monthOnlineCents: month.reduce(
+          (sum, payment) =>
+            sum +
+            (payment.source === "ONLINE"
+              ? (payment._sum?.amountCents ?? 0) -
+                (payment._sum?.refundedCents ?? 0)
+              : 0),
+          0,
         ),
       };
     }),

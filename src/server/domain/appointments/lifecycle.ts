@@ -9,7 +9,7 @@ type LifecycleEventInput = {
   appointmentId: string;
   patientId: string;
   doctorId: string;
-  actorUserId: string;
+  actorUserId: string | null;
   eventType: AppointmentLifecycleEventType;
   fromStatus?: AppointmentStatus | null;
   toStatus: AppointmentStatus;

@@ -2,8 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { DepositRefund } from "~/components/appointments/deposit-refund";
 import { AppointmentPaymentButton } from "~/components/appointments/appointment-payment";
-import { formatMxn, paymentStatusLabels } from "~/server/domain/payments/payment-status";
+import {
+  formatMxn,
+  paymentStatusLabels,
+} from "~/server/domain/payments/payment-status";
 import { MetricStrip } from "~/components/shared/metric-strip";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
@@ -228,6 +232,8 @@ export function DoctorAgenda() {
           timezone: a.timezone,
           status: normalizeAppointmentStatus(a.status),
           rawStatus: a.status,
+          onlinePaid: a.payments.some((payment) => !payment.voidedAt),
+          refundPending: a.refundPending,
           checkedInAt:
             a.lifecycleEvents.find((event) => event.eventType === "CHECKED_IN")
               ?.occurredAt ?? null,
@@ -269,7 +275,9 @@ export function DoctorAgenda() {
     { date: selectedDate },
     { enabled: !!activeWorkspace && !!selectedDate },
   );
-  const paymentsByAppointment = new Map(paymentDay.data?.map((entry) => [entry.id, entry]));
+  const paymentsByAppointment = new Map(
+    paymentDay.data?.map((entry) => [entry.id, entry]),
+  );
   const appointmentsById = new Map(
     allAppointments.map((appointment) => [appointment.id, appointment]),
   );
@@ -506,7 +514,10 @@ export function DoctorAgenda() {
                     <ul className="divide-border divide-y">
                       {paymentDay.isError && (
                         <li className="pb-2 text-sm" role="alert">
-                          <Button variant="ghost" onClick={() => void paymentDay.refetch()}>
+                          <Button
+                            variant="ghost"
+                            onClick={() => void paymentDay.refetch()}
+                          >
                             Reintentar carga de cobros
                           </Button>
                         </li>
@@ -557,10 +568,21 @@ export function DoctorAgenda() {
                                     ? "No asistió"
                                     : appointment.status}
                                 </Badge>
+                                {appointment.onlinePaid && (
+                                  <Badge variant="outline">
+                                    Pagado en línea
+                                  </Badge>
+                                )}
+                                {appointment.refundPending && (
+                                  <Badge variant="outline">
+                                    Reembolso en proceso
+                                  </Badge>
+                                )}
                                 {payment && (
                                   <Badge variant="outline">
                                     {paymentStatusLabels[payment.status]}
-                                    {payment.status === "PARTIAL" && ` · Saldo ${formatMxn(payment.balanceCents)}`}
+                                    {payment.status === "PARTIAL" &&
+                                      ` · Saldo ${formatMxn(payment.balanceCents)}`}
                                   </Badge>
                                 )}
                                 {appointment.checkedInAt && (
@@ -571,6 +593,11 @@ export function DoctorAgenda() {
                                   </span>
                                 )}
                               </div>
+                              {appointment.onlinePaid &&
+                                !appointment.refundPending &&
+                                appointment.rawStatus === "CANCELLED" && (
+                                  <DepositRefund appointmentId={id} />
+                                )}
                               {payment && (
                                 <div className="mt-2">
                                   <AppointmentPaymentButton

@@ -128,9 +128,20 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
               con {doctorName}
             </p>
           </div>
-          <Badge className={statusClasses[appointment.status]}>
-            {statusLabels[appointment.status]}
-          </Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge className={statusClasses[appointment.status]}>
+              {statusLabels[appointment.status]}
+            </Badge>
+            {appointment.refundPending ? (
+              <Badge variant="outline">Reembolso en proceso</Badge>
+            ) : appointment.payments.some((payment) => !payment.voidedAt) ? (
+              <Badge variant="outline">Pagado en línea</Badge>
+            ) : (
+              appointment.payments.length > 0 && (
+                <Badge variant="outline">Anticipo reembolsado</Badge>
+              )
+            )}
+          </div>
         </div>
       </section>
 

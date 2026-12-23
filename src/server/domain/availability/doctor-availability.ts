@@ -108,6 +108,11 @@ export async function getDoctorAvailability(
         OR: compatibleClinic,
         date: { gte: shiftDay(first, -1), lt: shiftDay(last, 2) },
         status: { in: bookingStatuses },
+        AND: [
+          {
+            OR: [{ paymentHoldUntil: null }, { paymentHoldUntil: { gt: now } }],
+          },
+        ],
       },
       select: { date: true, time: true, duration: true },
     }),
