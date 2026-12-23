@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 import {
@@ -9,13 +9,19 @@ import {
 import { doctorOwnedServiceScope } from "~/server/domain/authorization/access-policy";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 
+const servicePrice = z.number().finite().min(0).max(21_474_836.47);
+
+function toPriceCents(price: number) {
+  return new Prisma.Decimal(price).mul(100).round().toNumber();
+}
+
 const serviceIdSchema = z.object({ id: z.string().min(1) });
 
 const createServiceSchema = z.object({
   doctorId: z.string().optional(),
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().min(2).max(1_000),
-  price: z.number().finite().nonnegative(),
+  price: servicePrice,
   duration: z.number().int().min(5).max(480),
 });
 
@@ -133,6 +139,7 @@ export const useService = createTRPCRouter({
             name: input.name,
             description: input.description,
             price: input.price,
+            priceCents: toPriceCents(input.price),
             duration: input.duration,
           },
         });
@@ -230,7 +237,7 @@ export const useService = createTRPCRouter({
       serviceIdSchema.extend({
         name: z.string().trim().min(2).max(120),
         description: z.string().trim().min(2).max(1_000),
-        price: z.number().finite().nonnegative(),
+        price: servicePrice,
         duration: z.number().int().min(5).max(480),
       }),
     )
@@ -263,6 +270,7 @@ export const useService = createTRPCRouter({
             name: input.name,
             description: input.description,
             price: input.price,
+            priceCents: toPriceCents(input.price),
             duration: input.duration,
           },
         });
@@ -365,7 +373,7 @@ export const useService = createTRPCRouter({
     }),
 
   updatePrice: protectedProcedure
-    .input(serviceIdSchema.extend({ price: z.number().finite().nonnegative() }))
+    .input(serviceIdSchema.extend({ price: servicePrice }))
     .mutation(async ({ input, ctx }) => {
       const where = manageableServiceWhere(ctx.session.user, input.id);
       if (!where) {
@@ -391,7 +399,7 @@ export const useService = createTRPCRouter({
 
         const service = await ctx.db.service.update({
           where: { id: ownedService.id },
-          data: { price: input.price },
+          data: { price: input.price, priceCents: toPriceCents(input.price) },
           select: { price: true },
         });
         return trpcSuccess(service.price, "Precio actualizado correctamente");

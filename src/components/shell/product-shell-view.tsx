@@ -21,6 +21,7 @@ import {
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
+  Receipt,
   Search,
   Settings,
   Users,
@@ -71,6 +72,7 @@ const doctorNav: NavItem[] = [
     href: "/dashboard/follow-ups",
     icon: Activity,
   },
+  { label: "Caja", href: "/dashboard/caja", icon: Receipt },
   { label: "Consultorio", href: "/dashboard/workspace", icon: Building2 },
   { label: "Servicios", href: "/dashboard/services", icon: WalletCards },
   { label: "Horarios", href: "/dashboard/schedule", icon: Clock3 },
@@ -282,6 +284,7 @@ export function ProductShellView({
         ? doctorNav.filter(
             (item) =>
               item.href === "/dashboard/appointments" ||
+              item.href === "/dashboard/caja" ||
               item.href === "/dashboard/notifications",
           )
         : doctorNav

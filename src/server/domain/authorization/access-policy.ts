@@ -1,4 +1,4 @@
-import type { Prisma, Role } from "@prisma/client";
+import type { ClinicMemberRole, Prisma, Role } from "@prisma/client";
 
 export type AuthenticatedActor = {
   id: string;
@@ -93,4 +93,19 @@ export function patientSelfScopeForActor(
   if (actor.role === "PATIENT") return { userId: actor.id };
   if (actor.role === "ADMIN") return {};
   return null;
+}
+
+/** Financial activity is scoped to the selected, server-verified clinic membership. */
+export function paymentClinicScope(
+  actor: AuthenticatedActor,
+  workspace: { clinicId: string; membershipRole: ClinicMemberRole } | null,
+): { clinicId: string } | null {
+  if (!workspace || actor.role === "PATIENT") return null;
+  switch (workspace.membershipRole) {
+    case "OWNER":
+    case "ADMIN":
+    case "DOCTOR":
+    case "RECEPTIONIST":
+      return { clinicId: workspace.clinicId };
+  }
 }

@@ -18,6 +18,8 @@ import { billingRouter } from "~/server/api/routers/billing";
 import { messagingRouter } from "~/server/api/routers/messaging";
 import { clinicalRouter } from "~/server/api/routers/clinical";
 import { voiceAgentRouter } from "~/server/api/routers/voice-agent";
+import { paymentsRouter } from "~/server/api/routers/payments";
+import { patientsImportRouter } from "~/server/api/routers/patients-import";
 import { legalRouter } from "~/server/api/routers/legal";
 
 /**
@@ -34,6 +36,8 @@ export const appRouter = createTRPCRouter({
   auth: authRouter,
   appointments: useAppointment,
   patients: usePatients,
+  patientsImport: patientsImportRouter,
+  payments: paymentsRouter,
   users: useUsers,
   doctor: useDoctor,
   schedule: useSchedule,

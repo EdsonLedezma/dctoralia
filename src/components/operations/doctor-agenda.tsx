@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { AppointmentPaymentButton } from "~/components/appointments/appointment-payment";
+import { formatMxn, paymentStatusLabels } from "~/server/domain/payments/payment-status";
 import { MetricStrip } from "~/components/shared/metric-strip";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
@@ -262,6 +264,11 @@ export function DoctorAgenda() {
     setFocusedDateApplied(focusedAppointment.id);
     setSelectedDate(focusedAppointment.date);
   }
+  const paymentDay = api.payments.forDay.useQuery(
+    { date: selectedDate },
+    { enabled: !!activeWorkspace && !!selectedDate },
+  );
+  const paymentsByAppointment = new Map(paymentDay.data?.map((entry) => [entry.id, entry]));
   const appointmentsById = new Map(
     allAppointments.map((appointment) => [appointment.id, appointment]),
   );
@@ -496,9 +503,17 @@ export function DoctorAgenda() {
                     </p>
                   ) : (
                     <ul className="divide-border divide-y">
+                      {paymentDay.isError && (
+                        <li className="pb-2 text-sm" role="alert">
+                          <Button variant="ghost" onClick={() => void paymentDay.refetch()}>
+                            Reintentar carga de cobros
+                          </Button>
+                        </li>
+                      )}
                       {dayAppointments.map(({ id }) => {
                         const appointment = appointmentsById.get(id);
                         if (!appointment) return null;
+                        const payment = paymentsByAppointment.get(id);
                         return (
                           <li
                             key={id}
@@ -541,6 +556,12 @@ export function DoctorAgenda() {
                                     ? "No asistió"
                                     : appointment.status}
                                 </Badge>
+                                {payment && (
+                                  <Badge variant="outline">
+                                    {paymentStatusLabels[payment.status]}
+                                    {payment.status === "PARTIAL" && ` · Saldo ${formatMxn(payment.balanceCents)}`}
+                                  </Badge>
+                                )}
                                 {appointment.checkedInAt && (
                                   <span className="text-muted-foreground text-xs">
                                     {appointment.consultationStartedAt
@@ -549,6 +570,16 @@ export function DoctorAgenda() {
                                   </span>
                                 )}
                               </div>
+                              {payment && (
+                                <div className="mt-2">
+                                  <AppointmentPaymentButton
+                                    appointmentId={id}
+                                    patientName={appointment.patient.name}
+                                    priceCents={payment.priceCents}
+                                    balanceCents={payment.balanceCents}
+                                  />
+                                </div>
+                              )}
                             </div>
                             <AppointmentActions
                               appointment={appointment}
