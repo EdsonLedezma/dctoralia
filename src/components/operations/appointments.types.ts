@@ -5,6 +5,7 @@ export type DailyAppointment = {
   duration: number;
   timezone?: string;
   status: string;
+  modality?: "PRESENCIAL" | "VIDEO";
   rawStatus: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
   onlinePaid?: boolean;
   refundPending?: boolean;

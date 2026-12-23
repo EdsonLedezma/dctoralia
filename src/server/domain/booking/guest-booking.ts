@@ -1,3 +1,4 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import {
   paymentHold,
   startDepositCheckout,
@@ -86,8 +87,9 @@ export async function createGuestBooking(
           doctorId: doctor.id,
           clinicId: doctor.clinicId,
           isActive: true,
+          ...offeredModalities(),
         },
-        select: { duration: true },
+        select: { duration: true, modality: true },
       });
       if (!service || service.duration <= 0)
         throw new GuestBookingError("Servicio no disponible.", 404);
@@ -97,11 +99,11 @@ export async function createGuestBooking(
         clinicId: doctor.clinicId,
         startDate: input.date,
         duration: service.duration,
+        modality: service.modality,
         candidateTime: input.time,
         now,
       });
-      const location = slot?.block.location;
-      if (!slot?.available || !location?.address)
+      if (!slot?.available)
         throw new GuestBookingError(
           "Ese horario no está disponible. Elige otro.",
           409,
@@ -215,10 +217,11 @@ export async function createGuestBooking(
           clinicId: doctor.clinicId,
           patientId: patient.id,
           serviceId: input.serviceId,
-          ...bookingLocationSnapshot(location),
+          ...bookingLocationSnapshot(slot.block.location),
           date: day,
           time: input.time,
           duration: service.duration,
+          modality: service.modality,
           status: "PENDING",
           ...hold,
           reason:

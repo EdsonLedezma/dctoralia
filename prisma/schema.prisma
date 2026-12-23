@@ -478,6 +478,8 @@ model Service {
   updatedAt   DateTime @updatedAt
   clinicId    String?
 
+  modality ServiceModality @default(PRESENCIAL)
+
   doctor       Doctor        @relation("DoctorServices", fields: [doctorId], references: [id], onDelete: Cascade)
   clinic       Clinic?       @relation("ClinicServices", fields: [clinicId], references: [id], onDelete: SetNull)
   appointments Appointment[] @relation("ServiceAppointments")
@@ -523,6 +525,9 @@ model Appointment {
   service           Service                     @relation("ServiceAppointments", fields: [serviceId], references: [id], onDelete: Cascade)
   clinic            Clinic?                     @relation("ClinicAppointments", fields: [clinicId], references: [id], onDelete: SetNull)
   location          ClinicLocation?             @relation("LocationAppointments", fields: [locationId], references: [id], onDelete: SetNull)
+  modality          ServiceModality             @default(PRESENCIAL)
+  videoOpenedRoom   String?
+  videoConsents     TeleconsultationConsent[]
   clinicalEncounter ClinicalEncounter?
   lifecycleEvents   AppointmentLifecycleEvent[]
   payments          AppointmentPayment[]
@@ -1560,6 +1565,25 @@ model DoctorCalendarFeed {
   rotatedAt DateTime @updatedAt
 
   doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+enum ServiceModality {
+  PRESENCIAL
+  VIDEO
+}
+
+model TeleconsultationConsent {
+  appointmentId String
+  clinicId      String
+  version       Int
+  body          String   @db.Text
+  acceptedAt    DateTime @default(now())
+  actorUserId   String?
+  source        String
+
+  appointment Appointment @relation(fields: [appointmentId, clinicId], references: [id, clinicId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([appointmentId, version])
 }
 
 enum DepositMode {

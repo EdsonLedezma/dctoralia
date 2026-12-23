@@ -756,6 +756,12 @@ export function BookingView() {
                   </p>
                 )}
               </div>
+              {service?.modality === "VIDEO" && (
+                <p className="text-muted-foreground mt-4 text-sm">
+                  Tu consulta será por video. Podrás entrar desde la
+                  confirmación o el portal.
+                </p>
+              )}
               {selectedLocation && (
                 <div className="mt-5 border-t pt-4">
                   <AppointmentLocation location={selectedLocation} />

@@ -4,10 +4,13 @@ import type {
   GoogleCalendarConnection,
   GoogleCalendarJob,
   PrismaClient,
+  ServiceModality,
 } from "@prisma/client";
 import { appointmentInterval } from "../availability/availability";
 import { appointmentTimeZone } from "../availability/clinic-time";
 import { patientInitials } from "../calendar-feed/ics";
+import { appointmentVideoPath } from "../telemedicine/access";
+import { videoEnabled } from "../telemedicine/modality";
 import { GoogleEventGone, type GoogleClient } from "./google-client";
 
 export function appointmentEvent(
@@ -17,6 +20,7 @@ export function appointmentEvent(
     time: string;
     duration: number;
     status: AppointmentStatus;
+    modality?: ServiceModality;
     patientName: string;
     locationName: string | null;
     locationAddress: string | null;
@@ -29,12 +33,19 @@ export function appointmentEvent(
   const initials = patientInitials(appointment.patientName);
   const link = new URL("/dashboard/appointments", origin);
   link.searchParams.set("appointmentId", appointment.id);
+  const video = appointment.modality === "VIDEO";
+  const accessUrl =
+    video && videoEnabled()
+      ? new URL(appointmentVideoPath(appointment.id), origin).href
+      : link.href;
   return {
     summary: initials ? `Consulta – ${initials}` : "Consulta",
-    location: [appointment.locationName, appointment.locationAddress]
-      .filter(Boolean)
-      .join(", "),
-    description: link.href,
+    location: video
+      ? "Consulta por video"
+      : [appointment.locationName, appointment.locationAddress]
+          .filter(Boolean)
+          .join(", "),
+    description: accessUrl,
     start: { dateTime: new Date(interval.start).toISOString() },
     end: { dateTime: new Date(interval.end).toISOString() },
     status: appointment.status === "PENDING" ? "tentative" : "confirmed",
@@ -75,6 +86,7 @@ export async function pushAppointment(
         time: true,
         duration: true,
         status: true,
+        modality: true,
         locationName: true,
         locationAddress: true,
         location: { select: { name: true, address: true, timezone: true } },

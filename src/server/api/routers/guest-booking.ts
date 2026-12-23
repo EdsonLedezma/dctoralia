@@ -1,3 +1,4 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import { z } from "zod";
 import {
   createTRPCRouter,
@@ -186,8 +187,12 @@ export const guestBookingRouter = createTRPCRouter({
           userId: true,
           user: { select: { name: true } },
           services: {
-            where: { clinicId: workspace.clinicId, isActive: true },
-            select: { id: true, name: true, duration: true },
+            where: {
+              clinicId: workspace.clinicId,
+              isActive: true,
+              ...offeredModalities(),
+            },
+            select: { id: true, name: true, duration: true, modality: true },
           },
         },
         orderBy: { createdAt: "asc" },

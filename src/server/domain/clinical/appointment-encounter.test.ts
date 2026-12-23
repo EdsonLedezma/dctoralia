@@ -36,6 +36,8 @@ const appointment = {
   depositStatusToken: null,
   refundPending: false,
   locationId: null,
+  modality: "PRESENCIAL" as const,
+  videoOpenedRoom: null,
   locationName: null,
   locationAddress: null,
   locationDirections: null,

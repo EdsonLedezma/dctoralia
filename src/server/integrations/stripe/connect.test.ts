@@ -59,7 +59,7 @@ function event(
   } as Stripe.Event;
 }
 
-function fixture() {
+function fixture(modality: "PRESENCIAL" | "VIDEO" = "PRESENCIAL") {
   const seenEvents = new Set<string>();
   const tx = {
     connectWebhookEvent: {
@@ -82,7 +82,8 @@ function fixture() {
         date: new Date("2026-12-25"),
         time: "13:00",
         duration: 30,
-        locationId: "site",
+        modality,
+        locationId: modality === "VIDEO" ? null : "site",
         clinic: { timezone: "America/Mexico_City" },
         location: null,
         patient: { userId: "patient-user" },
@@ -225,6 +226,31 @@ describe("webhook de Connect", () => {
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
     expect((await POST(request("whsec_connect"))).status).toBe(204);
     expect(mocks.db.$transaction).toHaveBeenCalledOnce();
+  });
+
+  it("confirma una cita de video pagada sin sede física", async () => {
+    const { db, tx } = fixture("VIDEO");
+    mocks.availability.mockResolvedValue([
+      { available: true, block: { location: null } },
+    ]);
+    await processConnectWebhook(db, event(), stripe, now);
+
+    expect(mocks.availability).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        modality: "VIDEO",
+        excludeAppointmentId: "appointment",
+      }),
+    );
+    expect(tx.appointment.update).toHaveBeenCalledWith({
+      where: { id: "appointment" },
+      data: {
+        status: "CONFIRMED",
+        paymentHoldUntil: null,
+        refundPending: false,
+      },
+    });
+    expect(mocks.confirmation).toHaveBeenCalledOnce();
   });
 
   it("registra una sola vez el pago firmado, libera la retención y aplica autoConfirm", async () => {

@@ -306,7 +306,9 @@ export function NewAppointment() {
                     <SelectContent>
                       {doctor?.services.map((item) => (
                         <SelectItem key={item.id} value={item.id}>
-                          {item.name} · {item.duration} min
+                          {item.name}
+                          {item.modality === "VIDEO" && " · Por video"} ·{" "}
+                          {item.duration} min
                         </SelectItem>
                       ))}
                     </SelectContent>

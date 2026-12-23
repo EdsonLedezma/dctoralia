@@ -1,3 +1,4 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import { z } from "zod";
 import type { PrismaClient } from "@prisma/client";
 import type { VoiceLine } from "~/server/domain/voice/voice-context";
@@ -52,12 +53,14 @@ export async function runVapiTool(
           doctorId: line.doctorId,
           clinicId: line.clinicId,
           isActive: true,
+          ...offeredModalities(),
         },
         select: {
           id: true,
           name: true,
           description: true,
           duration: true,
+          modality: true,
           price: true,
         },
         orderBy: { name: "asc" },
@@ -99,6 +102,7 @@ export async function runVapiTool(
       url.searchParams.set("time", input.time);
       return {
         bookingUrl: url.toString(),
+        modality: availability.modality,
         message:
           "Enlace preparado, no enviado. La persona debe abrirlo y confirmar la reserva.",
       };

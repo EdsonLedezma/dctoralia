@@ -1,3 +1,4 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -103,7 +104,7 @@ export const useDoctor = createTRPCRouter({
           createdAt: true,
           user: { select: { id: true, name: true, image: true } },
           services: {
-            where: { isActive: true },
+            where: { isActive: true, ...offeredModalities() },
             orderBy: { price: "asc" },
             select: {
               id: true,
@@ -111,6 +112,7 @@ export const useDoctor = createTRPCRouter({
               description: true,
               price: true,
               duration: true,
+              modality: true,
               isActive: true,
             },
           },
@@ -180,7 +182,12 @@ export const useDoctor = createTRPCRouter({
           const timezone = resolveTimeZone(clinic.timezone);
           const startDate = clinicToday(now, timezone);
           const [slot] = calculateAvailability({
-            blocks: bookableBlocks(schedules, clinic.locations, clinic.id),
+            blocks: bookableBlocks(
+              schedules,
+              clinic.locations,
+              clinic.id,
+              service.modality,
+            ),
             appointments: appointments.filter(
               (appointment) =>
                 !appointment.clinicId || appointment.clinicId === clinic.id,
@@ -224,13 +231,13 @@ export const useDoctor = createTRPCRouter({
       const doctors = await ctx.db.doctor.findMany({
         where: {
           licenseVerificationStatus: "VERIFIED",
-          services: { some: { isActive: true } },
+          services: { some: { isActive: true, ...offeredModalities() } },
           schedules: { some: { isActive: true } },
         },
         omit: { licenseReviewedById: true, licenseReviewNote: true },
         include: {
           user: { select: { id: true, name: true, image: true } },
-          services: { where: { isActive: true } },
+          services: { where: { isActive: true, ...offeredModalities() } },
           schedules: { where: { isActive: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -291,13 +298,14 @@ export const useDoctor = createTRPCRouter({
             createdAt: true,
             user: { select: { id: true, name: true, image: true } },
             services: {
-              where: { isActive: true },
+              where: { isActive: true, ...offeredModalities() },
               select: {
                 id: true,
                 name: true,
                 description: true,
                 price: true,
                 duration: true,
+                modality: true,
                 isActive: true,
               },
             },
@@ -341,13 +349,14 @@ export const useDoctor = createTRPCRouter({
             user: { select: { name: true } },
             clinic: { select: { timezone: true } },
             services: {
-              where: { isActive: true },
+              where: { isActive: true, ...offeredModalities() },
               select: {
                 id: true,
                 name: true,
                 description: true,
                 price: true,
                 duration: true,
+                modality: true,
                 isActive: true,
               },
             },

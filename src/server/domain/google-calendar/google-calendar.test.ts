@@ -11,7 +11,10 @@ import { googleClient, GoogleCalendarError } from "./google-client";
 import { readCalendarChanges } from "./pull";
 import { appointmentEvent, pushAppointment } from "./push";
 
-vi.mock("~/env", () => ({ env: {} }));
+const env = vi.hoisted(() => ({
+  DAILY_API_KEY: undefined as string | undefined,
+}));
+vi.mock("~/env", () => ({ env }));
 
 const key = Buffer.alloc(32, 8);
 const origin = "https://dopilot.example";
@@ -217,6 +220,27 @@ describe("Google Calendar outbound sync", () => {
     expect(JSON.stringify(event)).not.toMatch(
       /Érika|Pérez|Diagnóstico|attendees/,
     );
+  });
+
+  it("adds the Dopilot video room link without a meeting or guest credential", () => {
+    env.DAILY_API_KEY = "mock-daily-key";
+    try {
+      const event = appointmentEvent(
+        {
+          ...appointment,
+          modality: "VIDEO",
+          patientName: appointment.patient.user.name,
+          timezone: appointment.clinic.timezone,
+        },
+        origin,
+      );
+      expect(event).toMatchObject({
+        location: "Consulta por video",
+        description: `${origin}/consulta/appointment`,
+      });
+    } finally {
+      env.DAILY_API_KEY = undefined;
+    }
   });
 
   it("persists the event ID across a lost insert response and acknowledges only the read job revision", async () => {

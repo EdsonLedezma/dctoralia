@@ -195,13 +195,14 @@ export async function processConnectWebhook(
           clinicId,
           startDate,
           duration: appointment.duration,
+          modality: appointment.modality,
           candidateTime: appointment.time,
           excludeAppointmentId: appointment.id,
           now,
         });
         canBook =
           !!slot?.available &&
-          slot.block.location.id === appointment.locationId;
+          (slot.block.location?.id ?? null) === appointment.locationId;
       }
       const settings = appointment.doctor.bookingSettings;
       const status = canBook

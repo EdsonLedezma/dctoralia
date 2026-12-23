@@ -1,3 +1,4 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import { Prisma, ScheduleExceptionReason } from "@prisma/client";
 import { z } from "zod";
 
@@ -705,8 +706,9 @@ export const useSchedule = createTRPCRouter({
                 doctorId: input.doctorId,
                 isActive: true,
                 doctor: doctorScope,
+                ...offeredModalities(),
               },
-              select: { duration: true },
+              select: { duration: true, modality: true },
             })
           : null;
         if (input.serviceId && !service) {
@@ -736,29 +738,29 @@ export const useSchedule = createTRPCRouter({
           startDate: input.startDate,
           endDate: input.endDate,
           duration: service?.duration ?? 30,
+          modality: service?.modality,
         });
-        const slots = availability.flatMap(
+        const slots = availability.map(
           ({ date, time, available, block: { location } }) => {
-            if (!location.address) return [];
+            if (!location?.address)
+              return { date, time, available, location: null };
             const destination =
               location.latitude !== null && location.longitude !== null
                 ? `${location.latitude},${location.longitude}`
                 : location.address;
-            return [
-              {
-                date,
-                time,
-                available,
-                location: {
-                  name: location.name,
-                  address: location.address,
-                  directions: location.directions,
-                  mapsUrl:
-                    "https://www.google.com/maps/dir/?api=1&destination=" +
-                    encodeURIComponent(destination),
-                },
+            return {
+              date,
+              time,
+              available,
+              location: {
+                name: location.name,
+                address: location.address,
+                directions: location.directions,
+                mapsUrl:
+                  "https://www.google.com/maps/dir/?api=1&destination=" +
+                  encodeURIComponent(destination),
               },
-            ];
+            };
           },
         );
 
