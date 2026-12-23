@@ -51,8 +51,8 @@ import {
 } from "./appointments.utils";
 import type { DailyAppointment } from "./appointments.types";
 
-function mexicoDateKey(date: Date): string {
-  return date.toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+function clinicDateKey(date: Date, timeZone = "America/Mexico_City"): string {
+  return date.toLocaleDateString("en-CA", { timeZone });
 }
 
 function dateFromKey(key: string): Date {
@@ -225,6 +225,7 @@ export function DoctorAgenda() {
           // Appointment dates are persisted as UTC midnight date-only values.
           date: new Date(a.date).toISOString().slice(0, 10),
           duration: a.duration,
+          timezone: a.timezone,
           status: normalizeAppointmentStatus(a.status),
           rawStatus: a.status,
           checkedInAt:
@@ -633,7 +634,10 @@ export function DoctorAgenda() {
                   <div className="space-y-2">
                     <DatePicker
                       label="Nueva fecha"
-                      min={mexicoDateKey(new Date())}
+                      min={clinicDateKey(
+                        new Date(),
+                        rescheduleTarget?.timezone,
+                      )}
                       value={rescheduleForm.date}
                       disabled={rescheduleAppointment.isPending}
                       onValueChange={(date) => {

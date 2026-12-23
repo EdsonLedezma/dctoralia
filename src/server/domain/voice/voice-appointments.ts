@@ -1,73 +1,29 @@
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import {
-  hasTimeConflict,
-  isSlotInsideSchedule,
-} from "~/server/domain/appointments/appointment-time";
+  bookingDeadline,
+  clinicInstant,
+  localDate,
+  resolveTimeZone,
+} from "../availability/clinic-time";
+import { getDoctorAvailability } from "../availability/doctor-availability";
 import { recordAppointmentLifecycleEvent } from "~/server/domain/appointments/lifecycle";
 import {
   cancelPendingAppointmentReminders,
-  localTimeToUtc,
-  resolveTimeZone,
   scheduleAppointmentReminders,
-  zonedParts,
 } from "~/server/domain/messaging/appointment-reminders";
 import type { VoiceLine } from "./voice-context";
+import { bookingLocationSnapshot } from "../booking/assigned-consultorio";
 import { voiceAppointmentScope, voiceRequestKey } from "./voice-policy";
 
 export class VoiceCommandError extends Error {}
 export function voiceInstant(date: string, time: string, zone: string) {
-  const day = new Date(date + "T00:00:00Z");
-  const [hour, minute] = time.split(":").map(Number);
-  if (hour === undefined || minute === undefined)
-    throw new VoiceCommandError("Horario inválido.");
-  const parts = {
-    year: day.getUTCFullYear(),
-    month: day.getUTCMonth() + 1,
-    day: day.getUTCDate(),
-    hour,
-    minute,
-  };
-  const result = localTimeToUtc(parts, zone);
-  const actual = zonedParts(result, zone);
-  if (
-    Object.entries(parts).some(
-      ([key, value]) => actual[key as keyof typeof actual] !== value,
-    )
-  )
+  const instant = clinicInstant(date, time, zone);
+  if (!instant)
     throw new VoiceCommandError(
       "Horario no válido en la zona del consultorio.",
     );
-  return result;
-}
-export function voiceSlots(
-  date: string,
-  duration: number,
-  schedules: Array<{ startTime: string; endTime: string }>,
-  busy: Array<{ time: string; duration: number }>,
-  zone: string,
-  now = new Date(),
-) {
-  const slots: string[] = [];
-  for (let minute = 0; minute < 1440; minute += 15) {
-    const time =
-      String(Math.floor(minute / 60)).padStart(2, "0") +
-      ":" +
-      String(minute % 60).padStart(2, "0");
-    if (
-      !schedules.some((s) =>
-        isSlotInsideSchedule(time, duration, s.startTime, s.endTime),
-      ) ||
-      hasTimeConflict(time, duration, busy)
-    )
-      continue;
-    try {
-      if (voiceInstant(date, time, zone) > now) slots.push(time);
-    } catch {
-      /* Skip nonexistent local times. */
-    }
-  }
-  return slots;
+  return instant;
 }
 export async function voiceAvailability(
   db: PrismaClient,
@@ -75,11 +31,9 @@ export async function voiceAvailability(
   serviceId: string,
   date: string,
 ) {
-  const day = new Date(date + "T00:00:00Z");
-  if (Math.abs(day.getTime() - Date.now()) > 93 * 86400_000)
-    throw new VoiceCommandError(
-      "Consulta una fecha dentro de los próximos 90 días.",
-    );
+  if (!localDate(date)) throw new VoiceCommandError("La fecha no es válida.");
+  const now = new Date();
+  const latest = bookingDeadline(now);
   const service = await db.service.findFirst({
     where: {
       id: serviceId,
@@ -93,32 +47,20 @@ export async function voiceAvailability(
     throw new VoiceCommandError(
       "Servicio no disponible para este consultorio.",
     );
-  const [schedules, busy] = await Promise.all([
-    db.schedule.findMany({
-      where: {
-        doctorId: line.doctorId,
-        clinicId: line.clinicId,
-        isActive: true,
-        dayOfWeek: day.getUTCDay(),
-      },
-      select: { startTime: true, endTime: true },
-    }),
-    db.appointment.findMany({
-      where: {
-        doctorId: line.doctorId,
-        clinicId: line.clinicId,
-        date: { gte: day, lt: new Date(day.getTime() + 86400_000) },
-        status: { in: ["PENDING", "CONFIRMED"] },
-      },
-      select: { time: true, duration: true },
-    }),
-  ]);
   const timezone = resolveTimeZone(line.clinic.timezone);
+  const slots = await getDoctorAvailability(db, {
+    doctorId: line.doctorId,
+    clinicId: line.clinicId,
+    startDate: date,
+    duration: service.duration,
+    now,
+    latest,
+  });
   return {
     service: service.name,
     date,
     timezone,
-    slots: voiceSlots(date, service.duration, schedules, busy, timezone),
+    slots: slots.filter((slot) => slot.available).map((slot) => slot.time),
   };
 }
 const resultSelect = {
@@ -192,12 +134,13 @@ export async function executeVoiceAppointment(
               },
             },
           },
-          select: { id: true },
+          select: { clinic: { select: { timezone: true } } },
         });
         if (!currentLine)
           throw new VoiceCommandError(
             "El asistente no tiene permiso para hacer cambios.",
           );
+        const timezone = resolveTimeZone(currentLine.clinic.timezone);
         const session = await tx.voiceCallSession.findUnique({
           where: { callId },
         });
@@ -273,19 +216,19 @@ export async function executeVoiceAppointment(
           voiceInstant(
             current.date.toISOString().slice(0, 10),
             current.time,
-            resolveTimeZone(line.clinic.timezone),
+            timezone,
           ) <= now
         )
           throw new VoiceCommandError(
             "Recepción debe gestionar una cita pasada.",
           );
         let duration = current?.duration ?? 0;
+        let destination: ReturnType<typeof bookingLocationSnapshot> | undefined;
         if (command.name !== "cancel_appointment") {
-          const zone = resolveTimeZone(line.clinic.timezone);
-          if (voiceInstant(command.date, command.time, zone) <= now)
+          const instant = voiceInstant(command.date, command.time, timezone);
+          if (instant <= now)
             throw new VoiceCommandError("Elige un horario futuro.");
-          const day = new Date(command.date + "T00:00:00Z");
-          if (day.getTime() > now.getTime() + 90 * 86400_000)
+          if (instant > bookingDeadline(now))
             throw new VoiceCommandError(
               "Agenda dentro de los próximos 90 días.",
             );
@@ -305,48 +248,27 @@ export async function executeVoiceAppointment(
               );
             duration = service.duration;
           }
-          const schedules = await tx.schedule.findMany({
-            where: {
-              clinicId: line.clinicId,
-              doctorId: line.doctorId,
-              dayOfWeek: day.getUTCDay(),
-              isActive: true,
-            },
-            select: { startTime: true, endTime: true },
+          const [slot] = await getDoctorAvailability(tx, {
+            doctorId: line.doctorId,
+            clinicId: line.clinicId,
+            startDate: command.date,
+            duration,
+            candidateTime: command.time,
+            excludeAppointmentId: current?.id,
+            now,
           });
-          if (
-            !schedules.some((s) =>
-              isSlotInsideSchedule(
-                command.time,
-                duration,
-                s.startTime,
-                s.endTime,
-              ),
-            )
-          )
+          if (!slot?.available)
             throw new VoiceCommandError(
-              "Horario fuera de la jornada del médico.",
+              "Ese horario no está disponible. Consulta disponibilidad otra vez.",
             );
-          const busy = await tx.appointment.findMany({
-            where: {
-              clinicId: line.clinicId,
-              doctorId: line.doctorId,
-              ...(current ? { id: { not: current.id } } : {}),
-              date: { gte: day, lt: new Date(day.getTime() + 86400_000) },
-              status: { in: ["PENDING", "CONFIRMED"] },
-            },
-            select: { time: true, duration: true },
-          });
-          if (hasTimeConflict(command.time, duration, busy))
-            throw new VoiceCommandError(
-              "Ese horario ya está ocupado. Consulta disponibilidad otra vez.",
-            );
+          destination = bookingLocationSnapshot(slot.block.location);
         }
         const updated =
           command.name === "create_appointment"
             ? await tx.appointment.create({
                 data: {
                   ...scope,
+                  ...destination,
                   serviceId: command.serviceId,
                   date: new Date(command.date + "T00:00:00Z"),
                   time: command.time,
@@ -362,6 +284,7 @@ export async function executeVoiceAppointment(
                   command.name === "cancel_appointment"
                     ? { status: "CANCELLED" }
                     : {
+                        ...destination,
                         date: new Date(command.date + "T00:00:00Z"),
                         time: command.time,
                       },
@@ -410,7 +333,7 @@ export async function executeVoiceAppointment(
         });
         const result = {
           appointment: appointmentDto(updated),
-          timezone: resolveTimeZone(line.clinic.timezone),
+          timezone,
           message:
             updated.status === "PENDING"
               ? "Solicitud registrada, pendiente de confirmación del consultorio."

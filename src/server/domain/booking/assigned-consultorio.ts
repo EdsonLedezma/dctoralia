@@ -20,3 +20,21 @@ export function assignedConsultorio<T extends LocationCandidate>(
   const location = eligible[0];
   return location?.address?.trim() ? location : null;
 }
+
+type BookableLocation = LocationCandidate & {
+  name: string;
+  directions: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export function bookingLocationSnapshot(location: BookableLocation) {
+  return {
+    locationId: location.id,
+    locationName: location.name,
+    locationAddress: location.address,
+    locationDirections: location.directions,
+    locationLatitude: location.latitude,
+    locationLongitude: location.longitude,
+  };
+}

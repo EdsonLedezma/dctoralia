@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma, ScheduleExceptionReason } from "@prisma/client";
 import { z } from "zod";
 
 import {
@@ -6,12 +6,22 @@ import {
   protectedProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
+import { timeToMinutes } from "~/server/domain/appointments/appointment-time";
 import {
-  getUtcDayBounds,
-  hasTimeConflict,
-  isAppointmentTimeInFuture,
-  timeToMinutes,
-} from "~/server/domain/appointments/appointment-time";
+  appointmentInterval,
+  intersects,
+} from "~/server/domain/availability/availability";
+import {
+  bookingDeadline,
+  calendarDay,
+  clinicBoundary,
+  clinicInstant,
+  clinicToday,
+  localDate,
+  resolveTimeZone,
+  shiftDay,
+} from "~/server/domain/availability/clinic-time";
+import { getDoctorAvailability } from "~/server/domain/availability/doctor-availability";
 import { doctorOwnedScheduleScope } from "~/server/domain/authorization/access-policy";
 import { GuestBookingError } from "~/server/domain/booking/guest-booking";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
@@ -19,11 +29,90 @@ import { staffWorkspace } from "./guest-booking";
 
 const timeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 const scheduleIdSchema = z.object({ id: z.string().min(1) });
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateSchema = z
+  .string()
+  .refine((date) => localDate(date) !== null, "Fecha inválida");
+const exceptionSchema = z
+  .object({
+    startDate: dateSchema,
+    endDate: dateSchema,
+    reason: z.nativeEnum(ScheduleExceptionReason),
+    note: z.string().trim().max(500).optional(),
+  })
+  .and(
+    z.discriminatedUnion("allDay", [
+      z.object({ allDay: z.literal(true) }),
+      z.object({
+        allDay: z.literal(false),
+        startTime: timeSchema,
+        endTime: timeSchema,
+      }),
+    ]),
+  );
+
+async function ownedClinicDoctor(db: Prisma.TransactionClient, actor: Actor) {
+  if (!doctorOwnedScheduleScope(actor)) return null;
+  const doctor = await db.doctor.findUnique({
+    where: { userId: actor.id },
+    select: { id: true, clinic: { select: { id: true, timezone: true } } },
+  });
+  return doctor?.clinic ? { id: doctor.id, clinic: doctor.clinic } : null;
+}
+
+function scheduleWriteFailure(error: unknown, message: string) {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2034"
+  ) {
+    return trpcFailure(
+      "CONCURRENT_CHANGE",
+      "La agenda cambió. Intenta de nuevo.",
+      409,
+    );
+  }
+  return trpcFailure("INTERNAL_ERROR", message, 500);
+}
+
+function overlapError() {
+  return trpcFailure(
+    "SCHEDULE_OVERLAP",
+    "Este bloque se traslapa con otro horario del mismo día.",
+    409,
+  );
+}
+
+async function hasOverlappingBlock(
+  db: Prisma.TransactionClient,
+  block: {
+    doctorId: string;
+    dayOfWeek: number;
+    startTime: string;
+    endTime: string;
+    id?: string;
+  },
+) {
+  return Boolean(
+    await db.schedule.findFirst({
+      where: {
+        doctorId: block.doctorId,
+        dayOfWeek: block.dayOfWeek,
+        id: block.id ? { not: block.id } : undefined,
+        startTime: { lt: block.endTime },
+        endTime: { gt: block.startTime },
+      },
+      select: { id: true },
+    }),
+  );
+}
+
+const serializable = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+};
 
 type Actor = {
   id: string;
   role: "DOCTOR" | "PATIENT" | "ADMIN";
+  receptionist?: boolean;
 };
 
 function manageableScheduleWhere(
@@ -55,7 +144,7 @@ export const useSchedule = createTRPCRouter({
             isActive: true,
             doctor: { licenseVerificationStatus: "VERIFIED" },
           },
-          orderBy: { dayOfWeek: "asc" },
+          orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
           select: {
             id: true,
             dayOfWeek: true,
@@ -82,11 +171,11 @@ export const useSchedule = createTRPCRouter({
         dayOfWeek: z.number().int().min(0).max(6),
         startTime: timeSchema,
         endTime: timeSchema,
-        locationId: z.string().cuid(),
+        locationId: z.string().cuid().nullish(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      if (ctx.session.user.role !== "DOCTOR") {
+      if (!doctorOwnedScheduleScope(ctx.session.user)) {
         return trpcFailure(
           "FORBIDDEN",
           "Sólo los doctores pueden administrar horarios",
@@ -103,67 +192,48 @@ export const useSchedule = createTRPCRouter({
       }
 
       try {
-        const doctor = await ctx.db.doctor.findUnique({
-          where: { userId: ctx.session.user.id },
-          select: { id: true, clinicId: true },
-        });
-        if (!doctor) {
-          return trpcFailure(
-            "DOCTOR_PROFILE_NOT_FOUND",
-            "No se encontró el perfil del doctor",
-            404,
-          );
-        }
+        return await ctx.db.$transaction(async (tx) => {
+          const doctor = await tx.doctor.findUnique({
+            where: { userId: ctx.session.user.id },
+            select: { id: true, clinicId: true },
+          });
+          if (!doctor)
+            return trpcFailure(
+              "DOCTOR_PROFILE_NOT_FOUND",
+              "No se encontró el perfil del doctor",
+              404,
+            );
+          if (
+            input.locationId &&
+            !(await tx.clinicLocation.findFirst({
+              where: {
+                id: input.locationId,
+                clinicId: doctor.clinicId ?? "",
+                isActive: true,
+              },
+              select: { id: true },
+            }))
+          )
+            return trpcFailure(
+              "INVALID_LOCATION",
+              "Selecciona un consultorio activo de tu clínica.",
+              400,
+            );
 
-        const location = await ctx.db.clinicLocation.findFirst({
-          where: {
-            id: input.locationId,
-            clinicId: doctor.clinicId ?? "",
-            isActive: true,
-          },
-          select: { id: true },
-        });
-        if (!location)
-          return trpcFailure(
-            "INVALID_LOCATION",
-            "Selecciona un consultorio activo de tu clínica.",
-            400,
-          );
-        const existing = await ctx.db.schedule.findUnique({
-          where: {
-            doctorId_dayOfWeek: {
-              doctorId: doctor.id,
-              dayOfWeek: input.dayOfWeek,
-            },
-          },
-          select: { id: true },
-        });
-        if (existing) {
-          return trpcFailure(
-            "SCHEDULE_ALREADY_EXISTS",
-            "Ya existe un horario para ese día",
-            409,
-          );
-        }
-
-        const schedule = await ctx.db.schedule.create({
-          data: {
+          const block = {
             doctorId: doctor.id,
             clinicId: doctor.clinicId,
-            locationId: location.id,
+            locationId: input.locationId,
             dayOfWeek: input.dayOfWeek,
             startTime: input.startTime,
             endTime: input.endTime,
-          },
-        });
-
-        return trpcSuccess(schedule, "Horario creado correctamente", 201);
-      } catch {
-        return trpcFailure(
-          "INTERNAL_ERROR",
-          "No fue posible crear el horario",
-          500,
-        );
+          };
+          if (await hasOverlappingBlock(tx, block)) return overlapError();
+          const schedule = await tx.schedule.create({ data: block });
+          return trpcSuccess(schedule, "Horario creado correctamente", 201);
+        }, serializable);
+      } catch (error) {
+        return scheduleWriteFailure(error, "No fue posible crear el horario");
       }
     }),
 
@@ -191,7 +261,7 @@ export const useSchedule = createTRPCRouter({
 
       const schedules = await ctx.db.schedule.findMany({
         where: { doctorId: doctor.id },
-        orderBy: { dayOfWeek: "asc" },
+        orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
       });
 
       return trpcSuccess(schedules, "Horarios obtenidos correctamente");
@@ -237,7 +307,7 @@ export const useSchedule = createTRPCRouter({
 
         const schedules = await ctx.db.schedule.findMany({
           where: { doctorId: doctor.id },
-          orderBy: { dayOfWeek: "asc" },
+          orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
         });
 
         return trpcSuccess(schedules, "Horarios obtenidos correctamente");
@@ -253,9 +323,10 @@ export const useSchedule = createTRPCRouter({
   update: protectedProcedure
     .input(
       scheduleIdSchema.extend({
+        dayOfWeek: z.number().int().min(0).max(6).optional(),
         startTime: timeSchema,
         endTime: timeSchema,
-        locationId: z.string().cuid(),
+        locationId: z.string().cuid().nullish(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -273,46 +344,57 @@ export const useSchedule = createTRPCRouter({
       }
 
       try {
-        const ownedSchedule = await ctx.db.schedule.findFirst({
-          where,
-          select: { id: true, doctor: { select: { clinicId: true } } },
-        });
-        if (!ownedSchedule) {
-          return trpcFailure(
-            "SCHEDULE_NOT_FOUND",
-            "Horario no encontrado",
-            404,
-          );
-        }
+        return await ctx.db.$transaction(async (tx) => {
+          const ownedSchedule = await tx.schedule.findFirst({
+            where,
+            select: {
+              id: true,
+              doctorId: true,
+              dayOfWeek: true,
+              doctor: { select: { clinicId: true } },
+            },
+          });
+          if (!ownedSchedule)
+            return trpcFailure(
+              "SCHEDULE_NOT_FOUND",
+              "Horario no encontrado",
+              404,
+            );
+          if (
+            input.locationId &&
+            !(await tx.clinicLocation.findFirst({
+              where: {
+                id: input.locationId,
+                clinicId: ownedSchedule.doctor.clinicId ?? "",
+                isActive: true,
+              },
+              select: { id: true },
+            }))
+          )
+            return trpcFailure(
+              "INVALID_LOCATION",
+              "Selecciona un consultorio activo de tu clínica.",
+              400,
+            );
 
-        const location = await ctx.db.clinicLocation.findFirst({
-          where: {
-            id: input.locationId,
-            clinicId: ownedSchedule.doctor.clinicId ?? "",
-            isActive: true,
-          },
-          select: { id: true },
-        });
-        if (!location)
-          return trpcFailure(
-            "INVALID_LOCATION",
-            "Selecciona un consultorio activo de tu clínica.",
-            400,
-          );
-        const schedule = await ctx.db.schedule.update({
-          where: { id: ownedSchedule.id },
-          data: {
+          const block = {
+            dayOfWeek: input.dayOfWeek ?? ownedSchedule.dayOfWeek,
             startTime: input.startTime,
             endTime: input.endTime,
-            locationId: location.id,
-          },
-        });
-        return trpcSuccess(schedule, "Horario actualizado correctamente");
-      } catch {
-        return trpcFailure(
-          "INTERNAL_ERROR",
+            locationId: input.locationId,
+          };
+          if (await hasOverlappingBlock(tx, { ...ownedSchedule, ...block }))
+            return overlapError();
+          const schedule = await tx.schedule.update({
+            where: { id: ownedSchedule.id },
+            data: block,
+          });
+          return trpcSuccess(schedule, "Horario actualizado correctamente");
+        }, serializable);
+      } catch (error) {
+        return scheduleWriteFailure(
+          error,
           "No fue posible actualizar el horario",
-          500,
         );
       }
     }),
@@ -390,6 +472,195 @@ export const useSchedule = createTRPCRouter({
       }
     }),
 
+  getBookingRules: protectedProcedure.query(async ({ ctx }) => {
+    const doctor = await ownedClinicDoctor(ctx.db, ctx.session.user);
+    if (!doctor)
+      return trpcFailure(
+        "FORBIDDEN",
+        "No puedes administrar esta agenda.",
+        403,
+      );
+    const clinicId = doctor.clinic.id;
+    const timezone = resolveTimeZone(doctor.clinic.timezone);
+    const now = new Date();
+    const [exceptions, settings] = await Promise.all([
+      ctx.db.scheduleException.findMany({
+        where: { clinicId, doctorId: doctor.id, endsAt: { gt: now } },
+        orderBy: { startsAt: "asc" },
+        select: {
+          id: true,
+          startsAt: true,
+          endsAt: true,
+          reason: true,
+          note: true,
+        },
+      }),
+      ctx.db.doctorBookingSettings.findUnique({
+        where: { doctorId: doctor.id, clinicId },
+        select: { bufferMinutes: true },
+      }),
+    ]);
+    return trpcSuccess(
+      {
+        timezone,
+        today: clinicToday(now, timezone),
+        exceptions,
+        bufferMinutes: settings?.bufferMinutes ?? 0,
+      },
+      "Reglas de disponibilidad obtenidas",
+    );
+  }),
+
+  setBuffer: protectedProcedure
+    .input(z.object({ bufferMinutes: z.number().int().min(0).max(120) }))
+    .mutation(async ({ ctx, input }) => {
+      const doctor = await ownedClinicDoctor(ctx.db, ctx.session.user);
+      if (!doctor)
+        return trpcFailure(
+          "FORBIDDEN",
+          "No puedes administrar esta agenda.",
+          403,
+        );
+      try {
+        await ctx.db.doctorBookingSettings.upsert({
+          where: { doctorId: doctor.id, clinicId: doctor.clinic.id },
+          create: {
+            doctorId: doctor.id,
+            clinicId: doctor.clinic.id,
+            bufferMinutes: input.bufferMinutes,
+          },
+          update: { bufferMinutes: input.bufferMinutes },
+        });
+        return trpcSuccess(
+          input.bufferMinutes,
+          "Tiempo entre citas actualizado",
+        );
+      } catch (error) {
+        return scheduleWriteFailure(
+          error,
+          "No fue posible actualizar el tiempo entre citas",
+        );
+      }
+    }),
+
+  createException: protectedProcedure
+    .input(exceptionSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await ctx.db.$transaction(async (tx) => {
+          const doctor = await ownedClinicDoctor(tx, ctx.session.user);
+          if (!doctor)
+            return trpcFailure(
+              "FORBIDDEN",
+              "No puedes administrar esta agenda.",
+              403,
+            );
+          const clinicId = doctor.clinic.id;
+          const timezone = resolveTimeZone(doctor.clinic.timezone);
+          const startDay = localDate(input.startDate);
+          const endDay = localDate(input.endDate);
+          if (!startDay || !endDay || startDay > endDay)
+            return trpcFailure(
+              "INVALID_RANGE",
+              "La fecha final debe ser igual o posterior a la fecha inicial.",
+              400,
+            );
+          const startsAt = input.allDay
+            ? clinicBoundary(input.startDate, 0, timezone)
+            : clinicInstant(input.startDate, input.startTime, timezone);
+          const endsAt = input.allDay
+            ? clinicBoundary(calendarDay(shiftDay(endDay, 1)), 0, timezone)
+            : clinicInstant(input.endDate, input.endTime, timezone);
+
+          if (
+            !startsAt ||
+            !endsAt ||
+            startsAt >= endsAt ||
+            endsAt <= new Date()
+          )
+            return trpcFailure(
+              "INVALID_RANGE",
+              "Elige un rango válido que termine en el futuro.",
+              400,
+            );
+
+          const appointments = await tx.appointment.findMany({
+            where: {
+              doctorId: doctor.id,
+              OR: [{ clinicId }, { clinicId: null }],
+              date: { gte: shiftDay(startDay, -1), lt: shiftDay(endDay, 1) },
+              status: { in: ["PENDING", "CONFIRMED"] },
+            },
+            orderBy: [{ date: "asc" }, { time: "asc" }],
+            select: {
+              id: true,
+              date: true,
+              time: true,
+              duration: true,
+              patient: { select: { user: { select: { name: true } } } },
+            },
+          });
+          const range = { start: startsAt.getTime(), end: endsAt.getTime() };
+          const conflicts = appointments.flatMap((appointment) => {
+            const interval = appointmentInterval(appointment, timezone);
+            return interval && intersects(interval, range)
+              ? [
+                  {
+                    id: appointment.id,
+                    date: calendarDay(appointment.date),
+                    time: appointment.time,
+                    patientName: appointment.patient.user.name,
+                  },
+                ]
+              : [];
+          });
+          const exception = await tx.scheduleException.create({
+            data: {
+              clinicId,
+              doctorId: doctor.id,
+              startsAt,
+              endsAt,
+              reason: input.reason,
+              note: input.note || null,
+            },
+          });
+          return trpcSuccess(
+            { id: exception.id, conflicts },
+            "Bloqueo guardado",
+            201,
+          );
+        }, serializable);
+      } catch (error) {
+        return scheduleWriteFailure(error, "No fue posible guardar el bloqueo");
+      }
+    }),
+
+  deleteException: protectedProcedure
+    .input(scheduleIdSchema)
+    .mutation(async ({ ctx, input }) => {
+      const doctor = await ownedClinicDoctor(ctx.db, ctx.session.user);
+      if (!doctor)
+        return trpcFailure(
+          "FORBIDDEN",
+          "No puedes administrar esta agenda.",
+          403,
+        );
+      const { count } = await ctx.db.scheduleException.deleteMany({
+        where: {
+          id: input.id,
+          doctorId: doctor.id,
+          clinicId: doctor.clinic.id,
+        },
+      });
+      if (!count)
+        return trpcFailure(
+          "EXCEPTION_NOT_FOUND",
+          "No se encontró el bloqueo.",
+          404,
+        );
+      return trpcSuccess(input.id, "Bloqueo eliminado");
+    }),
+
   getAvailableSlots: publicProcedure
     .input(
       z.object({
@@ -401,29 +672,20 @@ export const useSchedule = createTRPCRouter({
       }),
     )
     .query(async ({ input, ctx }) => {
-      const requestedStart = new Date(`${input.startDate}T00:00:00.000Z`);
-      const requestedEnd = new Date(`${input.endDate}T00:00:00.000Z`);
-      if (
-        Number.isNaN(requestedStart.getTime()) ||
-        Number.isNaN(requestedEnd.getTime()) ||
-        requestedStart > requestedEnd
-      ) {
+      const requestedStart = localDate(input.startDate);
+      const requestedEnd = localDate(input.endDate);
+      if (!requestedStart || !requestedEnd || requestedStart > requestedEnd)
         return trpcFailure(
           "INVALID_DATE_RANGE",
           "El rango de fechas no es válido",
           400,
         );
-      }
-
-      const maximumEnd = new Date(requestedStart);
-      maximumEnd.setUTCDate(maximumEnd.getUTCDate() + 31);
-      if (requestedEnd > maximumEnd) {
+      if (requestedEnd >= shiftDay(requestedStart, 31))
         return trpcFailure(
           "DATE_RANGE_TOO_LARGE",
           "La disponibilidad se consulta en rangos máximos de 31 días",
           400,
         );
-      }
 
       try {
         const workspace =
@@ -455,129 +717,52 @@ export const useSchedule = createTRPCRouter({
           );
         }
 
-        const slotDuration = service?.duration ?? 30;
-        const schedules = await ctx.db.schedule.findMany({
-          where: {
-            doctorId: input.doctorId,
-            isActive: true,
-            doctor: doctorScope,
-          },
-          orderBy: { dayOfWeek: "asc" },
-          include: {
-            location: true,
-            doctor: {
-              select: {
-                clinic: {
-                  select: { locations: { where: { isActive: true }, take: 2 } },
-                },
-              },
-            },
-          },
+        const visibleDoctor = await ctx.db.doctor.findFirst({
+          where: { id: input.doctorId, ...doctorScope },
+          select: { id: true },
         });
-
-        const finalDay = getUtcDayBounds(requestedEnd).end;
-        const appointments = await ctx.db.appointment.findMany({
-          where: {
-            doctorId: input.doctorId,
-            doctor: doctorScope,
-            date: { gte: requestedStart, lt: finalDay },
-            status: { in: ["PENDING", "CONFIRMED"] },
-          },
-          select: { date: true, time: true, duration: true },
-        });
-
-        const slots: Array<{
-          date: string;
-          time: string;
-          available: boolean;
-          location: {
-            name: string;
-            address: string;
-            directions: string | null;
-            mapsUrl: string;
-          };
-        }> = [];
-        for (
-          let date = new Date(requestedStart);
-          date <= requestedEnd;
-          date.setUTCDate(date.getUTCDate() + 1)
-        ) {
-          const schedule = schedules.find(
-            (item) => item.dayOfWeek === date.getUTCDay(),
+        if (!visibleDoctor)
+          return trpcFailure(
+            "DOCTOR_NOT_FOUND",
+            "El médico no está disponible",
+            404,
           );
-          if (!schedule) {
-            continue;
-          }
 
-          const fallbackLocations = schedule.doctor.clinic?.locations ?? [];
-          const location =
-            schedule.location ??
-            (fallbackLocations.length === 1 ? fallbackLocations[0] : null);
-          if (!location?.isActive || !location.address?.trim()) continue;
-          const mapsUrl =
-            "https://www.google.com/maps/dir/?api=1&destination=" +
-            encodeURIComponent(
+        const now = new Date();
+        const availability = await getDoctorAvailability(ctx.db, {
+          now,
+          latest: bookingDeadline(now),
+          doctorId: input.doctorId,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          duration: service?.duration ?? 30,
+        });
+        const slots = availability.flatMap(
+          ({ date, time, available, block: { location } }) => {
+            if (!location.address) return [];
+            const destination =
               location.latitude !== null && location.longitude !== null
                 ? `${location.latitude},${location.longitude}`
-                : location.address,
-            );
-          const startMinutes = timeToMinutes(schedule.startTime);
-          const endMinutes = timeToMinutes(schedule.endTime);
-          if (startMinutes === null || endMinutes === null) {
-            continue;
-          }
-
-          const dateKey = date.toISOString().slice(0, 10);
-          const appointmentsForDay = appointments
-            .filter(
-              (appointment) =>
-                appointment.date.toISOString().slice(0, 10) === dateKey,
-            )
-            .map((appointment) => ({
-              time: appointment.time,
-              duration: appointment.duration,
-            }));
-
-          for (
-            let currentMinutes = startMinutes;
-            currentMinutes + slotDuration <= endMinutes;
-            currentMinutes += 15
-          ) {
-            const hours = Math.floor(currentMinutes / 60)
-              .toString()
-              .padStart(2, "0");
-            const minutes = (currentMinutes % 60).toString().padStart(2, "0");
-            const time = `${hours}:${minutes}`;
-
-            if (
-              isAppointmentTimeInFuture(
-                new Date(`${dateKey}T12:00:00.000Z`),
+                : location.address;
+            return [
+              {
+                date,
                 time,
-              )
-            ) {
-              slots.push({
-                date: dateKey,
-                time,
-                available: !hasTimeConflict(
-                  time,
-                  slotDuration,
-                  appointmentsForDay,
-                ),
+                available,
                 location: {
                   name: location.name,
                   address: location.address,
                   directions: location.directions,
-                  mapsUrl,
+                  mapsUrl:
+                    "https://www.google.com/maps/dir/?api=1&destination=" +
+                    encodeURIComponent(destination),
                 },
-              });
-            }
-          }
-        }
-
-        return trpcSuccess(
-          slots,
-          "Slots disponibles obtenidos correctamente",
+              },
+            ];
+          },
         );
+
+        return trpcSuccess(slots, "Slots disponibles obtenidos correctamente");
       } catch (error) {
         if (error instanceof GuestBookingError)
           return trpcFailure("FORBIDDEN", error.message, error.status);

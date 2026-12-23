@@ -11,7 +11,19 @@ import {
   patientClinicalScope,
   resolveClinicalActor,
 } from "~/server/domain/clinical/access";
-import { getNextAvailableAppointmentSlot } from "~/server/domain/appointments/appointment-time";
+import { calculateAvailability } from "~/server/domain/availability/availability";
+import {
+  calendarDay,
+  clinicToday,
+  localDate,
+  resolveTimeZone,
+  shiftDay,
+} from "~/server/domain/availability/clinic-time";
+import {
+  availabilityLocationSelect,
+  bookableBlocks,
+  bookingStatuses,
+} from "~/server/domain/availability/doctor-availability";
 
 function hideLegacyVercelBlobImages<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -60,6 +72,9 @@ export const useDoctor = createTRPCRouter({
   // Listar doctores (público)
   getAll: publicProcedure.query(async ({ ctx }) => {
     try {
+      const now = new Date();
+      const start = shiftDay(now, -2);
+      const end = shiftDay(now, 33);
       const doctors = await ctx.db.doctor.findMany({
         where: {
           licenseVerificationStatus: "VERIFIED",
@@ -100,7 +115,35 @@ export const useDoctor = createTRPCRouter({
           },
           schedules: {
             where: { isActive: true },
-            select: { dayOfWeek: true, startTime: true, endTime: true },
+            select: {
+              dayOfWeek: true,
+              startTime: true,
+              endTime: true,
+              clinicId: true,
+              locationId: true,
+            },
+          },
+          clinic: {
+            select: {
+              id: true,
+              timezone: true,
+              locations: {
+                where: { isActive: true },
+                select: availabilityLocationSelect,
+              },
+            },
+          },
+          bookingSettings: { select: { clinicId: true, bufferMinutes: true } },
+          scheduleExceptions: {
+            where: { startsAt: { lt: end }, endsAt: { gt: start } },
+            select: { clinicId: true, startsAt: true, endsAt: true },
+          },
+          appointments: {
+            where: {
+              date: { gte: start, lt: end },
+              status: { in: bookingStatuses },
+            },
+            select: { clinicId: true, date: true, time: true, duration: true },
           },
           // Directory cards need aggregate ratings, never review text or patient IDs.
           reviews: { select: { rating: true } },
@@ -108,44 +151,45 @@ export const useDoctor = createTRPCRouter({
         orderBy: { createdAt: "desc" },
         take: 100,
       });
-      const now = new Date();
-      const today = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Mexico_City",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(now);
-      const start = new Date(`${today}T00:00:00.000Z`);
-      const end = new Date(start);
-      end.setUTCDate(end.getUTCDate() + 31);
-      const appointments = await ctx.db.appointment.findMany({
-        where: {
-          doctorId: { in: doctors.map((doctor) => doctor.id) },
-          date: { gte: start, lt: end },
-          status: { in: ["PENDING", "CONFIRMED"] },
+      const directory = doctors.map(
+        ({
+          schedules,
+          clinic,
+          bookingSettings,
+          scheduleExceptions,
+          appointments,
+          ...doctor
+        }) => {
+          const service = doctor.services[0];
+          if (!clinic || !service) return { ...doctor, nextAvailable: null };
+          const timezone = resolveTimeZone(clinic.timezone);
+          const startDate = clinicToday(now, timezone);
+          const [slot] = calculateAvailability({
+            blocks: bookableBlocks(schedules, clinic.locations, clinic.id),
+            appointments: appointments.filter(
+              (appointment) =>
+                !appointment.clinicId || appointment.clinicId === clinic.id,
+            ),
+            exceptions: scheduleExceptions.filter(
+              (exception) => exception.clinicId === clinic.id,
+            ),
+            duration: service.duration,
+            bufferMinutes:
+              bookingSettings?.clinicId === clinic.id
+                ? bookingSettings.bufferMinutes
+                : 0,
+            timezone,
+            now,
+            startDate,
+            endDate: calendarDay(shiftDay(localDate(startDate)!, 30)),
+            firstAvailable: true,
+          });
+          return {
+            ...doctor,
+            nextAvailable: slot ? { date: slot.date, time: slot.time } : null,
+          };
         },
-        select: { doctorId: true, date: true, time: true, duration: true },
-      });
-      const appointmentsByDoctor = new Map<
-        string,
-        Array<{ date: Date; time: string; duration: number }>
-      >();
-      for (const appointment of appointments) {
-        const existing = appointmentsByDoctor.get(appointment.doctorId) ?? [];
-        existing.push(appointment);
-        appointmentsByDoctor.set(appointment.doctorId, existing);
-      }
-      const directory = doctors.map(({ schedules, ...doctor }) => ({
-        ...doctor,
-        nextAvailable: doctor.services[0]
-          ? getNextAvailableAppointmentSlot({
-              schedules,
-              appointments: appointmentsByDoctor.get(doctor.id) ?? [],
-              duration: doctor.services[0].duration,
-              now,
-            })
-          : null,
-      }));
+      );
       return trpcSuccess(
         hideLegacyVercelBlobImages(directory),
         "Doctores obtenidos correctamente",
@@ -277,6 +321,7 @@ export const useDoctor = createTRPCRouter({
             longitude: true,
             createdAt: true,
             user: { select: { name: true } },
+            clinic: { select: { timezone: true } },
             services: {
               where: { isActive: true },
               select: {
@@ -313,8 +358,12 @@ export const useDoctor = createTRPCRouter({
         if (!doctor) {
           return trpcFailure("DOCTOR_NOT_FOUND", "Doctor no encontrado", 404);
         }
+        const { clinic, ...profile } = doctor;
         return trpcSuccess(
-          hideLegacyVercelBlobImages(doctor),
+          hideLegacyVercelBlobImages({
+            ...profile,
+            timezone: resolveTimeZone(clinic?.timezone),
+          }),
           "Doctor encontrado",
         );
       } catch {

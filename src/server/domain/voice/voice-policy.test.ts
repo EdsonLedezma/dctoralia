@@ -15,7 +15,6 @@ import {
 import {
   executeVoiceAppointment,
   listVoiceAppointments,
-  voiceSlots,
 } from "./voice-appointments";
 vi.mock("~/env", () => ({ env: {} }));
 
@@ -137,19 +136,5 @@ describe("voice identity and opt-in", () => {
     expect(appointments).not.toHaveBeenCalled();
     session.mockRestore();
     appointments.mockRestore();
-  });
-  it("respects split office hours, busy appointments and the office timezone", () => {
-    const slots = voiceSlots(
-      "2026-12-01",
-      30,
-      [
-        { startTime: "09:00", endTime: "10:00" },
-        { startTime: "11:00", endTime: "12:00" },
-      ],
-      [{ time: "09:15", duration: 30 }],
-      "America/Mexico_City",
-      new Date("2026-12-01T15:30:00Z"),
-    );
-    expect(slots).toEqual(["11:00", "11:15", "11:30"]);
   });
 });
