@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { ProductShell } from "~/components/shell/product-shell";
 import { TermsSettingsCard } from "~/components/legal/terms-settings-card";
+import { ProfessionalProfileCard } from "~/components/clinical/professional-profile-card";
 import { MotionList } from "~/components/shared/motion-list";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 import { avatarUrl } from "~/lib/avatar-url";
@@ -868,6 +869,7 @@ export default function DoctorProfilePage() {
             </section>
           )}
 
+          {!isEditing && <ProfessionalProfileCard />}
           {!isEditing && <TermsSettingsCard />}
         </div>
       </div>
