@@ -481,7 +481,12 @@ export const useAppointment = createTRPCRouter({
               : await ctx.db.doctor.findUnique({ where: { userId: actor.id } })
             : input.doctorId
               ? await ctx.db.doctor.findUnique({
-                  where: { id: input.doctorId },
+                  where: {
+                    id: input.doctorId,
+                    ...(actor.role === "PATIENT"
+                      ? { licenseVerificationStatus: "VERIFIED" }
+                      : {}),
+                  },
                 })
               : null;
 
@@ -547,6 +552,15 @@ export const useAppointment = createTRPCRouter({
         );
         const appointment = await ctx.db.$transaction(
           async (tx) => {
+            if (
+              actor.role === "PATIENT" &&
+              !(await tx.doctor.findUnique({
+                where: { id: doctor.id, licenseVerificationStatus: "VERIFIED" },
+                select: { id: true },
+              }))
+            )
+              return null;
+
             const schedule = await tx.schedule.findFirst({
               where: {
                 doctorId: doctor.id,

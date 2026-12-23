@@ -48,7 +48,11 @@ export const useService = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       try {
         const services = await ctx.db.service.findMany({
-          where: { doctorId: input.doctorId, isActive: true },
+          where: {
+            doctorId: input.doctorId,
+            isActive: true,
+            doctor: { licenseVerificationStatus: "VERIFIED" },
+          },
           orderBy: { name: "asc" },
           select: {
             id: true,

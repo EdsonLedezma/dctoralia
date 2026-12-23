@@ -64,7 +64,7 @@ export function NewAppointment() {
     { enabled: searchTerm.length >= 2, retry: false },
   );
   const slots = api.schedule.getAvailableSlots.useQuery(
-    { doctorId, serviceId, startDate: date, endDate: date },
+    { doctorId, serviceId, startDate: date, endDate: date, staff: true },
     { enabled: !!doctorId && !!serviceId && !!date },
   );
   const daySlots = (slots.data?.result ?? []).filter(
