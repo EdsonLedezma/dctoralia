@@ -101,6 +101,9 @@ export default function PatientAppointmentDetailPage() {
 }
 
 function AppointmentContent({ appointment }: { appointment: Appointment }) {
+  const { data: videoEnabled } = api.services.videoEnabled.useQuery(undefined, {
+    enabled: appointment.modality === "VIDEO",
+  });
   const doctorName = appointment.doctor?.user?.name ?? "Doctor";
   const doctorEmail = appointment.doctor?.user?.email;
   const doctorPhone =
@@ -152,20 +155,37 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
       </div>
 
       <InfoSection title="Dónde será tu consulta">
-        <AppointmentLocation
-          location={{
-            name: appointment.locationName ?? appointment.location?.name,
-            address:
-              appointment.locationAddress ?? appointment.location?.address,
-            directions:
-              appointment.locationDirections ??
-              appointment.location?.directions,
-            latitude:
-              appointment.locationLatitude ?? appointment.location?.latitude,
-            longitude:
-              appointment.locationLongitude ?? appointment.location?.longitude,
-          }}
-        />
+        {appointment.modality === "VIDEO" ? (
+          <div className="space-y-2">
+            <p className="text-sm">Consulta por video</p>
+            {videoEnabled && appointment.status === "CONFIRMED" && (
+              <Button asChild>
+                <a href={`/consulta/${appointment.id}`}>Abrir sala de espera</a>
+              </Button>
+            )}
+            {appointment.status === "COMPLETED" && (
+              <Button variant="outline" asChild>
+                <Link href="/patient/medical-history">Ver mis recetas</Link>
+              </Button>
+            )}
+          </div>
+        ) : (
+          <AppointmentLocation
+            location={{
+              name: appointment.locationName ?? appointment.location?.name,
+              address:
+                appointment.locationAddress ?? appointment.location?.address,
+              directions:
+                appointment.locationDirections ??
+                appointment.location?.directions,
+              latitude:
+                appointment.locationLatitude ?? appointment.location?.latitude,
+              longitude:
+                appointment.locationLongitude ??
+                appointment.location?.longitude,
+            }}
+          />
+        )}
       </InfoSection>
       <InfoSection title="Motivo y notas">
         <div className="text-muted-foreground flex items-start gap-2 text-sm">

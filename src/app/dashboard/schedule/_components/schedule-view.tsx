@@ -71,6 +71,7 @@ export function ScheduleView() {
   const locations =
     locationsQuery.data?.result?.filter((item) => item.isActive) ?? [];
   const updateSchedule = api.schedule.update.useMutation();
+  const { data: videoEnabled } = api.services.videoEnabled.useQuery();
   const [formData, setFormData] = useState({
     locationId: "",
     dayOfWeek: "",
@@ -287,8 +288,10 @@ export function ScheduleView() {
                       </SelectContent>
                     </Select>
                     <p className="text-muted-foreground text-xs">
-                      El bloque sin sede se ofrece si hay un solo consultorio
-                      activo con dirección.
+                      Para citas presenciales, un bloque sin sede se ofrece si
+                      hay un solo consultorio activo con dirección.
+                      {videoEnabled &&
+                        " Las citas por video pueden usar este bloque sin dirección."}
                     </p>
                   </div>
                   <fieldset className="space-y-2">
@@ -461,7 +464,9 @@ export function ScheduleView() {
                                         locations[0].name
                                       ) : (
                                         <span className="text-muted-foreground text-xs">
-                                          Sin sede disponible para reservas
+                                          {videoEnabled
+                                            ? "Sin sede presencial"
+                                            : "Sin sede disponible para reservas"}
                                         </span>
                                       ))}
                                   </TableCell>

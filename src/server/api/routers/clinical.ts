@@ -8,6 +8,7 @@ import {
   careEpisodeScope,
   clinicalFileScope,
   patientClinicalScope,
+  patientPrescriptionScope,
   resolveClinicalActor,
 } from "~/server/domain/clinical/access";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
@@ -281,10 +282,12 @@ export const clinicalRouter = createTRPCRouter({
         take: 50,
       }),
       ctx.db.clinicalPrescription.findMany({
-        where: { patientId: patient.id, encounter: { status: "SIGNED" } },
+        where: patientPrescriptionScope(ctx.session.user.id),
+
         select: {
           id: true,
           clinicId: true,
+          patientId: true,
           encounterId: true,
           issuedAt: true,
           instructions: true,
@@ -325,24 +328,39 @@ export const clinicalRouter = createTRPCRouter({
       }
       return { ...encounter, patientSummary };
     });
-    const clinicIds = new Set([
-      ...encounters.map((record) => record.clinicId),
-      ...prescriptions.map((record) => record.clinicId),
-    ]);
-    if (clinicIds.size) {
-      await ctx.db.clinicalAuditEvent.createMany({
-        data: [...clinicIds].map((clinicId) => ({
-          clinicId,
+    const recordsByPatientAndClinic = new Map(
+      [
+        ...encounters.map((record) => ({
+          clinicId: record.clinicId,
           patientId: patient.id,
-          actorUserId: ctx.session.user.id,
-          resourceType: "PATIENT_SIGNED_RECORDS",
-          resourceId: patient.id,
-          action: "PATIENT_SIGNED_RECORDS_READ",
         })),
+        ...prescriptions,
+      ].map(({ clinicId, patientId }) => [
+        `${clinicId}:${patientId}`,
+        { clinicId, patientId },
+      ]),
+    );
+    if (recordsByPatientAndClinic.size) {
+      await ctx.db.clinicalAuditEvent.createMany({
+        data: [...recordsByPatientAndClinic.values()].map(
+          ({ clinicId, patientId }) => ({
+            clinicId,
+            patientId,
+            actorUserId: ctx.session.user.id,
+            resourceType: "PATIENT_SIGNED_RECORDS",
+            resourceId: patientId,
+            action: "PATIENT_SIGNED_RECORDS_READ",
+          }),
+        ),
       });
     }
     return trpcSuccess(
-      { encounters: summaries, prescriptions },
+      {
+        encounters: summaries,
+        prescriptions: prescriptions.map(
+          ({ patientId: _patientId, ...record }) => record,
+        ),
+      },
       "Registros clínicos obtenidos",
     );
   }),

@@ -98,8 +98,16 @@ describe("descargas de documentos clínicos", () => {
       expect.objectContaining({
         where: {
           id: record.id,
-          patient: { userId: "user" },
           encounter: { status: "SIGNED" },
+          OR: [
+            { patient: { userId: "user" } },
+            {
+              patient: { accountLink: { userId: "user", active: true } },
+              encounter: {
+                appointment: { modality: "VIDEO", status: "COMPLETED" },
+              },
+            },
+          ],
         },
       }),
     );

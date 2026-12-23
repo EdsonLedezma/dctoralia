@@ -1,3 +1,4 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import {
   cancellationPolicy,
   cancellationPolicySelect,
@@ -289,6 +290,7 @@ export const useAppointment = createTRPCRouter({
             doctorId: true,
             clinicId: true,
             duration: true,
+            modality: true,
             status: true,
           },
         });
@@ -314,6 +316,7 @@ export const useAppointment = createTRPCRouter({
           clinicId: current.clinicId,
           startDate: calendarDay(input.date),
           duration: current.duration,
+          modality: current.modality,
           excludeAppointmentId: current.id,
         });
 
@@ -376,8 +379,9 @@ export const useAppointment = createTRPCRouter({
             id: input.serviceId,
             doctorId: doctor.id,
             isActive: true,
+            ...offeredModalities(),
           },
-          select: { id: true, duration: true },
+          select: { id: true, duration: true, modality: true },
         });
         if (!service) {
           return trpcFailure(
@@ -392,6 +396,7 @@ export const useAppointment = createTRPCRouter({
           clinicId: actor.clinicId,
           startDate: calendarDay(input.date),
           duration: service.duration,
+          modality: service.modality,
         });
 
         return trpcSuccess(
@@ -506,10 +511,15 @@ export const useAppointment = createTRPCRouter({
                 id: input.serviceId,
                 doctorId: doctor.id,
                 isActive: true,
+                ...offeredModalities(),
               },
             })
           : await ctx.db.service.findFirst({
-              where: { doctorId: doctor.id, isActive: true },
+              where: {
+                doctorId: doctor.id,
+                isActive: true,
+                ...offeredModalities(),
+              },
               orderBy: { createdAt: "asc" },
             });
 
@@ -538,6 +548,7 @@ export const useAppointment = createTRPCRouter({
               clinicId: doctor.clinicId,
               startDate: calendarDay(appointmentDate),
               duration: service.duration,
+              modality: service.modality,
               candidateTime: input.time,
             });
             if (!slot) return null;
@@ -554,6 +565,7 @@ export const useAppointment = createTRPCRouter({
                 date: appointmentDate,
                 time: input.time,
                 duration: service.duration,
+                modality: service.modality,
                 reason: actor.receptionist
                   ? "Cita agendada por recepción"
                   : input.reason,
@@ -710,6 +722,7 @@ export const useAppointment = createTRPCRouter({
               clinicId: current.clinicId,
               startDate: calendarDay(appointmentDate),
               duration: current.duration,
+              modality: current.modality,
               candidateTime: input.newTime,
               excludeAppointmentId: current.id,
             });
@@ -735,6 +748,8 @@ export const useAppointment = createTRPCRouter({
 
             await cancelPendingAppointmentReminders(tx, updated.id);
             await scheduleAppointmentReminders(tx, updated);
+            if (updated.modality === "VIDEO")
+              await queueAppointmentConfirmation(tx, updated);
 
             await recordAppointmentLifecycleEvent(tx, {
               clinicId: updated.clinicId,
@@ -1485,6 +1500,7 @@ export const useAppointment = createTRPCRouter({
               clinicId: current.clinicId,
               startDate: calendarDay(current.date),
               duration: input.duration,
+              modality: current.modality,
               candidateTime: current.time,
               excludeAppointmentId: current.id,
               now: new Date(0),

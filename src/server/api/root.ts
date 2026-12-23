@@ -22,6 +22,7 @@ import { clinicalRouter } from "~/server/api/routers/clinical";
 import { voiceAgentRouter } from "~/server/api/routers/voice-agent";
 import { paymentsRouter } from "~/server/api/routers/payments";
 import { patientsImportRouter } from "~/server/api/routers/patients-import";
+import { telemedicineRouter } from "~/server/api/routers/telemedicine";
 import { legalRouter } from "~/server/api/routers/legal";
 
 /**
@@ -54,6 +55,7 @@ export const appRouter = createTRPCRouter({
   clinicalAdoption: clinicalAdoptionRouter,
   voiceAgent: voiceAgentRouter,
   legal: legalRouter,
+  telemedicine: telemedicineRouter,
 });
 
 // export type definition of API

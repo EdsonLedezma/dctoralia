@@ -62,7 +62,12 @@ type DispatcherDb = Pick<PrismaClient, "messageOutbox">;
 export async function dispatchMessageOutbox(
   db: DispatcherDb,
   provider: MessagingProvider,
-  options: { limit?: number; maxAttempts?: number; now?: Date } = {},
+  options: {
+    limit?: number;
+    maxAttempts?: number;
+    now?: Date;
+    preparePayload?: (payload: Prisma.JsonValue) => Promise<Prisma.JsonValue>;
+  } = {},
 ) {
   const limit = options.limit ?? 25;
   const maxAttempts = options.maxAttempts ?? 5;
@@ -147,7 +152,9 @@ export async function dispatchMessageOutbox(
         channel: candidate.channel,
         recipient: candidate.recipient,
         template: candidate.template,
-        payload: candidate.payload,
+        payload: options.preparePayload
+          ? await options.preparePayload(candidate.payload)
+          : candidate.payload,
         idempotencyKey: candidate.idempotencyKey,
         sandbox: candidate.sandbox,
       });

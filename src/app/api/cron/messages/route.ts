@@ -1,3 +1,4 @@
+import { prepareVideoMessage } from "~/server/domain/telemedicine/messaging";
 import { timingSafeEqual } from "node:crypto";
 import SentDm from "@sentdm/sentdm";
 import { env } from "~/env";
@@ -29,7 +30,10 @@ export async function GET(request: Request) {
   );
   try {
     return Response.json(
-      await dispatchMessageOutbox(db, provider, { limit: 4 }),
+      await dispatchMessageOutbox(db, provider, {
+        limit: 4,
+        preparePayload: (payload) => prepareVideoMessage(db, payload),
+      }),
     );
   } catch (error) {
     await captureException(error, "cron.messages");

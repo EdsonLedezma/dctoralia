@@ -1,3 +1,5 @@
+import { queueAppointmentConfirmation } from "../patient-portal/appointment-confirmed";
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import { patientAppointmentChangeMessage } from "~/server/domain/appointments/cancellation-policy";
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@prisma/client";
@@ -41,8 +43,9 @@ export async function voiceAvailability(
       clinicId: line.clinicId,
       doctorId: line.doctorId,
       isActive: true,
+      ...offeredModalities(),
     },
-    select: { name: true, duration: true },
+    select: { name: true, duration: true, modality: true },
   });
   if (!service)
     throw new VoiceCommandError(
@@ -54,11 +57,13 @@ export async function voiceAvailability(
     clinicId: line.clinicId,
     startDate: date,
     duration: service.duration,
+    modality: service.modality,
     now,
     latest,
   });
   return {
     service: service.name,
+    modality: service.modality,
     date,
     timezone,
     slots: slots.filter((slot) => slot.available).map((slot) => slot.time),
@@ -70,6 +75,7 @@ const resultSelect = {
   time: true,
   status: true,
   duration: true,
+  modality: true,
 } satisfies Prisma.AppointmentSelect;
 type ResultAppointment = Prisma.AppointmentGetPayload<{
   select: typeof resultSelect;
@@ -81,6 +87,7 @@ function appointmentDto(a: ResultAppointment) {
     time: a.time,
     status: a.status,
     duration: a.duration,
+    modality: a.modality,
   };
 }
 const reminderInclude = {
@@ -233,6 +240,7 @@ export async function executeVoiceAppointment(
             "Recepción debe gestionar una cita pasada.",
           );
         let duration = current?.duration ?? 0;
+        let modality = current?.modality ?? "PRESENCIAL";
         let destination: ReturnType<typeof bookingLocationSnapshot> | undefined;
         if (command.name !== "cancel_appointment") {
           const instant = voiceInstant(command.date, command.time, timezone);
@@ -249,20 +257,23 @@ export async function executeVoiceAppointment(
                 doctorId: line.doctorId,
                 clinicId: line.clinicId,
                 isActive: true,
+                ...offeredModalities(),
               },
-              select: { duration: true },
+              select: { duration: true, modality: true },
             });
             if (!service)
               throw new VoiceCommandError(
                 "Servicio no disponible para este médico.",
               );
             duration = service.duration;
+            modality = service.modality ?? "PRESENCIAL";
           }
           const [slot] = await getDoctorAvailability(tx, {
             doctorId: line.doctorId,
             clinicId: line.clinicId,
             startDate: command.date,
             duration,
+            modality,
             candidateTime: command.time,
             excludeAppointmentId: current?.id,
             now,
@@ -283,6 +294,7 @@ export async function executeVoiceAppointment(
                   date: new Date(command.date + "T00:00:00Z"),
                   time: command.time,
                   duration,
+                  modality,
                   reason: "Solicitud por asistente telefónico",
                   status: "PENDING",
                 },
@@ -304,6 +316,12 @@ export async function executeVoiceAppointment(
           await cancelPendingAppointmentReminders(tx, updated.id);
         if (command.name !== "cancel_appointment")
           await scheduleAppointmentReminders(tx, updated);
+        if (
+          command.name === "reschedule_appointment" &&
+          updated.modality === "VIDEO" &&
+          updated.status === "CONFIRMED"
+        )
+          await queueAppointmentConfirmation(tx, updated);
         await recordAppointmentLifecycleEvent(tx, {
           clinicId: line.clinicId,
           doctorId: line.doctorId,

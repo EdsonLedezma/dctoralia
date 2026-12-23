@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { AppointmentPaymentButton } from "~/components/appointments/appointment-payment";
-import { formatMxn, paymentStatusLabels } from "~/server/domain/payments/payment-status";
+import {
+  formatMxn,
+  paymentStatusLabels,
+} from "~/server/domain/payments/payment-status";
 import { MetricStrip } from "~/components/shared/metric-strip";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
@@ -62,6 +65,7 @@ function dateFromKey(key: string): Date {
 function AppointmentActions({
   appointment,
   canConsult = true,
+  videoEnabled = false,
   isUpdating,
   isRecordingAttendance,
   isRescheduling,
@@ -73,6 +77,7 @@ function AppointmentActions({
 }: {
   appointment: DailyAppointment;
   canConsult?: boolean;
+  videoEnabled?: boolean;
   isUpdating: boolean;
   isRecordingAttendance: boolean;
   isRescheduling: boolean;
@@ -102,6 +107,16 @@ function AppointmentActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
+        {videoEnabled &&
+          canConsult &&
+          appointment.modality === "VIDEO" &&
+          appointment.rawStatus === "CONFIRMED" && (
+            <DropdownMenuItem asChild>
+              <a href={`/consulta/${appointment.id}`}>
+                <CalendarClock className="size-4" /> Abrir videollamada
+              </a>
+            </DropdownMenuItem>
+          )}
         {(appointment.rawStatus === "PENDING" ||
           appointment.rawStatus === "CONFIRMED") &&
           !appointment.checkedInAt && (
@@ -206,6 +221,7 @@ export function DoctorAgenda() {
   const rescheduleAppointment = api.appointments.reschedule.useMutation();
   const cancelAppointment = api.appointments.cancel.useMutation();
   const appointmentResults = data?.result;
+  const { data: videoEnabled } = api.services.videoEnabled.useQuery();
   const workspaceQuery = api.workspace.listMine.useQuery();
   const activeWorkspace = workspaceQuery.data?.result?.workspaces.find(
     (workspace) =>
@@ -228,6 +244,7 @@ export function DoctorAgenda() {
           timezone: a.timezone,
           status: normalizeAppointmentStatus(a.status),
           rawStatus: a.status,
+          modality: a.modality,
           checkedInAt:
             a.lifecycleEvents.find((event) => event.eventType === "CHECKED_IN")
               ?.occurredAt ?? null,
@@ -269,7 +286,9 @@ export function DoctorAgenda() {
     { date: selectedDate },
     { enabled: !!activeWorkspace && !!selectedDate },
   );
-  const paymentsByAppointment = new Map(paymentDay.data?.map((entry) => [entry.id, entry]));
+  const paymentsByAppointment = new Map(
+    paymentDay.data?.map((entry) => [entry.id, entry]),
+  );
   const appointmentsById = new Map(
     allAppointments.map((appointment) => [appointment.id, appointment]),
   );
@@ -506,7 +525,10 @@ export function DoctorAgenda() {
                     <ul className="divide-border divide-y">
                       {paymentDay.isError && (
                         <li className="pb-2 text-sm" role="alert">
-                          <Button variant="ghost" onClick={() => void paymentDay.refetch()}>
+                          <Button
+                            variant="ghost"
+                            onClick={() => void paymentDay.refetch()}
+                          >
                             Reintentar carga de cobros
                           </Button>
                         </li>
@@ -560,7 +582,8 @@ export function DoctorAgenda() {
                                 {payment && (
                                   <Badge variant="outline">
                                     {paymentStatusLabels[payment.status]}
-                                    {payment.status === "PARTIAL" && ` · Saldo ${formatMxn(payment.balanceCents)}`}
+                                    {payment.status === "PARTIAL" &&
+                                      ` · Saldo ${formatMxn(payment.balanceCents)}`}
                                   </Badge>
                                 )}
                                 {appointment.checkedInAt && (
@@ -585,6 +608,7 @@ export function DoctorAgenda() {
                             <AppointmentActions
                               appointment={appointment}
                               canConsult={canConsult}
+                              videoEnabled={videoEnabled}
                               isUpdating={updateStatus.isPending}
                               isRecordingAttendance={recordAttendance.isPending}
                               isRescheduling={rescheduleAppointment.isPending}

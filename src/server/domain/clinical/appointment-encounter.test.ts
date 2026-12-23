@@ -31,6 +31,8 @@ const appointment = {
   clinicId: "clinic",
   serviceId: "service",
   locationId: null,
+  modality: "PRESENCIAL" as const,
+  videoOpenedRoom: null,
   locationName: null,
   locationAddress: null,
   locationDirections: null,

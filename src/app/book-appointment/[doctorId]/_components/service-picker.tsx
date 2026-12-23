@@ -37,7 +37,8 @@ export function ServicePicker({
             )}
             <span className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
               <Clock3 className="size-3.5" />
-              {service.duration} minutos
+              {service.duration} minutos ·{" "}
+              {service.modality === "VIDEO" ? "Por video" : "Presencial"}
             </span>
           </span>
           <span className="shrink-0 text-sm font-semibold tabular-nums">

@@ -74,3 +74,15 @@ Los avisos de seguimiento se guardan en la bandeja de Dopilot. La entrega por SM
 - E2E autenticado y revisión visual móvil de las nuevas pantallas contra datos de prueba.
 
 Vapi tiene ahora solicitudes de línea por doctor, un webhook autenticado y tres tools de consulta. Su alta operativa, límites y pasos pendientes para CRUD telefónico están en [VAPI_VOZ.md](./VAPI_VOZ.md).
+
+## Teleconsulta con Daily
+
+Crea un dominio de Daily para el entorno y guarda su llave en `DAILY_API_KEY` como variable de servidor. Usa un dominio dedicado con grabación y transcripción deshabilitadas. Configura `APP_URL` con el origen HTTPS público de Dopilot y conserva un `AUTH_SECRET` estable para firmar enlaces de pacientes. Daily se usa por REST y Prebuilt. Este flujo prescinde de webhooks y callbacks de Daily.
+
+Con Sent habilitado, configura `SENT_VIDEO_CONFIRMATION_TEMPLATE` con una plantilla de WhatsApp que acepte `patient_name`, `doctor_name`, `clinic_name`, `appointment_date`, `appointment_time`, `contact_phone` y `video_url`. Configura `SENT_VIDEO_REMINDER_TEMPLATE` con una plantilla por los canales que uses (SMS o WhatsApp) que acepte `patient_name`, `doctor_name`, `appointment_date`, `appointment_time` y `video_url`. Verifica que Sent conserve el fragmento del enlace al enviarlo. Sin estas plantillas, el acceso sigue disponible en el portal y la agenda. Si usas Vapi, actualiza las tools con `pnpm vapi:tools` para que el agente anuncie la modalidad.
+
+El enlace firmado se genera al despachar el mensaje y concede acceso de paciente entre diez minutos antes del inicio y quince minutos después del fin programado. El feed `.ics` del médico incluye el enlace a Dopilot y pide iniciar sesión. El acceso de Daily se otorga al entrar a una cita confirmada y se limita a esa sala y esa ventana. Si una cita cambia de estado, Dopilot detiene la emisión de tokens. Un token de Daily previamente emitido sigue vigente hasta su vencimiento en Daily.
+
+Prueba con dos perfiles de navegador y una cita cercana. Crea un servicio por video y un bloque sin sede, reserva desde el directorio y confirma desde la agenda. Abre la sala como médico y comprueba que el paciente puede probar cámara y micrófono, aceptar el consentimiento y entrar desde el portal o WhatsApp. Registra la llegada cuando ambas personas estén conectadas e inicia la atención. Firma la nota y emite una receta de prueba. Descárgala desde el historial del paciente. Repite sin la llave en un entorno de prueba y comprueba que los canales de reserva solo ofrecen servicios presenciales.
+
+[Descargar la especificación de Daily REST](https://docs.daily.co/openapi.json) · [Daily Prebuilt](https://docs.daily.co/docs/prebuilt)

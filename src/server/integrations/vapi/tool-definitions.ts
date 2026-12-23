@@ -24,7 +24,7 @@ export const vapiFunctionDefinitions = [
   {
     name: "list_services",
     description:
-      "Servicios y precios del médico marcado. No pedir ni aceptar doctorId.",
+      "Servicios y precios del médico marcado. Informa la modalidad VIDEO como consulta por videollamada. No pedir ni aceptar doctorId.",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -62,13 +62,13 @@ export const vapiFunctionDefinitions = [
   {
     name: "list_my_appointments",
     description:
-      "Citas administrativas del paciente autorizado solo con el médico de esta llamada. Requiere verify_patient.",
+      "Citas administrativas del paciente autorizado solo con el médico de esta llamada. Requiere verify_patient. Informa si la cita es por videollamada.",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "create_appointment",
     description:
-      "Crea una solicitud PENDING; no anuncies cita confirmada. Requiere identidad y confirmación verbal explícita. Verifica disponibilidad antes.",
+      "Crea una solicitud PENDING; no anuncies cita confirmada. Requiere identidad y confirmación verbal explícita. Verifica disponibilidad antes. Si la modalidad es VIDEO, informa que la cita será por videollamada.",
     parameters: {
       type: "object",
       properties: { serviceId, date, time, confirmed },
@@ -79,7 +79,7 @@ export const vapiFunctionDefinitions = [
   {
     name: "reschedule_appointment",
     description:
-      "Reprograma la cita propia autorizada. Mantiene el estado previo. Confirma fecha/hora explícitamente antes; no permite editar notas ni pacientes.",
+      "Reprograma la cita propia autorizada. Mantiene el estado previo. Informa si la cita es por video. Confirma fecha/hora explícitamente antes; no permite editar notas ni pacientes.",
     parameters: {
       type: "object",
       properties: { appointmentId, date, time, confirmed },

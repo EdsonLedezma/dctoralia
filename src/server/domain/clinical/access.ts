@@ -118,3 +118,21 @@ export function patientEpisodeCreationScope(
     ],
   };
 }
+
+/** A claimed guest record can share the prescription from its completed video visit. */
+export function patientPrescriptionScope(
+  userId: string,
+): Prisma.ClinicalPrescriptionWhereInput {
+  return {
+    encounter: { status: "SIGNED" },
+    OR: [
+      { patient: { userId } },
+      {
+        patient: { accountLink: { userId, active: true } },
+        encounter: {
+          appointment: { modality: "VIDEO", status: "COMPLETED" },
+        },
+      },
+    ],
+  };
+}
