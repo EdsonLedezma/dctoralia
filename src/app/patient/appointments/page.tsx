@@ -38,20 +38,25 @@ import type {
 import { DatePicker } from "~/components/ui/date-picker";
 import { TimeSlotPicker } from "~/components/ui/time-slot-picker";
 
-function mexicoDateKey(value: Date) {
+function clinicDateKey(value: Date, timeZone = "America/Mexico_City") {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(value);
 }
 
-function isUpcomingAppointment(date: string, time: string, now: Date) {
-  const today = mexicoDateKey(now);
+function isUpcomingAppointment(
+  date: string,
+  time: string,
+  now: Date,
+  timeZone: string,
+) {
+  const today = clinicDateKey(now, timeZone);
   if (date !== today) return date > today;
   const currentTime = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -94,6 +99,7 @@ export default function PatientAppointmentsPage() {
     specialty: appointment.doctor.specialty,
     date: appointment.date.toISOString().slice(0, 10),
     time: appointment.time,
+    timezone: appointment.timezone ?? "America/Mexico_City",
     type: appointment.reason ?? "Consulta",
     status: appointment.status.toLowerCase(),
     location: "",
@@ -101,21 +107,20 @@ export default function PatientAppointmentsPage() {
     phone: appointment.doctor.phone,
     diagnosis: appointment.notes ?? "",
   }));
+  const currentAppointment = appointments.find(
+    (appointment) => appointment.id === rescheduleDialog.appointmentId,
+  );
+  const clinicToday = clinicDateKey(new Date(), currentAppointment?.timezone);
   const availableSlots = api.appointments.availableSlots.useQuery(
     {
       appointmentId: rescheduleDialog.appointmentId ?? "",
-      date: new Date(
-        `${rescheduleData.date || mexicoDateKey(new Date())}T12:00:00.000Z`,
-      ),
+      date: new Date(`${rescheduleData.date || clinicToday}T12:00:00.000Z`),
     },
     {
       enabled: rescheduleDialog.open && Boolean(rescheduleDialog.appointmentId),
     },
   );
   const availableTimes = availableSlots.data?.result ?? [];
-  const currentAppointment = appointments.find(
-    (appointment) => appointment.id === rescheduleDialog.appointmentId,
-  );
   const canReschedule =
     availableTimes.includes(rescheduleData.time) &&
     Boolean(
@@ -363,6 +368,7 @@ export default function PatientAppointmentsPage() {
                                   appointment.date,
                                   appointment.time,
                                   new Date(),
+                                  appointment.timezone,
                                 ) && (
                                   <>
                                     <Button
@@ -429,7 +435,7 @@ export default function PatientAppointmentsPage() {
                   onValueChange={(date) =>
                     setRescheduleData({ date, time: "" })
                   }
-                  min={mexicoDateKey(new Date())}
+                  min={clinicToday}
                 />
                 <div className="space-y-2">
                   {availableSlots.isLoading ? (

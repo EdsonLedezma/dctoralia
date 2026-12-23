@@ -20,7 +20,10 @@ import {
   type AuthenticatedActor,
 } from "~/server/domain/authorization/access-policy";
 import { getUtcDayBounds } from "~/server/domain/appointments/appointment-time";
-import { calendarDay } from "~/server/domain/availability/clinic-time";
+import {
+  calendarDay,
+  resolveTimeZone,
+} from "~/server/domain/availability/clinic-time";
 import { getDoctorAvailability } from "~/server/domain/availability/doctor-availability";
 import { recordAppointmentLifecycleEvent } from "~/server/domain/appointments/lifecycle";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
@@ -131,13 +134,31 @@ export const useAppointment = createTRPCRouter({
     try {
       const appointments = await ctx.db.appointment.findMany({
         where: appointmentScopeForActor(actor),
-        include: appointmentInclude,
+        include: {
+          ...appointmentInclude,
+          clinic: { select: { timezone: true } },
+          doctor: {
+            include: {
+              ...appointmentInclude.doctor.include,
+              clinic: { select: { timezone: true } },
+            },
+          },
+        },
         orderBy: [{ date: "desc" }, { time: "desc" }],
       });
 
       return trpcSuccess(
-        appointments.map((appointment) =>
-          appointmentForActor(appointment, actor),
+        appointments.map(
+          ({
+            clinic,
+            doctor: { clinic: doctorClinic, ...doctor },
+            ...appointment
+          }) => ({
+            ...appointmentForActor({ ...appointment, doctor }, actor),
+            timezone: resolveTimeZone(
+              clinic?.timezone ?? doctorClinic?.timezone,
+            ),
+          }),
         ),
         "Citas obtenidas correctamente",
       );
