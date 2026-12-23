@@ -1,7 +1,8 @@
 # Roadmap: integraciones y fase 3
 
-Estado: en ejecución en la rama `feat/roadmap-fase-3` (2026-12-23), que parte
-de `feat/roadmap-produccion`.
+Estado: líneas F–K implementadas e integradas en `feat/roadmap-fase-3`
+(2026-12-23), que parte de `feat/roadmap-produccion`. Falta probarlas con
+credenciales reales.
 
 Alcance: lo que quedó fuera de `docs/ROADMAP_PRODUCCION.md` por requerir
 credenciales externas, más la fase 3. Todo se programa para funcionar sin
@@ -30,3 +31,15 @@ y el build pasa igual.
 - `pnpm typecheck`, `pnpm test`, `pnpm lint` y `pnpm build` pasan.
 - El CI aplica todas las migraciones y `migrate diff` no muestra diferencias.
 - Con las integraciones apagadas, la app se comporta igual que antes.
+
+## Pendientes conocidos
+
+- La lista de espera solo ofrece horarios presenciales; los servicios por
+  video quedan fuera de las ofertas automáticas.
+- La consulta automática a la SEP necesita un servicio autorizado: el portal
+  no tiene API pública y usa captcha. Sin él, la verificación sigue manual.
+- e.firma: sin revocación (OCSP/CRL) ni sellado de tiempo; la cadena se valida
+  solo si se configura `SAT_CA_BUNDLE_PATH`.
+- No hay limpieza programada de `LegalRateLimit` ni `ClinicArcoChallenge`.
+- El contrato de encargado solo protege la exportación del expediente.
+- Los textos legales requieren revisión antes del lanzamiento.
