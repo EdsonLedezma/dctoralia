@@ -25,7 +25,10 @@ type StaffContext = {
   headers: Headers;
   getWorkspace: () => Promise<WorkspaceContext | null>;
 };
-async function staffWorkspace(ctx: StaffContext, requestedDoctorId?: string) {
+export async function staffWorkspace(
+  ctx: StaffContext,
+  requestedDoctorId?: string,
+) {
   const workspace = await ctx.getWorkspace();
   if (!workspace || ctx.session.user.role !== "DOCTOR")
     throw new GuestBookingError(

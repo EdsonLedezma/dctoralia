@@ -62,6 +62,7 @@ export const useDoctor = createTRPCRouter({
     try {
       const doctors = await ctx.db.doctor.findMany({
         where: {
+          licenseVerificationStatus: "VERIFIED",
           OR: [
             { bookingSettings: null },
             { bookingSettings: { publicBookingEnabled: true } },
@@ -160,9 +161,11 @@ export const useDoctor = createTRPCRouter({
       // Mostrar doctores activos con servicios activos y horarios activos
       const doctors = await ctx.db.doctor.findMany({
         where: {
+          licenseVerificationStatus: "VERIFIED",
           services: { some: { isActive: true } },
           schedules: { some: { isActive: true } },
         },
+        omit: { licenseReviewedById: true, licenseReviewNote: true },
         include: {
           user: { select: { id: true, name: true, image: true } },
           services: { where: { isActive: true } },
@@ -195,6 +198,7 @@ export const useDoctor = createTRPCRouter({
         const q = input.q;
         const doctors = await ctx.db.doctor.findMany({
           where: {
+            licenseVerificationStatus: "VERIFIED",
             OR: [
               { specialty: { contains: q, mode: "insensitive" } },
               { phone: { contains: q, mode: "insensitive" } },
@@ -255,7 +259,7 @@ export const useDoctor = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       try {
         const doctor = await ctx.db.doctor.findUnique({
-          where: { id: input.id },
+          where: { id: input.id, licenseVerificationStatus: "VERIFIED" },
           select: {
             id: true,
             specialty: true,

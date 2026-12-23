@@ -14,6 +14,11 @@ export default async function Page() {
     );
     if (workspace?.membershipRole === "RECEPTIONIST")
       redirect("/dashboard/appointments");
+    const doctor = await db.doctor.findUnique({
+      where: { userId: session.user.id },
+      select: { licenseVerificationStatus: true },
+    });
+    return <DoctorOverview licenseStatus={doctor?.licenseVerificationStatus} />;
   }
   return <DoctorOverview />;
 }

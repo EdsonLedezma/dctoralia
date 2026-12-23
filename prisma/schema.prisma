@@ -53,6 +53,7 @@ model User {
   accounts                     Account[]
   sessions                     Session[]
   doctor                       Doctor?
+  doctorLicenseReviews         Doctor[]                    @relation("DoctorLicenseReviewer")
   patient                      Patient?
   clinicMemberships            ClinicMember[]
   clinicInvitations            ClinicInvitation[]           @relation("ClinicInvitations")
@@ -313,6 +314,10 @@ model Doctor {
   userId        String   @unique
   specialty     String
   license       String   @unique
+  licenseVerificationStatus LicenseVerificationStatus @default(PENDING)
+  licenseReviewedAt         DateTime?
+  licenseReviewedById       String?
+  licenseReviewNote         String?
   phone         String
   about         String?
   experience    Int? // años de experiencia
@@ -329,6 +334,7 @@ model Doctor {
   updatedAt     DateTime @updatedAt
 
   user                       User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  licenseReviewedBy          User?                       @relation("DoctorLicenseReviewer", fields: [licenseReviewedById], references: [id], onDelete: SetNull)
   clinic                     Clinic?                     @relation("ClinicDoctors", fields: [clinicId], references: [id], onDelete: SetNull)
   appointments               Appointment[]               @relation("DoctorAppointments")
   services                   Service[]                   @relation("DoctorServices")
@@ -342,6 +348,7 @@ model Doctor {
   voiceAgentLines            VoiceAgentLine[]
 
   @@index([clinicId])
+  @@index([licenseVerificationStatus, createdAt, id], map: "Doctor_license_review_queue_idx")
   bookingSettings DoctorBookingSettings?
   portalAccess PatientPortalAccess[]
   portalInvitations PatientPortalInvitation[]
@@ -513,6 +520,12 @@ enum Role {
   DOCTOR
   PATIENT
   ADMIN
+}
+
+enum LicenseVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
 }
 
 enum ClinicMemberRole {

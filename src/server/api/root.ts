@@ -4,6 +4,7 @@ import { patientPortalUploadsRouter } from "~/server/api/routers/patient-portal-
 import { guestBookingRouter } from "~/server/api/routers/guest-booking";
 import { validationFeedbackRouter } from "~/server/api/routers/validation-feedback";
 import { authRouter } from "~/server/api/routers/auth";
+import { doctorVerificationRouter } from "~/server/api/routers/doctor-verification";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { useAppointment } from "~/server/api/routers/appointment";
 import { usePatients } from "~/server/api/routers/patients";
@@ -36,6 +37,7 @@ export const appRouter = createTRPCRouter({
   patients: usePatients,
   users: useUsers,
   doctor: useDoctor,
+  doctorVerification: doctorVerificationRouter,
   schedule: useSchedule,
   services: useService,
   notifications: useNotifications,

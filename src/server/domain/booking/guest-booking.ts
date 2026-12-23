@@ -59,6 +59,9 @@ export async function createGuestBooking(
         where: {
           id: input.doctorId,
           ...(context.clinicId ? { clinicId: context.clinicId } : {}),
+          ...(context.publicRequest
+            ? { licenseVerificationStatus: "VERIFIED" }
+            : {}),
         },
         select: {
           id: true,

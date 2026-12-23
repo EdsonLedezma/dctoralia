@@ -13,7 +13,9 @@ import {
   timeToMinutes,
 } from "~/server/domain/appointments/appointment-time";
 import { doctorOwnedScheduleScope } from "~/server/domain/authorization/access-policy";
+import { GuestBookingError } from "~/server/domain/booking/guest-booking";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
+import { staffWorkspace } from "./guest-booking";
 
 const timeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 const scheduleIdSchema = z.object({ id: z.string().min(1) });
@@ -48,7 +50,11 @@ export const useSchedule = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       try {
         const schedules = await ctx.db.schedule.findMany({
-          where: { doctorId: input.doctorId, isActive: true },
+          where: {
+            doctorId: input.doctorId,
+            isActive: true,
+            doctor: { licenseVerificationStatus: "VERIFIED" },
+          },
           orderBy: { dayOfWeek: "asc" },
           select: {
             id: true,
@@ -391,6 +397,7 @@ export const useSchedule = createTRPCRouter({
         serviceId: z.string().min(1).optional(),
         startDate: dateSchema,
         endDate: dateSchema,
+        staff: z.boolean().optional(),
       }),
     )
     .query(async ({ input, ctx }) => {
@@ -419,12 +426,23 @@ export const useSchedule = createTRPCRouter({
       }
 
       try {
+        const workspace =
+          input.staff && ctx.session?.user
+            ? await staffWorkspace(
+                { ...ctx, session: ctx.session },
+                input.doctorId,
+              )
+            : null;
+        const doctorScope = workspace
+          ? { clinicId: workspace.clinicId }
+          : { licenseVerificationStatus: "VERIFIED" as const };
         const service = input.serviceId
           ? await ctx.db.service.findFirst({
               where: {
                 id: input.serviceId,
                 doctorId: input.doctorId,
                 isActive: true,
+                doctor: doctorScope,
               },
               select: { duration: true },
             })
@@ -439,7 +457,11 @@ export const useSchedule = createTRPCRouter({
 
         const slotDuration = service?.duration ?? 30;
         const schedules = await ctx.db.schedule.findMany({
-          where: { doctorId: input.doctorId, isActive: true },
+          where: {
+            doctorId: input.doctorId,
+            isActive: true,
+            doctor: doctorScope,
+          },
           orderBy: { dayOfWeek: "asc" },
           include: {
             location: true,
@@ -457,6 +479,7 @@ export const useSchedule = createTRPCRouter({
         const appointments = await ctx.db.appointment.findMany({
           where: {
             doctorId: input.doctorId,
+            doctor: doctorScope,
             date: { gte: requestedStart, lt: finalDay },
             status: { in: ["PENDING", "CONFIRMED"] },
           },
@@ -555,7 +578,9 @@ export const useSchedule = createTRPCRouter({
           slots,
           "Slots disponibles obtenidos correctamente",
         );
-      } catch {
+      } catch (error) {
+        if (error instanceof GuestBookingError)
+          return trpcFailure("FORBIDDEN", error.message, error.status);
         return trpcFailure(
           "INTERNAL_ERROR",
           "No fue posible obtener la disponibilidad",
