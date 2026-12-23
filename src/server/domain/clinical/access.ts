@@ -61,12 +61,21 @@ export function clinicalFileScope(
   };
 }
 
-/** A doctor sees records they authored or encounters scheduled in their own agenda. */
+/** A doctor sees patients they added or treated in this clinic. */
 export function patientClinicalScope(
   actor: ClinicalActor,
 ): Prisma.PatientWhereInput {
   return {
     OR: [
+      {
+        clinicMemberships: {
+          some: {
+            clinicId: actor.clinicId,
+            addedByUserId: actor.userId,
+            status: "ACTIVE",
+          },
+        },
+      },
       {
         careEpisodes: {
           some: {

@@ -1,5 +1,7 @@
 "use client";
 
+import { PatientImportNotes } from "~/components/operations/patient-import-notes";
+
 import {
   use,
   useEffect,
@@ -614,6 +616,8 @@ function ClinicalPatientView({ params }: Props) {
                     </span>
                   </div>
                 </header>
+
+                <PatientImportNotes patientId={patientId} />
 
                 <section className="material-card border-border bg-card relative rounded-2xl border">
                   <BeamOverlay radius={16} />
