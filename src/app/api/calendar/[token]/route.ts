@@ -1,4 +1,5 @@
 import { db } from "~/server/db";
+import { appointmentTimeZone } from "~/server/domain/availability/clinic-time";
 import {
   buildCalendarFeed,
   calendarTokenHash,
@@ -23,7 +24,12 @@ export async function GET(
   const tokenHash = calendarTokenHash(rawToken);
   const feed = await db.doctorCalendarFeed.findUnique({
     where: { tokenHash, doctor: { user: { role: "DOCTOR" } } },
-    select: { doctorId: true, doctor: { select: { userId: true } } },
+    select: {
+      doctorId: true,
+      doctor: {
+        select: { userId: true, clinic: { select: { timezone: true } } },
+      },
+    },
   });
   if (!feed)
     return new Response(null, { status: 404, headers: privateHeaders });
@@ -74,8 +80,7 @@ export async function GET(
             status: entry.status,
             patientName: entry.patient.user.name,
             locationName: entry.locationName ?? entry.location?.name ?? null,
-            timeZone:
-              entry.location?.timezone ?? entry.clinic?.timezone ?? null,
+            timeZone: appointmentTimeZone({ ...entry, doctor: feed.doctor }),
           },
         ]
       : [],

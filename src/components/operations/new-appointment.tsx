@@ -27,9 +27,9 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 
-const today = () =>
+const todayInClinic = (timeZone: string) =>
   new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -50,7 +50,11 @@ export function NewAppointment() {
   const serviceId = selectedService || doctor?.services[0]?.id || "";
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [date, setDate] = useState(today);
+  const today = todayInClinic(
+    context.data?.result?.timezone ?? "America/Mexico_City",
+  );
+  const [selectedDate, setDate] = useState("");
+  const date = selectedDate || today;
   const [time, setTime] = useState("");
   const [contactConsent, setContactConsent] = useState(false);
   const [existingPatientId, setExistingPatientId] = useState<
@@ -64,7 +68,7 @@ export function NewAppointment() {
     { enabled: searchTerm.length >= 2, retry: false },
   );
   const slots = api.schedule.getAvailableSlots.useQuery(
-    { doctorId, serviceId, startDate: date, endDate: date },
+    { doctorId, serviceId, startDate: date, endDate: date, staff: true },
     { enabled: !!doctorId && !!serviceId && !!date },
   );
   const daySlots = (slots.data?.result ?? []).filter(
@@ -312,7 +316,7 @@ export function NewAppointment() {
               <DatePicker
                 label="Fecha de la cita"
                 value={date}
-                min={today()}
+                min={today}
                 onValueChange={(value) => {
                   setDate(value);
                   setTime("");

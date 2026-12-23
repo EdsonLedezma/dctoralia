@@ -12,6 +12,7 @@ const appointment = {
   clinic: { timezone: "America/Mexico_City" },
   location: { timezone: "America/Tijuana" },
   doctor: {
+    clinic: { timezone: "America/Chihuahua" },
     phone: "+525511111111",
     bookingSettings: {
       clinicId: "clinic",
@@ -24,18 +25,31 @@ const appointment = {
 };
 
 describe("anticipación de cancelación y reagenda", () => {
-  it("honors the consultorio timezone and allows changes at exactly the deadline", () => {
+  it("honors the booking timezone and allows changes at exactly the deadline", () => {
     const policy = cancellationPolicy(appointment);
-    expect(policy.deadline?.toISOString()).toBe("2026-12-23T17:00:00.000Z");
+    expect(policy.deadline?.toISOString()).toBe("2026-12-23T15:00:00.000Z");
     expect(
-      cancellationPolicyMessage(policy, new Date("2026-12-23T16:59:59Z")),
+      cancellationPolicyMessage(policy, new Date("2026-12-23T14:59:59Z")),
     ).toBeNull();
     expect(
-      cancellationPolicyMessage(policy, new Date("2026-12-23T17:00:00Z")),
+      cancellationPolicyMessage(policy, new Date("2026-12-23T15:00:00Z")),
     ).toBeNull();
     expect(
-      cancellationPolicyMessage(policy, new Date("2026-12-23T17:00:00.001Z")),
+      cancellationPolicyMessage(policy, new Date("2026-12-23T15:00:00.001Z")),
     ).toMatch(/24 horas.*\+526641234567/);
+  });
+
+  it("falls back to the doctor's clinic and then to the location for legacy visits", () => {
+    const legacy = { ...appointment, clinic: null, clinicId: null };
+    expect(cancellationPolicy(legacy).start.toISOString()).toBe(
+      "2026-12-24T15:00:00.000Z",
+    );
+    expect(
+      cancellationPolicy({
+        ...legacy,
+        doctor: { ...legacy.doctor, clinic: null },
+      }).start.toISOString(),
+    ).toBe("2026-12-24T17:00:00.000Z");
   });
 
   it("sets no restriction for existing default settings and ignores settings from another clinic", () => {

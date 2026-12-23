@@ -48,12 +48,17 @@ export function PatientsDirectory() {
                 Un lugar para encontrar a tus pacientes y continuar su atención.
               </p>
             </div>
-            <Button asChild className="self-start">
-              <Link href="/dashboard/patients/new">
-                <Plus className="size-4" />
-                Nuevo paciente
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href="/dashboard/patients/importar">Importar</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/dashboard/patients/new">
+                  <Plus className="size-4" />
+                  Nuevo paciente
+                </Link>
+              </Button>
+            </div>
           </header>
           <Card className="gap-0 overflow-hidden py-0">
             <div className="border-border flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-center sm:justify-between">

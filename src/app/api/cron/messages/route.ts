@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import SentDm from "@sentdm/sentdm";
 import { env } from "~/env";
 import { db } from "~/server/db";
+import { captureException } from "~/server/observability/server";
 import { dispatchMessageOutbox } from "~/server/domain/messaging/outbox";
 import { SentMessagingProvider } from "~/server/integrations/sent/sent-messaging-provider";
 
@@ -30,7 +31,8 @@ export async function GET(request: Request) {
     return Response.json(
       await dispatchMessageOutbox(db, provider, { limit: 4 }),
     );
-  } catch {
+  } catch (error) {
+    await captureException(error, "cron.messages");
     return new Response(null, { status: 503 });
   }
 }

@@ -7,7 +7,6 @@ import { db } from "~/server/db";
 import { resolveWorkspaceContext } from "~/server/domain/workspaces/workspace-context";
 export default async function Page() {
   const session = await auth();
-  let calendarSubscription = false;
   if (session?.user.role === "DOCTOR") {
     const workspace = await resolveWorkspaceContext(
       db,
@@ -16,11 +15,16 @@ export default async function Page() {
     );
     if (workspace?.membershipRole === "RECEPTIONIST")
       redirect("/dashboard/appointments");
-    calendarSubscription = Boolean(workspace);
+    const doctor = await db.doctor.findUnique({
+      where: { userId: session.user.id },
+      select: { licenseVerificationStatus: true },
+    });
+    return (
+      <DoctorOverview
+        licenseStatus={doctor?.licenseVerificationStatus}
+        calendarAction={workspace ? <CalendarSubscription /> : null}
+      />
+    );
   }
-  return (
-    <DoctorOverview
-      calendarAction={calendarSubscription ? <CalendarSubscription /> : null}
-    />
-  );
+  return <DoctorOverview />;
 }

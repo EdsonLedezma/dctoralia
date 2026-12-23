@@ -1,9 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
-import {
-  appointmentInstant,
-  resolveTimeZone,
-} from "~/server/domain/messaging/appointment-reminders";
+import { appointmentTimeZone } from "~/server/domain/availability/clinic-time";
+import { appointmentInstant } from "~/server/domain/messaging/appointment-reminders";
 
 type AppointmentPolicyData = {
   date: Date;
@@ -12,6 +10,7 @@ type AppointmentPolicyData = {
   clinic: { timezone: string } | null;
   location: { timezone: string | null } | null;
   doctor: {
+    clinic: { timezone: string } | null;
     phone: string;
     bookingSettings: {
       clinicId: string;
@@ -29,6 +28,7 @@ export const cancellationPolicySelect = {
   location: { select: { timezone: true } },
   doctor: {
     select: {
+      clinic: { select: { timezone: true } },
       phone: true,
       bookingSettings: {
         select: {
@@ -52,9 +52,7 @@ export function cancellationPolicy(appointment: AppointmentPolicyData) {
   const start = appointmentInstant(
     appointment.date,
     appointment.time,
-    resolveTimeZone(
-      appointment.location?.timezone ?? appointment.clinic?.timezone,
-    ),
+    appointmentTimeZone(appointment),
   );
   return {
     hours,

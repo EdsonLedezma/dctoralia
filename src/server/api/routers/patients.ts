@@ -14,6 +14,8 @@ import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import { scheduleAppointmentReminders } from "~/server/domain/messaging/appointment-reminders";
 import { scheduleFollowUpReminder } from "~/server/domain/messaging/follow-up-reminders";
 
+import { clinicPatientData, patientProfileData } from "~/server/domain/patients/create-profile";
+
 const medicalHistorySharingPolicyVersion = "medical-history-sharing-v1";
 
 function actorFromSession(sessionUser: {
@@ -76,21 +78,15 @@ export const usePatients = createTRPCRouter({
 
         const newPatient = await ctx.db.$transaction(async (tx) => {
           const patient = await tx.patient.create({
-            data: {
-              userId: input.userId,
-              phone: input.phone,
-              birthDate: input.birthDate,
-              gender: input.gender,
-              address: input.address,
-            },
+            data: patientProfileData(input),
           });
           if (workspace) {
             await tx.clinicPatient.create({
-              data: {
+              data: clinicPatientData({
                 clinicId: workspace.clinicId,
                 patientId: patient.id,
                 addedByUserId: ctx.session.user.id,
-              },
+              }),
             });
           }
           return patient;

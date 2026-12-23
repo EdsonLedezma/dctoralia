@@ -15,6 +15,14 @@ export async function readJsonBody(
     throw new Error("Unsupported request content type.");
   }
 
+  const body = await readBoundedRequestBody(request, maximumBytes);
+  return JSON.parse(new TextDecoder().decode(body)) as unknown;
+}
+
+export async function readBoundedRequestBody(
+  request: Request,
+  maximumBytes: number,
+): Promise<Uint8Array<ArrayBuffer>> {
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) {
     throw new RequestBodyTooLargeError();
@@ -47,5 +55,5 @@ export async function readJsonBody(
     offset += chunk.byteLength;
   }
 
-  return JSON.parse(new TextDecoder().decode(body)) as unknown;
+  return body;
 }

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { AppointmentPaymentButton } from "~/components/appointments/appointment-payment";
+import { formatMxn, paymentStatusLabels } from "~/server/domain/payments/payment-status";
 import { MetricStrip } from "~/components/shared/metric-strip";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
@@ -49,8 +51,8 @@ import {
 } from "./appointments.utils";
 import type { DailyAppointment } from "./appointments.types";
 
-function mexicoDateKey(date: Date): string {
-  return date.toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+function clinicDateKey(date: Date, timeZone = "America/Mexico_City"): string {
+  return date.toLocaleDateString("en-CA", { timeZone });
 }
 
 function dateFromKey(key: string): Date {
@@ -223,6 +225,7 @@ export function DoctorAgenda() {
           // Appointment dates are persisted as UTC midnight date-only values.
           date: new Date(a.date).toISOString().slice(0, 10),
           duration: a.duration,
+          timezone: a.timezone,
           status: normalizeAppointmentStatus(a.status),
           rawStatus: a.status,
           checkedInAt:
@@ -262,6 +265,11 @@ export function DoctorAgenda() {
     setFocusedDateApplied(focusedAppointment.id);
     setSelectedDate(focusedAppointment.date);
   }
+  const paymentDay = api.payments.forDay.useQuery(
+    { date: selectedDate },
+    { enabled: !!activeWorkspace && !!selectedDate },
+  );
+  const paymentsByAppointment = new Map(paymentDay.data?.map((entry) => [entry.id, entry]));
   const appointmentsById = new Map(
     allAppointments.map((appointment) => [appointment.id, appointment]),
   );
@@ -496,9 +504,17 @@ export function DoctorAgenda() {
                     </p>
                   ) : (
                     <ul className="divide-border divide-y">
+                      {paymentDay.isError && (
+                        <li className="pb-2 text-sm" role="alert">
+                          <Button variant="ghost" onClick={() => void paymentDay.refetch()}>
+                            Reintentar carga de cobros
+                          </Button>
+                        </li>
+                      )}
                       {dayAppointments.map(({ id }) => {
                         const appointment = appointmentsById.get(id);
                         if (!appointment) return null;
+                        const payment = paymentsByAppointment.get(id);
                         return (
                           <li
                             key={id}
@@ -541,6 +557,12 @@ export function DoctorAgenda() {
                                     ? "No asistió"
                                     : appointment.status}
                                 </Badge>
+                                {payment && (
+                                  <Badge variant="outline">
+                                    {paymentStatusLabels[payment.status]}
+                                    {payment.status === "PARTIAL" && ` · Saldo ${formatMxn(payment.balanceCents)}`}
+                                  </Badge>
+                                )}
                                 {appointment.checkedInAt && (
                                   <span className="text-muted-foreground text-xs">
                                     {appointment.consultationStartedAt
@@ -549,6 +571,16 @@ export function DoctorAgenda() {
                                   </span>
                                 )}
                               </div>
+                              {payment && (
+                                <div className="mt-2">
+                                  <AppointmentPaymentButton
+                                    appointmentId={id}
+                                    patientName={appointment.patient.name}
+                                    priceCents={payment.priceCents}
+                                    balanceCents={payment.balanceCents}
+                                  />
+                                </div>
+                              )}
                             </div>
                             <AppointmentActions
                               appointment={appointment}
@@ -602,7 +634,10 @@ export function DoctorAgenda() {
                   <div className="space-y-2">
                     <DatePicker
                       label="Nueva fecha"
-                      min={mexicoDateKey(new Date())}
+                      min={clinicDateKey(
+                        new Date(),
+                        rescheduleTarget?.timezone,
+                      )}
                       value={rescheduleForm.date}
                       disabled={rescheduleAppointment.isPending}
                       onValueChange={(date) => {

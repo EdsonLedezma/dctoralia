@@ -4,6 +4,7 @@ import { patientPortalUploadsRouter } from "~/server/api/routers/patient-portal-
 import { guestBookingRouter } from "~/server/api/routers/guest-booking";
 import { validationFeedbackRouter } from "~/server/api/routers/validation-feedback";
 import { authRouter } from "~/server/api/routers/auth";
+import { doctorVerificationRouter } from "~/server/api/routers/doctor-verification";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { useAppointment } from "~/server/api/routers/appointment";
 import { usePatients } from "~/server/api/routers/patients";
@@ -19,6 +20,8 @@ import { messagingRouter } from "~/server/api/routers/messaging";
 import { clinicalAdoptionRouter } from "~/server/api/routers/clinical-adoption";
 import { clinicalRouter } from "~/server/api/routers/clinical";
 import { voiceAgentRouter } from "~/server/api/routers/voice-agent";
+import { paymentsRouter } from "~/server/api/routers/payments";
+import { patientsImportRouter } from "~/server/api/routers/patients-import";
 import { legalRouter } from "~/server/api/routers/legal";
 
 /**
@@ -35,8 +38,11 @@ export const appRouter = createTRPCRouter({
   auth: authRouter,
   appointments: useAppointment,
   patients: usePatients,
+  patientsImport: patientsImportRouter,
+  payments: paymentsRouter,
   users: useUsers,
   doctor: useDoctor,
+  doctorVerification: doctorVerificationRouter,
   schedule: useSchedule,
   services: useService,
   notifications: useNotifications,

@@ -13,6 +13,7 @@ import { ZodError } from "zod";
 
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import { captureException } from "~/server/observability/server";
 import {
   resolveWorkspaceContext,
   resolveWorkspaceContexts,
@@ -152,6 +153,20 @@ const timingMiddleware = t.middleware(async ({ next }) => {
   }
 
   const result = await next();
+  if (!result.ok && result.error.code === "INTERNAL_SERVER_ERROR") {
+    await captureException(result.error.cause ?? result.error, "trpc.procedure");
+  } else if (
+    result.ok &&
+    typeof result.data === "object" &&
+    result.data !== null &&
+    "status" in result.data &&
+    typeof result.data.status === "number" &&
+    result.data.status >= 500 &&
+    "error" in result.data &&
+    typeof result.data.error === "string"
+  ) {
+    await captureException(undefined, "trpc.procedure");
+  }
 
   return result;
 });

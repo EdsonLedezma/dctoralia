@@ -1,5 +1,7 @@
 "use client";
 
+import { PatientImportNotes } from "~/components/operations/patient-import-notes";
+
 import {
   use,
   useEffect,
@@ -34,6 +36,9 @@ import {
   NoteTools,
   type EncounterDiagnosisSelection,
 } from "~/components/clinical/encounter-note-tools";
+import { ClinicalOrdersPanel } from "~/components/clinical/clinical-orders-panel";
+import { DocumentDownloadButton } from "~/components/clinical/document-download-button";
+import { PrescriptionForm } from "~/components/clinical/prescription-form";
 import { ObservationPanel } from "~/components/clinical/observation-panel";
 import {
   clinicalObservationCatalog,
@@ -135,12 +140,6 @@ function ClinicalPatientView({ params }: Props) {
   const [plan, setPlan] = useState("");
   const [patientSummary, setPatientSummary] = useState("");
   const [prescriptionEncounterId, setPrescriptionEncounterId] = useState("");
-  const [medicationName, setMedicationName] = useState("");
-  const [medicationDose, setMedicationDose] = useState("");
-  const [medicationRoute, setMedicationRoute] = useState("");
-  const [medicationFrequency, setMedicationFrequency] = useState("");
-  const [medicationDuration, setMedicationDuration] = useState("");
-  const [prescriptionInstructions, setPrescriptionInstructions] = useState("");
   const [voidingPrescriptionId, setVoidingPrescriptionId] = useState("");
   const [voidReason, setVoidReason] = useState("");
   const [amendingEncounterId, setAmendingEncounterId] = useState("");
@@ -292,21 +291,6 @@ function ClinicalPatientView({ params }: Props) {
       setAmendmentPlan("");
       setAmendmentPatientSummary("");
       toast.success("Enmienda agregada al expediente");
-      await invalidateTimeline();
-    },
-    onError: (error) => toast.error(error.message),
-  });
-  const issuePrescription = api.clinical.issuePrescription.useMutation({
-    onSuccess: async (response) => {
-      if (response.error) return toast.error(response.message);
-      setPrescriptionEncounterId("");
-      setMedicationName("");
-      setMedicationDose("");
-      setMedicationRoute("");
-      setMedicationFrequency("");
-      setMedicationDuration("");
-      setPrescriptionInstructions("");
-      toast.success("Receta emitida y visible para el paciente");
       await invalidateTimeline();
     },
     onError: (error) => toast.error(error.message),
@@ -639,6 +623,8 @@ function ClinicalPatientView({ params }: Props) {
                       : undefined
                   }
                 />
+
+                <PatientImportNotes patientId={patientId} />
 
                 <section className="material-card border-border bg-card relative rounded-2xl border">
                   <BeamOverlay radius={16} />
@@ -1197,6 +1183,13 @@ function ClinicalPatientView({ params }: Props) {
                                             {prescription.voidReason}
                                           </p>
                                         )}
+                                        <div className="mt-2">
+                                          <DocumentDownloadButton
+                                            id={prescription.id}
+                                            kind="prescriptions"
+                                            physician
+                                          />
+                                        </div>
                                         {!prescription.voidedAt && (
                                           <Button
                                             type="button"
@@ -1271,117 +1264,28 @@ function ClinicalPatientView({ params }: Props) {
                                   )
                                 )}
                                 {prescriptionEncounterId === encounter.id && (
-                                  <form
-                                    className="border-border mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2"
-                                    onSubmit={(event) => {
-                                      event.preventDefault();
-                                      issuePrescription.mutate({
-                                        encounterId: encounter.id,
-                                        instructions:
-                                          prescriptionInstructions.trim() ||
-                                          undefined,
-                                        medications: [
-                                          {
-                                            name: medicationName.trim(),
-                                            dose: medicationDose.trim(),
-                                            route:
-                                              medicationRoute.trim() ||
-                                              undefined,
-                                            frequency:
-                                              medicationFrequency.trim(),
-                                            duration:
-                                              medicationDuration.trim() ||
-                                              undefined,
-                                          },
-                                        ],
-                                      });
+                                  <PrescriptionForm
+                                    encounterId={encounter.id}
+                                    onCancel={() =>
+                                      setPrescriptionEncounterId("")
+                                    }
+                                    onIssued={() => {
+                                      setPrescriptionEncounterId("");
+                                      toast.success(
+                                        "Receta emitida y visible para el paciente",
+                                      );
+                                      void invalidateTimeline();
                                     }}
-                                  >
-                                    <Input
-                                      aria-label="Medicamento"
-                                      placeholder="Medicamento"
-                                      required
-                                      maxLength={160}
-                                      value={medicationName}
-                                      onChange={(event) =>
-                                        setMedicationName(event.target.value)
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Dosis"
-                                      placeholder="Dosis"
-                                      required
-                                      maxLength={160}
-                                      value={medicationDose}
-                                      onChange={(event) =>
-                                        setMedicationDose(event.target.value)
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Vía de administración"
-                                      placeholder="Vía de administración"
-                                      maxLength={100}
-                                      value={medicationRoute}
-                                      onChange={(event) =>
-                                        setMedicationRoute(event.target.value)
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Frecuencia"
-                                      placeholder="Frecuencia"
-                                      required
-                                      maxLength={160}
-                                      value={medicationFrequency}
-                                      onChange={(event) =>
-                                        setMedicationFrequency(
-                                          event.target.value,
-                                        )
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Duración"
-                                      placeholder="Duración"
-                                      maxLength={160}
-                                      value={medicationDuration}
-                                      onChange={(event) =>
-                                        setMedicationDuration(
-                                          event.target.value,
-                                        )
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Indicaciones adicionales"
-                                      placeholder="Indicaciones adicionales"
-                                      maxLength={4000}
-                                      value={prescriptionInstructions}
-                                      onChange={(event) =>
-                                        setPrescriptionInstructions(
-                                          event.target.value,
-                                        )
-                                      }
-                                    />
-                                    <div className="flex justify-end gap-2 sm:col-span-2">
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                          setPrescriptionEncounterId("")
-                                        }
-                                      >
-                                        Cancelar
-                                      </Button>
-                                      <Button
-                                        type="submit"
-                                        size="sm"
-                                        disabled={issuePrescription.isPending}
-                                      >
-                                        Emitir y compartir con paciente
-                                      </Button>
-                                    </div>
-                                  </form>
+                                  />
                                 )}
                               </div>
+                            )}
+                            {encounter.status === "SIGNED" && (
+                              <ClinicalOrdersPanel
+                                encounterId={encounter.id}
+                                orders={encounter.clinicalOrders}
+                                onIssued={() => void invalidateTimeline()}
+                              />
                             )}
                             {encounter.amendments.map((amendment) => (
                               <div

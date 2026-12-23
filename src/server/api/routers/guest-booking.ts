@@ -6,6 +6,7 @@ import {
 } from "~/server/api/trpc";
 import { env } from "~/env";
 import { enforceRateLimit } from "~/server/security/rate-limit";
+import { resolveTimeZone } from "~/server/domain/availability/clinic-time";
 import { bookingInput } from "~/server/domain/booking/guest-booking.schema";
 import {
   createGuestBooking,
@@ -25,7 +26,10 @@ type StaffContext = {
   headers: Headers;
   getWorkspace: () => Promise<WorkspaceContext | null>;
 };
-async function staffWorkspace(ctx: StaffContext, requestedDoctorId?: string) {
+export async function staffWorkspace(
+  ctx: StaffContext,
+  requestedDoctorId?: string,
+) {
   const workspace = await ctx.getWorkspace();
   if (!workspace || ctx.session.user.role !== "DOCTOR")
     throw new GuestBookingError(
@@ -191,6 +195,7 @@ export const guestBookingRouter = createTRPCRouter({
           doctors: doctors.map(({ userId: _userId, ...doctor }) => doctor),
           defaultDoctorId: workspace.doctorId,
           isReceptionist: workspace.receptionist,
+          timezone: resolveTimeZone(workspace.clinic.timezone),
         },
         "Agenda del consultorio.",
       );

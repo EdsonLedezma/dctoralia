@@ -1,4 +1,4 @@
-# Dopilot — configuración de Stripe y Sent
+# Dopilot — integraciones y tareas programadas
 
 ## Estado real
 
@@ -10,7 +10,7 @@ No se ha verificado un pago real, una entrega real ni el flujo contra la base de
 
 ## 1. Esquema
 
-Aunque hayas aplicado el esquema anterior, esta entrega añade campos de lease/Checkout/entrega y `BillingWebhookEvent`. Ejecuta tú mismo `pnpm db:push` después de revisar el diff y el destino de tu conexión. No aceptes advertencias de pérdida de datos sin revisarlas. El agente sólo ejecutó `pnpm prisma generate`.
+Aplica las migraciones versionadas con `pnpm db:migrate`. Para una base creada con `db:push`, sigue la [reconciliación del runbook](../readme.md#reconciliar-una-base-creada-con-dbpush) antes del primer despliegue.
 
 Las suscripciones nuevas se crean `PAUSED`; no se convierten en activas desde el navegador ni por una URL de retorno. Los registros existentes conservan su estado.
 
@@ -40,9 +40,8 @@ Referencias: [Checkout](https://docs.stripe.com/api/checkout/sessions/create), [
 3. Configura `SENT_TEST_TEMPLATE` con el nombre exacto de una plantilla que reciba el parámetro `name`. No se inventa ni aprueba una plantilla desde Dopilot.
 4. Para citas, configura `SENT_APPOINTMENT_REMINDER_TEMPLATE` con el nombre exacto de la plantilla aprobada que acepte `patient_name`, `doctor_name`, `appointment_date` y `appointment_time`. Altas/reagendados crean hasta dos avisos (24 h y 2 h antes). Para fechas límite de seguimiento, configura por separado `SENT_FOLLOW_UP_REMINDER_TEMPLATE` con una plantilla aprobada que acepte `patient_name`, `clinic_name` y `due_date`; crea un aviso hasta 24 h antes (o al activar el consentimiento si falta menos tiempo). Cada propósito requiere consentimiento explícito independiente por canal. Los recordatorios de seguimiento nunca envían título, tipo ni detalles clínicos de la tarea. Ambos flujos validan teléfono mexicano o E.164 y horario local 09:00–19:00, caducan al llegar primero su fecha límite, el cierre de horario o 30 minutos tras programarse y se descartan si el scheduler corre tarde. Citas y tareas completadas/canceladas invalidan sus avisos pendientes; la baja sólo afecta el propósito y canal revocados. Si una plantilla queda vacía, su flujo no encola mensajes.
 5. Registra `https://TU_DOMINIO/api/integrations/sent/webhook` para los eventos de estado de mensaje. Configura `SENT_WEBHOOK_SECRET`. Se comprueba HMAC sobre el body original y tolerancia de cinco minutos.
-6. Genera un `CRON_SECRET` aleatorio de al menos 32 caracteres y configura un scheduler para `GET /api/cron/messages` con `Authorization: Bearer <CRON_SECRET>`. No hay cron instalado automáticamente. En Vercel, una frecuencia por minuto requiere un plan que la admita; no agregues esa frecuencia en Hobby.
-
-El endpoint independiente `GET /api/cron/notifications` usa el mismo `CRON_SECRET` para crear avisos internos idempotentes de seguimientos vencidos. No invoca Sent y puede programarse con una frecuencia compatible con el plan de Vercel; sin scheduler, la bandeja sigue funcionando para citas y asignaciones, pero los avisos de vencimiento no se materializan automáticamente. 7. Activa `SENT_ENABLED=true` **manteniendo sandbox**. Guarda tu teléfono propio con prefijo de país y prueba desde Workspace. El dispatcher procesa hasta cuatro mensajes por ejecución. Consulta «Actualizar» para ver estados e intentos.
+6. Configura el secreto y verifica la ejecución de [los crons de producción](#5-crons-de-producción).
+7. Activa `SENT_ENABLED=true` **manteniendo sandbox**. Guarda tu teléfono propio con prefijo de país y prueba desde Workspace. El dispatcher procesa hasta cuatro mensajes por ejecución. Consulta «Actualizar» para ver estados e intentos.
 
 Los registros de prueba siguen siendo sandbox aunque después cambies la variable global. Una aceptación por la API no significa entrega: la tabla lo etiqueta como «Aceptado». Los callbacks actualizan entregado/leído y no retroceden esos estados por eventos tardíos. Rechazos `FAILED`, `FILTERED` o `BLOCKED` son terminales. La clave enviada se normaliza a SHA-256, compatible con la restricción de Sent.
 
@@ -51,6 +50,19 @@ Después de cinco intentos o fuera de la ventana segura de idempotencia (23 hora
 El inbox conserva sólo identificador y estado, no el texto completo del proveedor ni datos clínicos. No se procesan todavía comandos entrantes de confirmación/cancelación.
 
 Referencias: [SDK](https://docs.sent.dm/sdks/typescript), [firma de webhooks](https://docs.sent.dm/build/signature-verification), [eventos](https://docs.sent.dm/start/webhooks/event-types).
+
+## 5. Crons de producción
+
+`vercel.json` instala los siguientes crons al desplegar en producción. Las dos frecuencias requieren Vercel Pro o Enterprise y se interpretan en UTC. [Límites y funcionamiento de Vercel Cron Jobs](https://vercel.com/docs/schedules/cron-jobs).
+
+| Solicitud GET | Expresión | Trabajo |
+| --- | --- | --- |
+| `/api/cron/messages` | `*/5 * * * *` | Procesa hasta cuatro mensajes de la cola cuando Sent está habilitado. |
+| `/api/cron/notifications` | `*/15 * * * *` | Genera avisos internos idempotentes de seguimiento vencido. |
+
+Configura `CRON_SECRET` en las variables de Production con un valor aleatorio de al menos 32 caracteres y vuelve a desplegar. Vercel agrega `Authorization: Bearer <CRON_SECRET>` en cada ejecución. Una credencial ausente o incorrecta devuelve `401`. Revisa **Settings → Cron Jobs** y los logs de Functions para confirmar la ejecución. Un `503` indica que la tarea no terminó o que le faltan credenciales. Para comprobar en local o en un entorno de pruebas, sigue los comandos del [runbook](../readme.md#crons).
+
+Los avisos de seguimiento se guardan en la bandeja de Dopilot. La entrega por SMS o WhatsApp se rige por la configuración de Sent y sus consentimientos.
 
 ## Pendiente antes de habilitar automatizaciones a pacientes
 

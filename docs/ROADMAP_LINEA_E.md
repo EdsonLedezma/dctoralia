@@ -2,14 +2,14 @@
 
 Migración `20261223050000_clinical_records_adoption`.
 
-| Área | Modelos y puntos de entrada |
-| --- | --- |
-| Historia clínica | `ClinicalHistory` guarda una historia por paciente y clínica, con número de versión, autor de la última edición y `ClinicalAuditEvent`. Se abre desde la ficha de un paciente en seguimiento. Usa `ClinicalObservation` para los signos vitales y el consentimiento existente para mostrar los antecedentes autorreportados. |
-| Diagnósticos | `EncounterDiagnosis` guarda código, descripción y prioridad junto a la nota. Véase [el catálogo local](../src/lib/cie10/README.md). Los diagnósticos aparecen en la cronología y en el PDF del expediente. |
-| Firma en pantalla | `ConsentTemplate`, `InformedConsent` y `ConsentSignature`. Cada documento copia el texto renderizado, los datos del paciente y médico, el procedimiento, el lugar y la fecha de emisión. Los PNG de las firmas y el PDF se guardan como `ClinicalFile` de tipo `CONSENT` en Blob privado. La migración protege el consentimiento y sus firmas después de firmar. |
-| Redacción | `ClinicalNoteTemplate` y `ClinicalQuickPhrase` se administran en Consultorio. Se aplican dentro del borrador de la nota. |
-| Calendario | `DoctorCalendarFeed` guarda el hash de un secreto aleatorio por médico. `/api/calendar/[token]` sirve iCalendar. La URL solo se muestra al generarla o regenerarla. |
-| Cancelación y reagenda | `DoctorBookingSettings.cancellationNoticeHours` admite de 0 a 168 horas. El router de citas y el flujo de voz aplican la misma regla de servidor para pacientes. |
+| Área                   | Modelos y puntos de entrada                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Historia clínica       | `ClinicalHistory` guarda una historia por paciente y clínica, con número de versión, autor de la última edición y `ClinicalAuditEvent`. Se abre desde la ficha de un paciente en seguimiento. Usa `ClinicalObservation` para los signos vitales y el consentimiento existente para mostrar los antecedentes autorreportados.                                     |
+| Diagnósticos           | `EncounterDiagnosis` guarda código, descripción y prioridad junto a la nota. Véase [el catálogo local](../src/lib/cie10/README.md). Los diagnósticos aparecen en la cronología y en el PDF del expediente.                                                                                                                                                       |
+| Firma en pantalla      | `ConsentTemplate`, `InformedConsent` y `ConsentSignature`. Cada documento copia el texto renderizado, los datos del paciente y médico, el procedimiento, el lugar y la fecha de emisión. Los PNG de las firmas y el PDF se guardan como `ClinicalFile` de tipo `CONSENT` en Blob privado. La migración protege el consentimiento y sus firmas después de firmar. |
+| Redacción              | `ClinicalNoteTemplate` y `ClinicalQuickPhrase` se administran en Consultorio. Se aplican dentro del borrador de la nota.                                                                                                                                                                                                                                         |
+| Calendario             | `DoctorCalendarFeed` guarda el hash de un secreto aleatorio por médico. `/api/calendar/[token]` sirve iCalendar. La URL solo se muestra al generarla o regenerarla.                                                                                                                                                                                              |
+| Cancelación y reagenda | `DoctorBookingSettings.cancellationNoticeHours` admite de 0 a 168 horas. El router de citas y el flujo de voz aplican la misma regla de servidor para pacientes.                                                                                                                                                                                                 |
 
 ## Prueba manual
 
@@ -55,8 +55,9 @@ Pasos de suscripción de los proveedores. [Google Calendar](https://support.goog
   `voice-appointments.ts`. Conserva las comprobaciones de anticipación dentro
   de las transacciones de cambio, además de la lógica de disponibilidad y
   ubicación de agenda. La configuración existente sigue con 0 horas por
-  defecto. La línea E usa la zona del consultorio, con la de la clínica como
-  alternativa.
+  defecto. El portal, la política de cancelación y el calendario interpretan la
+  hora en la zona que usa la disponibilidad compartida. Para citas heredadas
+  sin clínica, usan la clínica del médico y después la zona de la ubicación.
 - Si otra línea amplía el PDF clínico o modifica la carga de consultas, conserva
   el campo `diagnoses` en la proyección del expediente y el guardado
   transaccional antes de firmar la nota.
@@ -65,3 +66,20 @@ Pasos de suscripción de los proveedores. [Google Calendar](https://support.goog
   entre otros elementos, dos firmas de testigos y contempla la firma de un
   representante en ciertos supuestos. La UI captura al paciente y al médico
   presencialmente. [NOM-004-SSA3-2012, Diario Oficial de la Federación](https://sidof.segob.gob.mx/notas/docFuente/5272787)
+
+### Resolución de conflictos con las líneas A–D
+
+| Archivo                                                | Resolución                                                                                                                                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/dashboard/page.tsx`                           | La vista recibe el estado de la cédula y la acción de suscripción. Recepción sigue entrando por la agenda.                                                                                                                                        |
+| `src/components/operations/doctor-overview.tsx`        | La jornada conserva el aviso de verificación de cédula y ofrece la suscripción al calendario.                                                                                                                                                     |
+| `src/app/dashboard/patients/[patientId]/page.tsx`      | La ficha conserva recetas, órdenes, descargas y notas de importación junto con historia clínica, diagnósticos, consentimientos y herramientas SOAP.                                                                                               |
+| `src/app/patient/appointments/page.tsx`                | La disponibilidad conserva la zona de la clínica y el portal usa el límite y el teléfono devueltos por el servidor.                                                                                                                               |
+| `src/server/api/routers/appointment.ts`                | Crear y reagendar usan `getDoctorAvailability`. Crear conserva el filtro de cédula verificada para el paciente. Reagendar y cancelar aplican la anticipación dentro de la transacción y verifican el estado y la última actualización de la cita. |
+| `src/server/domain/messaging/appointment-reminders.ts` | Los recordatorios reutilizan las funciones de zona horaria de disponibilidad y exportan `appointmentInstant` para calendario y política.                                                                                                          |
+| `src/types/clinical-pdf.d.ts`                          | La firma compartida de `PDFDocument.image` admite el ajuste de tamaño que usan las recetas, órdenes y consentimientos.                                                                                                                            |
+
+Voz verifica la cédula y la anticipación dentro de la transacción. Una prueba
+cubre el rechazo por anticipación para cancelar y reagendar, y la prueba de
+excepciones de agenda conserva el rechazo de una reagenda que intenta ocupar un
+horario bloqueado con la política de anticipación desactivada.

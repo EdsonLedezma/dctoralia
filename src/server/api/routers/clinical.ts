@@ -12,6 +12,15 @@ import {
 } from "~/server/domain/clinical/access";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import {
+  createClinicalOrder,
+  createClinicalOrderInput,
+} from "~/server/domain/clinical/clinical-orders";
+import {
+  professionalProfileInput,
+  professionalProfileSelect,
+  professionalProfileView,
+} from "~/server/domain/clinical/professional-profile";
+import {
   cancelPendingFollowUpReminder,
   scheduleFollowUpReminder,
 } from "~/server/domain/messaging/follow-up-reminders";
@@ -845,6 +854,15 @@ export const clinicalRouter = createTRPCRouter({
               },
               orderBy: { issuedAt: "desc" },
             },
+            clinicalOrders: {
+              select: {
+                id: true,
+                type: true,
+                studies: true,
+                destinationSpecialty: true,
+              },
+              orderBy: { issuedAt: "desc" },
+            },
             signedAt: true,
             amendments: {
               select: {
@@ -1363,5 +1381,68 @@ export const clinicalRouter = createTRPCRouter({
         },
         "Resumen operativo obtenido",
       );
+    }),
+
+  myProfessionalProfile: protectedProcedure.query(async ({ ctx }) => {
+    const actor = await getActor(ctx);
+    if (!actor)
+      return trpcFailure(
+        "CLINICAL_ACCESS_REQUIRED",
+        "Acceso clínico requerido",
+        403,
+      );
+    const profile = await ctx.db.doctorProfessionalProfile.findUnique({
+      where: { doctorId: actor.doctorId },
+      select: professionalProfileSelect,
+    });
+    return trpcSuccess(
+      professionalProfileView(profile),
+      "Perfil profesional obtenido",
+    );
+  }),
+
+  updateProfessionalProfile: protectedProcedure
+    .input(professionalProfileInput)
+    .mutation(async ({ input, ctx }) => {
+      const actor = await getActor(ctx);
+      if (!actor)
+        return trpcFailure(
+          "CLINICAL_ACCESS_REQUIRED",
+          "Acceso clínico requerido",
+          403,
+        );
+      const data = {
+        degreeInstitution: input.degreeInstitution || null,
+        specialtyLicense: input.specialtyLicense || null,
+        specialtyInstitution: input.specialtyInstitution || null,
+      };
+      const profile = await ctx.db.doctorProfessionalProfile.upsert({
+        where: { doctorId: actor.doctorId },
+        create: { doctorId: actor.doctorId, ...data },
+        update: data,
+        select: professionalProfileSelect,
+      });
+      return trpcSuccess(
+        professionalProfileView(profile),
+        "Perfil profesional guardado",
+      );
+    }),
+
+  createOrder: protectedProcedure
+    .input(createClinicalOrderInput)
+    .mutation(async ({ input, ctx }) => {
+      const actor = await getActor(ctx);
+      if (!actor)
+        return trpcFailure(
+          "CLINICAL_ACCESS_REQUIRED",
+          "Acceso clínico requerido",
+          403,
+        );
+      try {
+        const order = await createClinicalOrder(ctx.db, actor, input);
+        return trpcSuccess({ id: order.id }, "Orden emitida", 201);
+      } catch (error) {
+        return workflowFailure(error);
+      }
     }),
 });

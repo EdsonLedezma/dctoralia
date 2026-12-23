@@ -31,9 +31,9 @@ import { api } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 
 const steps = ["Consulta", "Fecha y hora", "Confirmar"] as const;
-const mexicoDate = () =>
+const todayInClinic = (timeZone: string) =>
   new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -68,7 +68,12 @@ export function BookingView() {
     directions: string | null;
     mapsUrl: string;
   } | null>(null);
-  const [today] = useState(mexicoDate);
+  const doctorQuery = api.doctor.getById.useQuery(
+    { id: doctorId },
+    { enabled: Boolean(doctorId) },
+  );
+  const doctor = doctorQuery.data?.result;
+  const today = todayInClinic(doctor?.timezone ?? "America/Mexico_City");
   const initializedDoctorId = useRef<string | null>(null);
   const submitting = useRef(false);
   const lastDay = useMemo(() => {
@@ -76,10 +81,6 @@ export function BookingView() {
     end.setUTCDate(end.getUTCDate() + 30);
     return end.toISOString().slice(0, 10);
   }, [today]);
-  const doctorQuery = api.doctor.getById.useQuery(
-    { id: doctorId },
-    { enabled: Boolean(doctorId) },
-  );
   const servicesQuery = api.services.publicGetByDoctor.useQuery(
     { doctorId },
     { enabled: Boolean(doctorId) },
@@ -104,17 +105,20 @@ export function BookingView() {
       startDate: today,
       endDate: lastDay,
     },
-    { enabled: Boolean(doctorId && serviceId) },
+    { enabled: Boolean(doctor && serviceId) },
   );
   const create = api.guestBooking.publicCreate.useMutation();
-  const doctor = doctorQuery.data?.result;
   const services = useMemo(
     () => servicesQuery.data?.result ?? [],
     [servicesQuery.data?.result],
   );
   const service = services.find((item) => item.id === serviceId);
   useEffect(() => {
-    if (initializedDoctorId.current === doctorId || services.length === 0)
+    if (
+      !doctor ||
+      initializedDoctorId.current === doctorId ||
+      services.length === 0
+    )
       return;
     if (initializedDoctorId.current !== null) {
       setStep(0);
@@ -143,7 +147,7 @@ export function BookingView() {
       setTime(suggestedTime);
       if (params.get("resume") === "1") setStep(1);
     }
-  }, [doctorId, services, today, lastDay, searchParams]);
+  }, [doctor, doctorId, services, today, lastDay, searchParams]);
   const slots = slotsQuery.data?.result ?? [];
   const dates = [
     ...new Set(slots.filter((slot) => slot.available).map((slot) => slot.date)),

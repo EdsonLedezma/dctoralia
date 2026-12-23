@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
+import type { LicenseVerificationStatus } from "@prisma/client";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,7 @@ import { api } from "~/trpc/react";
 import { getDoctorWorkday } from "~/server/domain/appointments/doctor-workday";
 import { OperationsShell } from "./operations-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
+import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { MetricStrip } from "~/components/shared/metric-strip";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -35,7 +37,11 @@ function formatDate(value: Date, options: Intl.DateTimeFormatOptions) {
 
 export function DoctorOverview({
   calendarAction,
-}: { calendarAction?: ReactNode } = {}) {
+  licenseStatus,
+}: {
+  calendarAction?: ReactNode;
+  licenseStatus?: LicenseVerificationStatus;
+} = {}) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -220,6 +226,28 @@ export function DoctorOverview({
             </div>
           </motion.header>
 
+          {licenseStatus && licenseStatus !== "VERIFIED" && (
+            <Alert className="mb-6">
+              <AlertTitle>
+                {licenseStatus === "PENDING"
+                  ? "Cédula profesional en revisión"
+                  : "Cédula profesional rechazada"}
+              </AlertTitle>
+              <AlertDescription>
+                <p>
+                  {licenseStatus === "REJECTED" &&
+                    "Corrige el número de cédula en tu perfil para solicitar otra revisión. "}
+                  Tu perfil público se activará cuando se verifique tu cédula.
+                </p>
+                <a
+                  className="text-foreground underline underline-offset-4"
+                  href="https://www.cedulaprofesional.sep.gob.mx"
+                >
+                  Consultar cédulas profesionales en la SEP
+                </a>
+              </AlertDescription>
+            </Alert>
+          )}
           <MetricStrip
             label="Indicadores de la consulta"
             items={stats.map((stat) => ({

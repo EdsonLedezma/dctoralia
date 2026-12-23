@@ -3,6 +3,7 @@ export type DailyAppointment = {
   time: string;
   date: string;
   duration: number;
+  timezone?: string;
   status: string;
   rawStatus: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
   checkedInAt?: Date | null;

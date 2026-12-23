@@ -53,6 +53,7 @@ model User {
   accounts                     Account[]
   sessions                     Session[]
   doctor                       Doctor?
+  doctorLicenseReviews         Doctor[]                    @relation("DoctorLicenseReviewer")
   patient                      Patient?
   clinicMemberships            ClinicMember[]
   clinicInvitations            ClinicInvitation[]           @relation("ClinicInvitations")
@@ -69,6 +70,8 @@ model User {
   issuedPrescriptions          ClinicalPrescription[]       @relation("ClinicalPrescriptionIssuer")
   voidedPrescriptions          ClinicalPrescription[]       @relation("ClinicalPrescriptionVoider")
   appointmentLifecycleEvents   AppointmentLifecycleEvent[]  @relation("AppointmentLifecycleActor")
+  recordedAppointmentPayments  AppointmentPayment[]       @relation("AppointmentPaymentRecorder")
+  voidedAppointmentPayments    AppointmentPayment[]       @relation("AppointmentPaymentVoider")
   addedClinicPatients          ClinicPatient[]              @relation("ClinicPatientAdder")
   uploadedClinicalFiles        ClinicalFile[]               @relation("ClinicalFileUploader")
   receivedNotifications        Notification[]               @relation("NotificationRecipient")
@@ -99,7 +102,9 @@ model Clinic {
   patients                    Patient[]                    @relation("ClinicPatients")
   services                    Service[]                    @relation("ClinicServices")
   appointments                Appointment[]                @relation("ClinicAppointments")
+  appointmentPayments         AppointmentPayment[]
   schedules                   Schedule[]                   @relation("ClinicSchedules")
+  scheduleExceptions          ScheduleException[]
   reviews                     Review[]                     @relation("ClinicReviews")
   notifications               Notification[]               @relation("ClinicNotifications")
   messageOutbox               MessageOutbox[]
@@ -107,6 +112,7 @@ model Clinic {
   careEpisodes                CareEpisode[]
   encounters                  ClinicalEncounter[]
   prescriptions               ClinicalPrescription[]
+  clinicalOrders              ClinicalOrder[]
   followUpTasks               FollowUpTask[]
   outcomeAssessments          OutcomeAssessment[]
   clinicalObservations        ClinicalObservation[]
@@ -319,6 +325,10 @@ model Doctor {
   userId        String   @unique
   specialty     String
   license       String   @unique
+  licenseVerificationStatus LicenseVerificationStatus @default(PENDING)
+  licenseReviewedAt         DateTime?
+  licenseReviewedById       String?
+  licenseReviewNote         String?
   phone         String
   about         String?
   experience    Int? // años de experiencia
@@ -335,19 +345,24 @@ model Doctor {
   updatedAt     DateTime @updatedAt
 
   user                       User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  licenseReviewedBy          User?                       @relation("DoctorLicenseReviewer", fields: [licenseReviewedById], references: [id], onDelete: SetNull)
   clinic                     Clinic?                     @relation("ClinicDoctors", fields: [clinicId], references: [id], onDelete: SetNull)
   appointments               Appointment[]               @relation("DoctorAppointments")
   services                   Service[]                   @relation("DoctorServices")
   schedules                  Schedule[]
+  scheduleExceptions         ScheduleException[]
   reviews                    Review[]                    @relation("DoctorReviews")
   notifications              Notification[]              @relation("DoctorNotifications")
   careEpisodes               CareEpisode[]
   encounters                 ClinicalEncounter[]
   prescriptions              ClinicalPrescription[]
+  professionalProfile        DoctorProfessionalProfile?
+  clinicalOrders             ClinicalOrder[]
   appointmentLifecycleEvents AppointmentLifecycleEvent[]
   voiceAgentLines            VoiceAgentLine[]
 
   @@index([clinicId])
+  @@index([licenseVerificationStatus, createdAt, id], map: "Doctor_license_review_queue_idx")
   bookingSettings DoctorBookingSettings?
   portalAccess PatientPortalAccess[]
   portalInvitations PatientPortalInvitation[]
@@ -358,6 +373,17 @@ model Doctor {
   noteTemplates ClinicalNoteTemplate[]
   quickPhrases ClinicalQuickPhrase[]
   calendarFeed DoctorCalendarFeed?
+}
+
+model DoctorProfessionalProfile {
+  doctorId             String  @id
+  degreeInstitution    String?
+  specialtyLicense     String?
+  specialtyInstitution String?
+  signaturePathname    String?
+  logoPathname         String?
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 }
 
 model Patient {
@@ -380,6 +406,7 @@ model Patient {
   careEpisodes               CareEpisode[]
   encounters                 ClinicalEncounter[]
   prescriptions              ClinicalPrescription[]
+  clinicalOrders             ClinicalOrder[]
   followUpTasks              FollowUpTask[]
   outcomeAssessments         OutcomeAssessment[]
   clinicalObservations       ClinicalObservation[]
@@ -411,6 +438,7 @@ model ClinicPatient {
   clinicId      String
   patientId     String
   addedByUserId String?
+  importNotes  String?             @db.Text
   source        ClinicPatientSource @default(MANUAL)
   status        ClinicPatientStatus @default(ACTIVE)
   createdAt     DateTime            @default(now())
@@ -430,7 +458,9 @@ model Service {
   doctorId    String
   name        String
   description String
+  /// @deprecated Use priceCents for monetary calculations.
   price       Float
+  priceCents  Int
   duration    Int // en minutos
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -478,9 +508,45 @@ model Appointment {
   location          ClinicLocation?             @relation("LocationAppointments", fields: [locationId], references: [id], onDelete: SetNull)
   clinicalEncounter ClinicalEncounter?
   lifecycleEvents   AppointmentLifecycleEvent[]
+  payments          AppointmentPayment[]
 
+  @@unique([id, clinicId])
   @@index([clinicId, date, status])
   @@index([locationId, date])
+}
+
+model AppointmentPayment {
+  id               String                   @id @default(cuid())
+  clinicId         String
+  appointmentId    String
+  amountCents      Int
+  currency         AppointmentPaymentCurrency @default(MXN)
+  method           AppointmentPaymentMethod
+  reference        String?
+  paidAt           DateTime                 @default(now())
+  recordedByUserId String
+  voidedAt         DateTime?
+  voidReason       String?
+  voidedByUserId   String?
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointment Appointment @relation(fields: [appointmentId, clinicId], references: [id, clinicId], onDelete: Restrict, onUpdate: Restrict)
+  recordedBy  User        @relation("AppointmentPaymentRecorder", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  voidedBy    User?       @relation("AppointmentPaymentVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, paidAt])
+  @@index([appointmentId, clinicId, voidedAt])
+}
+
+enum AppointmentPaymentCurrency {
+  MXN
+}
+
+enum AppointmentPaymentMethod {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  OTRO
 }
 
 model Schedule {
@@ -499,8 +565,32 @@ model Schedule {
   clinic Clinic? @relation("ClinicSchedules", fields: [clinicId], references: [id], onDelete: SetNull)
   location ClinicLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
-  @@unique([doctorId, dayOfWeek])
+  @@index([doctorId, dayOfWeek])
   @@index([clinicId, isActive])
+}
+
+enum ScheduleExceptionReason {
+  VACACIONES
+  CONGRESO
+  PERSONAL
+  FESTIVO
+  OTRO
+}
+
+model ScheduleException {
+  id        String                  @id @default(cuid())
+  doctorId  String
+  clinicId  String
+  startsAt  DateTime
+  endsAt    DateTime
+  reason    ScheduleExceptionReason
+  note      String?
+  createdAt DateTime                @default(now())
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, doctorId, endsAt])
 }
 
 model Review {
@@ -525,6 +615,12 @@ enum Role {
   DOCTOR
   PATIENT
   ADMIN
+}
+
+enum LicenseVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
 }
 
 enum ClinicMemberRole {
@@ -737,6 +833,7 @@ model ClinicalEncounter {
   observations  ClinicalObservation[]
   clinicalFiles ClinicalFile[]
   prescriptions ClinicalPrescription[]
+  clinicalOrders ClinicalOrder[]
 
   @@index([clinicId, patientId, encounterAt(sort: Desc)])
   @@index([clinicId, doctorId, encounterAt(sort: Desc)])
@@ -805,6 +902,33 @@ model ClinicalPrescriptionMedication {
   prescription ClinicalPrescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
 
   @@index([prescriptionId])
+}
+
+enum ClinicalOrderType {
+  LABORATORIO
+  IMAGEN
+  REFERENCIA
+}
+
+model ClinicalOrder {
+  id                   String            @id @default(cuid())
+  clinicId             String
+  patientId            String
+  doctorId             String
+  encounterId          String
+  type                 ClinicalOrderType
+  studies              String[]
+  destinationSpecialty String?
+  presumptiveDiagnosis String
+  instructions         String?           @db.Text
+  issuedAt             DateTime          @default(now())
+
+  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  encounter ClinicalEncounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+
+  @@index([encounterId, issuedAt(sort: Desc)])
 }
 
 /// Operational work that keeps a care plan moving between consultations.
@@ -1158,6 +1282,7 @@ model ValidationFeedback {
 }
 
 model DoctorBookingSettings {
+  bufferMinutes Int @default(0)
   id String @id @default(cuid())
   doctorId String @unique
   clinicId String
