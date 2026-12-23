@@ -38,6 +38,7 @@ import {
 } from "~/components/clinical/encounter-note-tools";
 import { ClinicalOrdersPanel } from "~/components/clinical/clinical-orders-panel";
 import { DocumentDownloadButton } from "~/components/clinical/document-download-button";
+import { DocumentSignatureControl } from "~/components/clinical/document-signature-control";
 import { PrescriptionForm } from "~/components/clinical/prescription-form";
 import { ObservationPanel } from "~/components/clinical/observation-panel";
 import {
@@ -1080,6 +1081,16 @@ function ClinicalPatientView({ params }: Props) {
                                 </Button>
                               )}
                             </div>
+                            {encounter.status === "SIGNED" && (
+                              <div className="mt-2">
+                                <DocumentSignatureControl
+                                  type="NOTA"
+                                  documentId={encounter.id}
+                                  signature={encounter.electronicSignature}
+                                  onSigned={() => void invalidateTimeline()}
+                                />
+                              </div>
+                            )}
                             {encounter.assessment && (
                               <p className="text-foreground mt-3 text-sm leading-6">
                                 <strong className="text-foreground font-medium">
@@ -1183,11 +1194,24 @@ function ClinicalPatientView({ params }: Props) {
                                             {prescription.voidReason}
                                           </p>
                                         )}
-                                        <div className="mt-2">
+                                        <div className="mt-2 flex flex-wrap items-center gap-2">
                                           <DocumentDownloadButton
                                             id={prescription.id}
                                             kind="prescriptions"
                                             physician
+                                          />
+                                          <DocumentSignatureControl
+                                            type="RECETA"
+                                            documentId={prescription.id}
+                                            signature={
+                                              prescription.electronicSignature
+                                            }
+                                            voided={Boolean(
+                                              prescription.voidedAt,
+                                            )}
+                                            onSigned={() =>
+                                              void invalidateTimeline()
+                                            }
                                           />
                                         </div>
                                         {!prescription.voidedAt && (

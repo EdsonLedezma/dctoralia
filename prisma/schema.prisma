@@ -137,6 +137,7 @@ model Clinic {
   informedConsents InformedConsent[]
   noteTemplates ClinicalNoteTemplate[]
   quickPhrases ClinicalQuickPhrase[]
+  documentSignatures DocumentSignature[]
 }
 
 /// One public doctor number routes to one verified Vapi DID in one clinic.
@@ -384,6 +385,7 @@ model DoctorProfessionalProfile {
   specialtyInstitution String?
   signaturePathname    String?
   logoPathname         String?
+  signatureRfc         String?
 
   doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 }
@@ -1573,4 +1575,36 @@ model ClinicPaymentAccount {
 model ConnectWebhookEvent {
   id String @id
   processedAt DateTime @default(now())
+}
+
+enum DocumentSignatureType {
+  RECETA
+  NOTA
+  ORDEN
+}
+
+enum DocumentSignatureVerification {
+  VERIFIED
+  CHAIN_UNVERIFIED
+}
+
+/// Detached e.firma over the versioned canonical clinical document.
+model DocumentSignature {
+  id           String                        @id @default(uuid()) @db.Uuid
+  clinicId     String
+  type         DocumentSignatureType
+  documentId   String
+  digest       String
+  algorithm    String
+  signature    String
+  certificate  String
+  serialNumber String
+  rfc          String
+  signerName   String
+  signedAt     DateTime
+  verification DocumentSignatureVerification
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, type, documentId])
 }

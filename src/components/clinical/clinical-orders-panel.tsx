@@ -3,6 +3,10 @@
 import { useId, useState, type FormEvent } from "react";
 
 import { DocumentDownloadButton } from "~/components/clinical/document-download-button";
+import {
+  DocumentSignatureControl,
+  type DocumentSignatureSummary,
+} from "~/components/clinical/document-signature-control";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -23,6 +27,7 @@ type OrderListItem = {
   type: OrderType;
   studies: string[];
   destinationSpecialty: string | null;
+  electronicSignature?: DocumentSignatureSummary;
 };
 
 export function ClinicalOrdersPanel({
@@ -201,7 +206,15 @@ export function ClinicalOrdersPanel({
           <p className="text-muted-foreground text-sm">
             {order.destinationSpecialty ?? order.studies.join(" · ")}
           </p>
-          <DocumentDownloadButton id={order.id} kind="orders" physician />
+          <div className="flex flex-wrap items-center gap-2">
+            <DocumentDownloadButton id={order.id} kind="orders" physician />
+            <DocumentSignatureControl
+              type="ORDEN"
+              documentId={order.id}
+              signature={order.electronicSignature}
+              onSigned={onIssued}
+            />
+          </div>
         </div>
       ))}
     </section>

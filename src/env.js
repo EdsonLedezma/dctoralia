@@ -27,6 +27,7 @@ export const env = createEnv({
     CLINICAL_WEBHOOK_PUBLIC_KEY: z.string().optional(),
     VERCEL_OIDC_TOKEN: z.string().optional(),
     APP_URL: z.string().url().optional(),
+    SAT_CA_BUNDLE_PATH: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().min(1).optional(),
     STRIPE_CONNECT_WEBHOOK_SECRET: z.string().min(1).optional(),
     STRIPE_CONNECT_APPLICATION_FEE_CENTS: z.coerce
@@ -96,6 +97,7 @@ export const env = createEnv({
     CLINICAL_WEBHOOK_PUBLIC_KEY: process.env.CLINICAL_WEBHOOK_PUBLIC_KEY,
     VERCEL_OIDC_TOKEN: process.env.VERCEL_OIDC_TOKEN,
     APP_URL: process.env.APP_URL,
+    SAT_CA_BUNDLE_PATH: process.env.SAT_CA_BUNDLE_PATH,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_CONNECT_WEBHOOK_SECRET: process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
     STRIPE_CONNECT_APPLICATION_FEE_CENTS:

@@ -132,3 +132,66 @@ reembolsado totalmente y actualiza el saldo en reembolsos parciales.
    Revisa la primera devolución automática y usa **Reembolsar** en la segunda.
    Prueba también con las variables de Connect ausentes para validar la
    reserva y el cobro manual.
+
+## e.firma del SAT en documentos clínicos
+
+En **Perfil → Datos para recetas y órdenes**, guarda el RFC de persona física.
+El nombre de la cuenta y el RFC del perfil se comparan con el certificado.
+El nombre admite diferencias de acentos, mayúsculas y espacios. El certificado
+debe ser de e.firma personal, con uso de firma digital y no repudio.
+La firma puede registrarse sobre la nota de consulta ya firmada internamente,
+una receta vigente, o una orden o referencia emitida.
+
+- Configura `APP_URL` con el origen HTTPS público y estable de producción. El QR
+  enlaza a `/verificar/[signatureId]`, que debe poder abrirse sin iniciar sesión.
+  Esta integración no necesita cuenta técnica del SAT, webhooks ni callbacks.
+- `SAT_CA_BUNDLE_PATH` es una ruta opcional, de sólo lectura para el proceso, a
+  un archivo PEM con las raíces e intermedias del SAT que emiten e.firma.
+  Incluye en el despliegue las generaciones que deban verificarse. Obtén los
+  certificados públicos por el canal oficial y verifica su procedencia y
+  huellas antes de instalarlos. Puedes convertir cada DER con
+  `openssl x509 -inform DER -in autoridad.cer -out autoridad.pem` y concatenar
+  los PEM. Consulta el [manual de CENACE para instalar raíces del SAT](https://efirma.apps.cenace.gob.mx/files/Manual%20instalaciones%20certificados%20SAT.pdf).
+- Sin el archivo, Dopilot comprueba integridad, posesión de la llave y
+  vigencia, y muestra **Cadena no verificada**. Con un archivo configurado,
+  una cadena inválida o un paquete ilegible impiden registrar nuevas firmas.
+  La consulta pública verifica de nuevo con las autoridades disponibles y
+  las vigencias a la fecha de firma.
+- La fecha de firma es la hora de recepción del servidor. La revisión de
+  revocación por OCSP o CRL y el sellado de tiempo de un tercero quedan
+  pendientes. «Cadena del SAT verificada» describe la cadena X.509.
+
+El navegador descifra la llave en memoria con `node-forge` 1.4.5, cargado bajo
+demanda al firmar. Se eligió por su soporte directo de PKCS#8 DER cifrado
+con AES y 3DES, ejercitado con llaves sintéticas. El artefacto minificado
+publicado mide unos 298 kB (79 kB con gzip). La versión está fijada y su
+proyecto publica mantenimiento y correcciones. Web Crypto importa la llave
+como no exportable y firma con RSA-SHA256. El servidor usa `node:crypto` para
+verificar la firma y los enlaces criptográficos de la cadena, y Forge para
+la lectura X.509 y las restricciones de la cadena. [Versiones de Forge](https://github.com/digitalbazaar/forge/releases).
+
+La solicitud de guardado lleva el certificado, la firma y el digest. El
+servidor reconstruye el JSON canónico v1 desde la base, con fechas UTC,
+claves ordenadas y orden estable de diagnósticos y medicamentos. El paciente
+y el médico quedan vinculados mediante sus identificadores. Los cambios de
+perfil o las enmiendas independientes quedan fuera del contenido firmado.
+La anulación preserva la receta original y su firma, y aparece en la consulta
+pública. El QR verifica el registro clínico firmado en Dopilot. La firma se
+aplica al JSON clínico canónico.
+
+### Prueba manual en un entorno de pruebas
+
+1. Guarda el RFC y el nombre correspondientes al certificado de prueba.
+   Completa los datos profesionales requeridos para generar los PDF.
+2. Firma una nota de consulta y emite una receta y una orden. En cada
+   documento abre **Firmar con e.firma**, carga `.cer`, `.key` y la contraseña.
+   Prueba una contraseña errónea o un certificado de otro RFC antes de
+   guardar la firma correcta.
+3. Descarga la receta y la orden. Comprueba que el PDF muestre el firmante,
+   RFC, serie, fecha y digest abreviado. Escanea el QR en una sesión sin
+   autenticar. Comprueba que sólo muestre tipo, médico, fecha y estado.
+4. Anula la receta y abre el mismo enlace. El estado debe incluir «Receta
+   anulada» y el PDF debe conservar la firma registrada.
+5. Repite la validación pública con y sin un bundle de pruebas. Usa
+   certificados sintéticos para automatización y configura el bundle oficial
+   en producción.

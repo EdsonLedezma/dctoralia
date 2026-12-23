@@ -6,8 +6,10 @@ const mocks = vi.hoisted(() => ({
   order: vi.fn(),
   audit: vi.fn(),
   doctor: vi.fn(),
+  signature: vi.fn(),
 }));
 vi.mock("~/server/api/trpc", () => ({ createTRPCContext: mocks.context }));
+vi.mock("~/env", () => ({ env: { APP_URL: "https://example.test" } }));
 vi.mock("./professional-images", () => ({ readProfessionalImage: vi.fn() }));
 vi.mock("~/server/domain/messaging/appointment-reminders", () => ({
   resolveTimeZone: () => "America/Mexico_City",
@@ -54,6 +56,7 @@ function session(role: "DOCTOR" | "PATIENT", membershipRole = "DOCTOR") {
       clinicalOrder: { findFirst: mocks.order },
       clinicalAuditEvent: { create: mocks.audit },
       doctor: { findUnique: mocks.doctor },
+      documentSignature: { findUnique: mocks.signature },
     },
   });
 }
@@ -139,5 +142,44 @@ describe("descargas de documentos clínicos", () => {
       }),
     );
     expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("conserva el enlace de verificación en el PDF de una receta anulada", async () => {
+    session("PATIENT");
+    mocks.prescription.mockResolvedValue({
+      ...record,
+      voidedAt: new Date("2026-12-24T17:00:00Z"),
+      voidReason: "Corrección",
+    });
+    const id = "223564b6-6df7-4c1c-be62-2cdffdd9ff82";
+    mocks.signature.mockResolvedValue({
+      id,
+      rfc: "LOPE900101AA1",
+      signerName: "Elena López",
+      serialNumber: "00001000000700012345",
+      signedAt: record.issuedAt,
+      digest: "0".repeat(64),
+      verification: "CHAIN_UNVERIFIED",
+    });
+    const response = await downloadClinicalDocument(
+      request,
+      "prescription",
+      record.id,
+    );
+    expect(response.status).toBe(200);
+    expect(
+      Buffer.from(await response.arrayBuffer()).toString("latin1"),
+    ).toContain(`https://example.test/verificar/${id}`);
+    expect(mocks.signature).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          clinicId_type_documentId: {
+            clinicId: "clinic",
+            type: "RECETA",
+            documentId: record.id,
+          },
+        },
+      }),
+    );
   });
 });

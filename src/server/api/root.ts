@@ -25,6 +25,7 @@ import { patientsImportRouter } from "~/server/api/routers/patients-import";
 import { legalRouter } from "~/server/api/routers/legal";
 
 import { stripeConnectRouter } from "~/server/api/routers/stripe-connect";
+import { documentSignaturesRouter } from "~/server/api/routers/document-signatures";
 
 /**
  * This is the primary router for your server.
@@ -57,6 +58,7 @@ export const appRouter = createTRPCRouter({
   voiceAgent: voiceAgentRouter,
   legal: legalRouter,
   stripeConnect: stripeConnectRouter,
+  documentSignatures: documentSignaturesRouter,
 });
 
 // export type definition of API
