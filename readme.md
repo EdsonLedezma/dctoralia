@@ -55,7 +55,7 @@ La migración `20261223010000_doctor_license_verification` conserva visibles los
 
 ## Crons
 
-En producción, Vercel Pro o Enterprise ejecuta `/api/cron/messages` cada cinco minutos y `/api/cron/notifications` cada quince. Los horarios se configuran en [`vercel.json`](./vercel.json). Vercel envía el valor de `CRON_SECRET` como token Bearer.
+En producción, GitHub Actions ([`.github/workflows/cron.yml`](./.github/workflows/cron.yml)) llama a `/api/cron/messages` cada cinco minutos y a `/api/cron/notifications` cada quince, con `CRON_SECRET` como token Bearer. No se usan crons de Vercel porque el plan Hobby solo permite tareas diarias y una más frecuente en `vercel.json` hace fallar el despliegue. Requiere los secretos del repositorio `APP_URL` y `CRON_SECRET`.
 
 Con una base de pruebas y Sent en sandbox o deshabilitado, exporta `CRON_SECRET` en el shell que ejecuta los comandos y prueba ambas rutas desde una terminal.
 

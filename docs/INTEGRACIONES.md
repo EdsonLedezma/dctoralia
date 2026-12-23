@@ -53,14 +53,14 @@ Referencias: [SDK](https://docs.sent.dm/sdks/typescript), [firma de webhooks](ht
 
 ## 5. Crons de producción
 
-`vercel.json` instala los siguientes crons al desplegar en producción. Las dos frecuencias requieren Vercel Pro o Enterprise y se interpretan en UTC. [Límites y funcionamiento de Vercel Cron Jobs](https://vercel.com/docs/schedules/cron-jobs).
+El proyecto está en Vercel Hobby, que solo permite crons diarios, así que las tareas frecuentes corren desde GitHub Actions ([`.github/workflows/cron.yml`](../.github/workflows/cron.yml)) y no desde `vercel.json`. Agregar en `vercel.json` un cron más frecuente que diario hace fallar todos los despliegues en Hobby. Las expresiones se interpretan en UTC y GitHub puede retrasar unos minutos las ejecuciones programadas.
 
 | Solicitud GET | Expresión | Trabajo |
 | --- | --- | --- |
 | `/api/cron/messages` | `*/5 * * * *` | Procesa hasta cuatro mensajes de la cola cuando Sent está habilitado. |
-| `/api/cron/notifications` | `*/15 * * * *` | Genera avisos internos idempotentes de seguimiento vencido. |
+| `/api/cron/notifications` | `7,22,37,52 * * * *` | Genera avisos internos idempotentes de seguimiento vencido. |
 
-Configura `CRON_SECRET` en las variables de Production con un valor aleatorio de al menos 32 caracteres y vuelve a desplegar. Vercel agrega `Authorization: Bearer <CRON_SECRET>` en cada ejecución. Una credencial ausente o incorrecta devuelve `401`. Revisa **Settings → Cron Jobs** y los logs de Functions para confirmar la ejecución. Un `503` indica que la tarea no terminó o que le faltan credenciales. Para comprobar en local o en un entorno de pruebas, sigue los comandos del [runbook](../readme.md#crons).
+Configura `CRON_SECRET` en las variables de Production de Vercel con un valor aleatorio de al menos 32 caracteres y vuelve a desplegar. En GitHub, agrega los secretos del repositorio `CRON_SECRET` (el mismo valor) y `APP_URL` (origen HTTPS público, sin barra final). Sin ambos secretos el workflow no llama a nada. El workflow envía `Authorization: Bearer <CRON_SECRET>`; una credencial ausente o incorrecta devuelve `401` y la ejecución queda en rojo en **Actions → Production crons**, donde también se puede lanzar a mano. Un `503` indica que la tarea no terminó o que le faltan credenciales. Para comprobar en local o en un entorno de pruebas, sigue los comandos del [runbook](../readme.md#crons).
 
 Los avisos de seguimiento se guardan en la bandeja de Dopilot. La entrega por SMS o WhatsApp se rige por la configuración de Sent y sus consentimientos.
 

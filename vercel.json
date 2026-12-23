@@ -6,9 +6,5 @@
       "main": true
     }
   },
-  "ignoreCommand": "node scripts/vercel-ignore-build.mjs",
-  "crons": [
-    { "path": "/api/cron/messages", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/notifications", "schedule": "*/15 * * * *" }
-  ]
+  "ignoreCommand": "node scripts/vercel-ignore-build.mjs"
 }

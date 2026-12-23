@@ -40,7 +40,7 @@ de fecha indicado para que no choquen.
 
 | Línea | Alcance | Prefijo de migración |
 | --- | --- | --- |
-| A. Operación y confianza | Crons en `vercel.json`, monitoreo de errores activable por variable de entorno, runbook en el README, verificación de cédula (estado + revisión manual) y perfiles no verificados fuera de `/doctores` y de la reserva pública | `20261223010000_*` |
+| A. Operación y confianza | Crons programados (GitHub Actions; Vercel Hobby solo permite crons diarios), monitoreo de errores activable por variable de entorno, runbook en el README, verificación de cédula (estado + revisión manual) y perfiles no verificados fuera de `/doctores` y de la reserva pública | `20261223010000_*` |
 | B. Agenda real | Varios bloques por día y por consultorio, bloqueos/vacaciones/días festivos, tiempo entre citas; disponibilidad respetada en reserva web, invitado, recepción y voz | `20261223020000_*` |
 | C. Receta y documentos | Perfil profesional (universidad, cédula de especialidad, firma, membrete), PDF de receta y de orden de estudios/referencia | `20261223030000_*` |
 | D. Cobros e importación | Pago por cita (método, monto en centavos), corte del día, reporte de ingresos simple, importación de pacientes por CSV | `20261223040000_*` |
@@ -81,6 +81,9 @@ de fecha indicado para que no choquen.
   `schema.prisma`.
 
 ## Pendiente antes de producción
+
+- Agregar en GitHub los secretos `APP_URL` y `CRON_SECRET` para que corran los
+  crons, y el mismo `CRON_SECRET` en Vercel.
 
 - Pruebas manuales con PostgreSQL y Blob reales por línea: ver los reportes en
   los mensajes de commit y en `docs/ROADMAP_LINEA_E.md`.
