@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
+import type { LicenseVerificationStatus } from "@prisma/client";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,11 +21,13 @@ import { api } from "~/trpc/react";
 import { getDoctorWorkday } from "~/server/domain/appointments/doctor-workday";
 import { OperationsShell } from "./operations-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
+import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { MetricStrip } from "~/components/shared/metric-strip";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { avatarUrl } from "~/lib/avatar-url";
 import { toast } from "sonner";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 const easeOut = [0.23, 1, 0.32, 1] as const;
 
@@ -31,7 +35,13 @@ function formatDate(value: Date, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("es-MX", options).format(value);
 }
 
-export function DoctorOverview() {
+export function DoctorOverview({
+  calendarAction,
+  licenseStatus,
+}: {
+  calendarAction?: ReactNode;
+  licenseStatus?: LicenseVerificationStatus;
+} = {}) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -210,9 +220,34 @@ export function DoctorOverview() {
                   Nueva cita
                 </Link>
               </Button>
+              {calendarAction && (
+                <div className="col-span-2">{calendarAction}</div>
+              )}
             </div>
           </motion.header>
 
+          {licenseStatus && licenseStatus !== "VERIFIED" && (
+            <Alert className="mb-6">
+              <AlertTitle>
+                {licenseStatus === "PENDING"
+                  ? "Cédula profesional en revisión"
+                  : "Cédula profesional rechazada"}
+              </AlertTitle>
+              <AlertDescription>
+                <p>
+                  {licenseStatus === "REJECTED" &&
+                    "Corrige el número de cédula en tu perfil para solicitar otra revisión. "}
+                  Tu perfil público se activará cuando se verifique tu cédula.
+                </p>
+                <a
+                  className="text-foreground underline underline-offset-4"
+                  href="https://www.cedulaprofesional.sep.gob.mx"
+                >
+                  Consultar cédulas profesionales en la SEP
+                </a>
+              </AlertDescription>
+            </Alert>
+          )}
           <MetricStrip
             label="Indicadores de la consulta"
             items={stats.map((stat) => ({
@@ -245,8 +280,9 @@ export function DoctorOverview() {
                 ease: easeOut,
               }}
               aria-labelledby="today-title"
-              className="material-card border-border bg-card overflow-hidden rounded-3xl border"
+              className="material-card border-border bg-card relative overflow-hidden rounded-3xl border"
             >
+              <BeamOverlay radius={24} />
               <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
                 <div>
                   <h2
@@ -376,8 +412,9 @@ export function DoctorOverview() {
                   ease: easeOut,
                 }}
                 aria-labelledby="follow-up-priority-title"
-                className="material-card border-border bg-card overflow-hidden rounded-3xl border"
+                className="material-card border-border bg-card relative overflow-hidden rounded-3xl border"
               >
+                <BeamOverlay radius={24} />
                 <div className="border-border flex items-center justify-between gap-3 border-b px-5 py-4">
                   <div>
                     <h2
@@ -519,8 +556,9 @@ export function DoctorOverview() {
                   ease: easeOut,
                 }}
                 aria-labelledby="upcoming-title"
-                className="material-card border-border bg-card overflow-hidden rounded-3xl border"
+                className="material-card border-border bg-card relative overflow-hidden rounded-3xl border"
               >
+                <BeamOverlay radius={24} />
                 <div className="border-border flex items-center justify-between border-b px-5 py-4">
                   <div>
                     <h2
@@ -594,8 +632,9 @@ export function DoctorOverview() {
                   ease: easeOut,
                 }}
                 aria-labelledby="operations-title"
-                className="material-card border-border bg-card mb-8 overflow-hidden rounded-3xl border"
+                className="material-card border-border bg-card relative mb-8 overflow-hidden rounded-3xl border"
               >
+                <BeamOverlay radius={24} />
                 <div className="border-border flex flex-col gap-2 border-b px-5 py-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:px-6">
                   <div>
                     <p className="text-muted-foreground text-xs tracking-[0.08em] uppercase">

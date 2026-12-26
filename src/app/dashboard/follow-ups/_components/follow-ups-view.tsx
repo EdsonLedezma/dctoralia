@@ -27,6 +27,7 @@ import {
 } from "~/components/ui/select";
 import { Skeleton } from "~/components/ui/skeleton";
 import { api } from "~/trpc/react";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 function formatDate(value: Date | null) {
   if (!value) return "Sin fecha límite";
@@ -229,7 +230,8 @@ export function FollowUpsView() {
               />
             </section>
 
-            <section className="material-card border-border bg-card rounded-2xl border px-5 py-5">
+            <section className="material-card border-border bg-card relative rounded-2xl border px-5 py-5">
+              <BeamOverlay radius={16} />
               <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <h2 className="text-foreground text-base font-semibold">
@@ -285,7 +287,8 @@ export function FollowUpsView() {
               </p>
             </section>
 
-            <section className="material-card border-border bg-card overflow-hidden rounded-2xl border">
+            <section className="material-card border-border bg-card relative overflow-hidden rounded-2xl border">
+              <BeamOverlay radius={16} />
               <div className="border-border flex flex-col gap-2 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-foreground text-base font-semibold">

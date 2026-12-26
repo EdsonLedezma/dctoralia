@@ -11,6 +11,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: dopilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Throwaway CI database; prisma.config.ts needs the direct URL even to generate.
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/dopilot
+      POSTGRES_PRISMA_URL: postgresql://postgres@localhost:5432/dopilot
+      POSTGRES_URL_NON_POOLING: postgresql://postgres@localhost:5432/dopilot
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,6 +47,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Migrations reproduce the schema
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
       - name: Validation (typecheck)
         run: pnpm typecheck

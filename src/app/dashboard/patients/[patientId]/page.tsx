@@ -1,5 +1,7 @@
 "use client";
 
+import { PatientImportNotes } from "~/components/operations/patient-import-notes";
+
 import {
   use,
   useEffect,
@@ -27,6 +29,16 @@ import {
 } from "lucide-react";
 
 import DashboardWrapper from "~/components/auth/DashboardWrapper";
+import { ClinicalHistoryPanel } from "~/components/clinical/clinical-history-panel";
+import { ConsentPanel } from "~/components/clinical/consent-panel";
+import {
+  DiagnosisPicker,
+  NoteTools,
+  type EncounterDiagnosisSelection,
+} from "~/components/clinical/encounter-note-tools";
+import { ClinicalOrdersPanel } from "~/components/clinical/clinical-orders-panel";
+import { DocumentDownloadButton } from "~/components/clinical/document-download-button";
+import { PrescriptionForm } from "~/components/clinical/prescription-form";
 import { ObservationPanel } from "~/components/clinical/observation-panel";
 import {
   clinicalObservationCatalog,
@@ -49,6 +61,7 @@ import { Label } from "~/components/ui/label";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Textarea } from "~/components/ui/textarea";
 import { api, type RouterOutputs } from "~/trpc/react";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 type Props = { params: Promise<{ patientId: string }> };
 type ClinicalTimeline = NonNullable<
@@ -123,15 +136,10 @@ function ClinicalPatientView({ params }: Props) {
   const [subjective, setSubjective] = useState("");
   const [objective, setObjective] = useState("");
   const [assessment, setAssessment] = useState("");
+  const [diagnoses, setDiagnoses] = useState<EncounterDiagnosisSelection[]>([]);
   const [plan, setPlan] = useState("");
   const [patientSummary, setPatientSummary] = useState("");
   const [prescriptionEncounterId, setPrescriptionEncounterId] = useState("");
-  const [medicationName, setMedicationName] = useState("");
-  const [medicationDose, setMedicationDose] = useState("");
-  const [medicationRoute, setMedicationRoute] = useState("");
-  const [medicationFrequency, setMedicationFrequency] = useState("");
-  const [medicationDuration, setMedicationDuration] = useState("");
-  const [prescriptionInstructions, setPrescriptionInstructions] = useState("");
   const [voidingPrescriptionId, setVoidingPrescriptionId] = useState("");
   const [voidReason, setVoidReason] = useState("");
   const [amendingEncounterId, setAmendingEncounterId] = useState("");
@@ -167,6 +175,7 @@ function ClinicalPatientView({ params }: Props) {
     setSubjective("");
     setObjective("");
     setAssessment("");
+    setDiagnoses([]);
     setPlan("");
     setPatientSummary("");
     setSigningEncounterId("");
@@ -220,6 +229,7 @@ function ClinicalPatientView({ params }: Props) {
       setSubjective(encounter.subjective ?? "");
       setObjective(encounter.objective ?? "");
       setAssessment(encounter.assessment ?? "");
+      setDiagnoses(encounter.diagnoses);
       setPlan(encounter.plan ?? "");
       setPatientSummary(encounter.patientSummary ?? "");
       if (encounter.episodeId) setEpisodeId(encounter.episodeId);
@@ -258,6 +268,7 @@ function ClinicalPatientView({ params }: Props) {
       setSubjective("");
       setObjective("");
       setAssessment("");
+      setDiagnoses([]);
       setPlan("");
       setPatientSummary("");
       setSigningEncounterId("");
@@ -280,21 +291,6 @@ function ClinicalPatientView({ params }: Props) {
       setAmendmentPlan("");
       setAmendmentPatientSummary("");
       toast.success("Enmienda agregada al expediente");
-      await invalidateTimeline();
-    },
-    onError: (error) => toast.error(error.message),
-  });
-  const issuePrescription = api.clinical.issuePrescription.useMutation({
-    onSuccess: async (response) => {
-      if (response.error) return toast.error(response.message);
-      setPrescriptionEncounterId("");
-      setMedicationName("");
-      setMedicationDose("");
-      setMedicationRoute("");
-      setMedicationFrequency("");
-      setMedicationDuration("");
-      setPrescriptionInstructions("");
-      toast.success("Receta emitida y visible para el paciente");
       await invalidateTimeline();
     },
     onError: (error) => toast.error(error.message),
@@ -352,6 +348,7 @@ function ClinicalPatientView({ params }: Props) {
       subjective: subjective.trim() || null,
       objective: objective.trim() || null,
       assessment: assessment.trim() || null,
+      diagnoses,
       plan: plan.trim() || null,
       patientSummary: patientSummary.trim() || null,
     };
@@ -384,6 +381,7 @@ function ClinicalPatientView({ params }: Props) {
     subjective: string | null;
     objective: string | null;
     assessment: string | null;
+    diagnoses: EncounterDiagnosisSelection[];
     plan: string | null;
     patientSummary: string | null;
   }) => {
@@ -392,6 +390,7 @@ function ClinicalPatientView({ params }: Props) {
     setSubjective(encounter.subjective ?? "");
     setObjective(encounter.objective ?? "");
     setAssessment(encounter.assessment ?? "");
+    setDiagnoses(encounter.diagnoses);
     setPlan(encounter.plan ?? "");
     setPatientSummary(encounter.patientSummary ?? "");
     document.getElementById("encounter-form")?.scrollIntoView({
@@ -552,7 +551,8 @@ function ClinicalPatientView({ params }: Props) {
                 <Skeleton className="h-60 w-full" />
               </div>
             ) : timeline.error || timeline.data?.error || !result ? (
-              <section className="material-card border-border bg-card rounded-2xl border p-8">
+              <section className="material-card border-border bg-card relative rounded-2xl border p-8">
+                <BeamOverlay radius={16} />
                 <h1 className="text-foreground text-lg font-semibold">
                   No se pudo abrir la ficha clínica
                 </h1>
@@ -612,8 +612,22 @@ function ClinicalPatientView({ params }: Props) {
                     </span>
                   </div>
                 </header>
+                <ClinicalHistoryPanel key={patientId} patientId={patientId} />
+                <ConsentPanel
+                  key={`consents-${patientId}`}
+                  patientId={patientId}
+                  encounters={result.encounters}
+                  currentEncounterId={
+                    result.encounters.some(({ id }) => id === encounterId)
+                      ? encounterId
+                      : undefined
+                  }
+                />
 
-                <section className="material-card border-border bg-card rounded-2xl border">
+                <PatientImportNotes patientId={patientId} />
+
+                <section className="material-card border-border bg-card relative rounded-2xl border">
+                  <BeamOverlay radius={16} />
                   <div className="border-border flex flex-col gap-3 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex items-center gap-2">
@@ -702,7 +716,8 @@ function ClinicalPatientView({ params }: Props) {
 
                 <section className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
                   <div className="space-y-6">
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <div className="flex items-center gap-2">
                           <FolderPlus className="text-muted-foreground h-4 w-4" />
@@ -770,8 +785,9 @@ function ClinicalPatientView({ params }: Props) {
 
                     <section
                       id="encounter-form"
-                      className="material-card border-border bg-card scroll-mt-8 rounded-2xl border"
+                      className="material-card border-border bg-card relative scroll-mt-8 rounded-2xl border"
                     >
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <div className="flex items-center gap-2">
                           <FilePlus2 className="text-muted-foreground h-4 w-4" />
@@ -827,6 +843,20 @@ function ClinicalPatientView({ params }: Props) {
                               }
                               className="space-y-4"
                             >
+                              <NoteTools
+                                current={{
+                                  subjective,
+                                  objective,
+                                  assessment,
+                                  plan,
+                                }}
+                                onApply={(values) => {
+                                  setSubjective(values.subjective);
+                                  setObjective(values.objective);
+                                  setAssessment(values.assessment);
+                                  setPlan(values.plan);
+                                }}
+                              />
                               <div className="grid gap-4 sm:grid-cols-2">
                                 <Field
                                   id="encounter-chief-complaint"
@@ -881,6 +911,10 @@ function ClinicalPatientView({ params }: Props) {
                                   />
                                 </Field>
                               </div>
+                              <DiagnosisPicker
+                                values={diagnoses}
+                                onChange={setDiagnoses}
+                              />
                               <Field
                                 id="encounter-plan"
                                 label="Plan de atención"
@@ -946,7 +980,8 @@ function ClinicalPatientView({ params }: Props) {
                       </form>
                     </section>
 
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <h2 className="text-foreground text-sm font-semibold">
                           Línea de tiempo
@@ -1053,6 +1088,25 @@ function ClinicalPatientView({ params }: Props) {
                                 {encounter.assessment}
                               </p>
                             )}
+                            {encounter.diagnoses.length > 0 && (
+                              <div className="mt-2 text-sm">
+                                <p className="font-medium">
+                                  Diagnósticos CIE-10
+                                </p>
+                                <ul className="text-muted-foreground">
+                                  {encounter.diagnoses.map(
+                                    ({ code, description, isPrimary }) => (
+                                      <li key={code}>
+                                        {code} · {description}
+                                        {isPrimary
+                                          ? " · Principal"
+                                          : " · Secundario"}
+                                      </li>
+                                    ),
+                                  )}
+                                </ul>
+                              </div>
+                            )}
                             {encounter.plan && (
                               <p className="text-foreground mt-2 text-sm leading-6">
                                 <strong className="text-foreground font-medium">
@@ -1129,6 +1183,13 @@ function ClinicalPatientView({ params }: Props) {
                                             {prescription.voidReason}
                                           </p>
                                         )}
+                                        <div className="mt-2">
+                                          <DocumentDownloadButton
+                                            id={prescription.id}
+                                            kind="prescriptions"
+                                            physician
+                                          />
+                                        </div>
                                         {!prescription.voidedAt && (
                                           <Button
                                             type="button"
@@ -1203,117 +1264,28 @@ function ClinicalPatientView({ params }: Props) {
                                   )
                                 )}
                                 {prescriptionEncounterId === encounter.id && (
-                                  <form
-                                    className="border-border mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2"
-                                    onSubmit={(event) => {
-                                      event.preventDefault();
-                                      issuePrescription.mutate({
-                                        encounterId: encounter.id,
-                                        instructions:
-                                          prescriptionInstructions.trim() ||
-                                          undefined,
-                                        medications: [
-                                          {
-                                            name: medicationName.trim(),
-                                            dose: medicationDose.trim(),
-                                            route:
-                                              medicationRoute.trim() ||
-                                              undefined,
-                                            frequency:
-                                              medicationFrequency.trim(),
-                                            duration:
-                                              medicationDuration.trim() ||
-                                              undefined,
-                                          },
-                                        ],
-                                      });
+                                  <PrescriptionForm
+                                    encounterId={encounter.id}
+                                    onCancel={() =>
+                                      setPrescriptionEncounterId("")
+                                    }
+                                    onIssued={() => {
+                                      setPrescriptionEncounterId("");
+                                      toast.success(
+                                        "Receta emitida y visible para el paciente",
+                                      );
+                                      void invalidateTimeline();
                                     }}
-                                  >
-                                    <Input
-                                      aria-label="Medicamento"
-                                      placeholder="Medicamento"
-                                      required
-                                      maxLength={160}
-                                      value={medicationName}
-                                      onChange={(event) =>
-                                        setMedicationName(event.target.value)
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Dosis"
-                                      placeholder="Dosis"
-                                      required
-                                      maxLength={160}
-                                      value={medicationDose}
-                                      onChange={(event) =>
-                                        setMedicationDose(event.target.value)
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Vía de administración"
-                                      placeholder="Vía de administración"
-                                      maxLength={100}
-                                      value={medicationRoute}
-                                      onChange={(event) =>
-                                        setMedicationRoute(event.target.value)
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Frecuencia"
-                                      placeholder="Frecuencia"
-                                      required
-                                      maxLength={160}
-                                      value={medicationFrequency}
-                                      onChange={(event) =>
-                                        setMedicationFrequency(
-                                          event.target.value,
-                                        )
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Duración"
-                                      placeholder="Duración"
-                                      maxLength={160}
-                                      value={medicationDuration}
-                                      onChange={(event) =>
-                                        setMedicationDuration(
-                                          event.target.value,
-                                        )
-                                      }
-                                    />
-                                    <Input
-                                      aria-label="Indicaciones adicionales"
-                                      placeholder="Indicaciones adicionales"
-                                      maxLength={4000}
-                                      value={prescriptionInstructions}
-                                      onChange={(event) =>
-                                        setPrescriptionInstructions(
-                                          event.target.value,
-                                        )
-                                      }
-                                    />
-                                    <div className="flex justify-end gap-2 sm:col-span-2">
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                          setPrescriptionEncounterId("")
-                                        }
-                                      >
-                                        Cancelar
-                                      </Button>
-                                      <Button
-                                        type="submit"
-                                        size="sm"
-                                        disabled={issuePrescription.isPending}
-                                      >
-                                        Emitir y compartir con paciente
-                                      </Button>
-                                    </div>
-                                  </form>
+                                  />
                                 )}
                               </div>
+                            )}
+                            {encounter.status === "SIGNED" && (
+                              <ClinicalOrdersPanel
+                                encounterId={encounter.id}
+                                orders={encounter.clinicalOrders}
+                                onIssued={() => void invalidateTimeline()}
+                              />
                             )}
                             {encounter.amendments.map((amendment) => (
                               <div
@@ -1562,15 +1534,18 @@ function ClinicalPatientView({ params }: Props) {
                       episodeId={episodeId}
                       assessments={result.outcomeAssessments}
                     />
-                    <ObservationPanel
-                      patientId={patientId}
-                      episodeId={episodeId}
-                      observations={result.clinicalObservations}
-                    />
+                    <div id="clinical-vital-signs" className="scroll-mt-6">
+                      <ObservationPanel
+                        patientId={patientId}
+                        episodeId={episodeId}
+                        observations={result.clinicalObservations}
+                      />
+                    </div>
                   </div>
 
                   <aside className="space-y-6">
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <h2 className="text-foreground text-sm font-semibold">
                           Siguiente paso
@@ -1703,7 +1678,8 @@ function ClinicalPatientView({ params }: Props) {
                       </form>
                     </section>
 
-                    <section className="material-card border-border bg-card rounded-2xl border">
+                    <section className="material-card border-border bg-card relative rounded-2xl border">
+                      <BeamOverlay radius={16} />
                       <div className="border-border border-b px-5 py-4">
                         <h2 className="text-foreground text-sm font-semibold">
                           Registrar medición
@@ -1891,6 +1867,7 @@ function ClinicalPatientView({ params }: Props) {
                         subjective: subjective.trim() || null,
                         objective: objective.trim() || null,
                         assessment: assessment.trim() || null,
+                        diagnoses,
                         plan: plan.trim() || null,
                         patientSummary: patientSummary.trim() || null,
                       });
@@ -2000,7 +1977,8 @@ function OutcomeTrendPanel({
     .join(" ");
 
   return (
-    <section className="material-card border-border bg-card rounded-2xl border">
+    <section className="material-card border-border bg-card relative rounded-2xl border">
+      <BeamOverlay radius={16} />
       <div className="border-border border-b px-5 py-4">
         <h2 className="text-foreground text-sm font-semibold">
           Trayectoria de resultados

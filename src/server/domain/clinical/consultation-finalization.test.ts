@@ -180,7 +180,36 @@ describe("finalizing a consultation", () => {
     });
     expect(effects.completed).not.toHaveBeenCalled();
   });
+  it("allows a coded diagnosis to supply the assessment of a note", async () => {
+    const codedDraft = { ...draft, appointmentId: null, chiefComplaint: null };
+    const signed = {
+      ...codedDraft,
+      status: "SIGNED" as const,
+      signedAt: new Date(),
+    };
+    vi.spyOn(db.clinicalEncounter, "findFirst").mockResolvedValue(codedDraft);
+    vi.spyOn(db.encounterDiagnosis, "count").mockResolvedValue(1);
+    vi.spyOn(db.clinicalEncounter, "updateMany").mockResolvedValue({
+      count: 1,
+    });
+    vi.spyOn(db.clinicalEncounter, "findUniqueOrThrow").mockResolvedValue(
+      signed,
+    );
+    vi.spyOn(db.clinicalAuditEvent, "create").mockResolvedValue({
+      id: "audit",
+      clinicId: actor.clinicId,
+      patientId: draft.patientId,
+      actorUserId: actor.userId,
+      resourceType: "CLINICAL_ENCOUNTER",
+      resourceId: draft.id,
+      action: "CLINICAL_ENCOUNTER_SIGNED",
+      metadata: null,
+      createdAt: new Date(),
+    });
+    expect(await signClinicalEncounter(db, actor, draft.id)).toEqual(signed);
+  });
   it("rejects signing a completely empty clinical draft", async () => {
+    vi.spyOn(db.encounterDiagnosis, "count").mockResolvedValue(0);
     vi.spyOn(db.clinicalEncounter, "findFirst").mockResolvedValue({
       ...draft,
       chiefComplaint: null,

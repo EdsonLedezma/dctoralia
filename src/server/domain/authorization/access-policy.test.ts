@@ -6,6 +6,7 @@ import {
   doctorOwnedScheduleScope,
   doctorOwnedServiceScope,
   patientScopeForActor,
+  paymentClinicScope,
   patientSelfScopeForActor,
 } from "./access-policy";
 
@@ -85,5 +86,31 @@ describe("access-policy", () => {
     expect(
       patientSelfScopeForActor({ id: "admin-user", role: "ADMIN" }),
     ).toEqual({});
+  });
+});
+
+describe("access to clinic payments", () => {
+  const clinicId = "selected-clinic";
+
+  it.each(["OWNER", "ADMIN", "DOCTOR", "RECEPTIONIST"] as const)(
+    "uses the selected clinic for %s",
+    (membershipRole) => {
+      expect(
+        paymentClinicScope(
+          { id: "staff", role: "DOCTOR", clinicId: "other-clinic" },
+          { clinicId, membershipRole },
+        ),
+      ).toEqual({ clinicId });
+    },
+  );
+
+  it("requires membership even for a global admin and denies patient sessions", () => {
+    expect(paymentClinicScope({ id: "admin", role: "ADMIN" }, null)).toBeNull();
+    expect(
+      paymentClinicScope(
+        { id: "patient", role: "PATIENT" },
+        { clinicId, membershipRole: "OWNER" },
+      ),
+    ).toBeNull();
   });
 });

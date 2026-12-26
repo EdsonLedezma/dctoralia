@@ -23,6 +23,14 @@ const config = {
     });
     return webpackConfig;
   },
+  rewrites() {
+    return [
+      {
+        source: "/dashboard/admin/verificaciones",
+        destination: "/admin/verificaciones",
+      },
+    ];
+  },
   async headers() {
     const securityHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },

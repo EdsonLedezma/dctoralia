@@ -214,15 +214,15 @@ export function buildDemoData(now = new Date()) {
       "Consulta de seguimiento",
       "Valoración integral",
     ].entries()) {
+      const price = item.price + (serviceIndex === 2 ? 350 : serviceIndex === 1 ? -150 : 0);
       services.push({
         id: demoId(`service:${index}:${serviceIndex}`),
         doctorId,
         clinicId,
         name,
         description: `${name} de ${item.specialty.toLowerCase()}. Servicio ficticio de demostración.`,
-        price:
-          item.price +
-          (serviceIndex === 2 ? 350 : serviceIndex === 1 ? -150 : 0),
+        price,
+        priceCents: Math.round(price * 100),
         duration: serviceIndex === 2 ? 60 : 30,
         isActive: true,
         createdAt,
@@ -233,6 +233,8 @@ export function buildDemoData(now = new Date()) {
         id: demoId(`schedule:${index}:${weekday}`),
         doctorId,
         clinicId,
+        // Clinics with two sites need an explicit one, or no slots are offered.
+        locationId: demoId(`location:${item.clinic}:0`),
         dayOfWeek: weekday,
         startTime: "08:00",
         endTime: "19:00",

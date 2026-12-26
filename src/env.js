@@ -33,10 +33,8 @@ export const env = createEnv({
     STRIPE_PRICE_ENTERPRISE: z.string().startsWith("price_").optional(),
     STRIPE_PRICE_CUSTOM: z.string().startsWith("price_").optional(),
     VALIDATION_FEEDBACK_ENABLED: z.enum(["true", "false"]).default("true"),
-    VALIDATION_FEEDBACK_UNTIL: z
-      .string()
-      .datetime()
-      .default("2026-11-22T05:59:59Z"),
+    // Optional closing instant; without it feedback stays open while enabled.
+    VALIDATION_FEEDBACK_UNTIL: z.string().datetime().optional(),
     SENT_APPOINTMENT_CONFIRMATION_TEMPLATE: z.string().min(1).optional(),
     SENT_PORTAL_INVITATION_TEMPLATE: z.string().min(1).optional(),
     DEMO_MODE: z.enum(["true", "false"]).default("false"),
@@ -52,6 +50,7 @@ export const env = createEnv({
     VAPI_WEBHOOK_TOKEN: z.string().min(32).optional(),
     VAPI_WEBHOOK_CREDENTIAL_ID: z.string().uuid().optional(),
     CRON_SECRET: z.string().min(32).optional(),
+    SENTRY_DSN: z.string().url().optional(),
     UPSTASH_REDIS_REST_URL: z.string().url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
   },
@@ -62,6 +61,7 @@ export const env = createEnv({
    * `NEXT_PUBLIC_`.
    */
   client: {
+    NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: z.string().min(1).optional(),
     NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: z.string().min(1).optional(),
   },
@@ -71,6 +71,7 @@ export const env = createEnv({
    * middlewares) or client-side so we need to destruct manually.
    */
   runtimeEnv: {
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
     NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID,
@@ -114,6 +115,7 @@ export const env = createEnv({
     VAPI_WEBHOOK_TOKEN: process.env.VAPI_WEBHOOK_TOKEN,
     VAPI_WEBHOOK_CREDENTIAL_ID: process.env.VAPI_WEBHOOK_CREDENTIAL_ID,
     CRON_SECRET: process.env.CRON_SECRET,
+    SENTRY_DSN: process.env.SENTRY_DSN,
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
   },

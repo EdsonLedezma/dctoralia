@@ -1,17 +1,25 @@
 import * as React from "react";
 
+import { BeamBorder } from "~/components/liquid-metal/beam-border";
 import { cn } from "~/lib/utils";
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+function Card({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"div">, "ref">) {
   return (
-    <div
+    <BeamBorder
       data-slot="card"
+      strength={0.6}
       className={cn(
         "material-card text-card-foreground flex flex-col gap-4 rounded-2xl border py-4",
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </BeamBorder>
   );
 }
 

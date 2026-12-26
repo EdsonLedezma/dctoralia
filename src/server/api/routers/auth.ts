@@ -97,6 +97,7 @@ export const authRouter = createTRPCRouter({
                     create: {
                       specialty: specialty.trim(),
                       license: license.trim(),
+                      licenseVerificationStatus: "PENDING",
                       phone,
                     },
                   },

@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { BeamOverlay } from "~/components/liquid-metal/beam-border";
 
 type Timeline = NonNullable<
   RouterOutputs["clinical"]["patientTimeline"]["result"]
@@ -176,7 +177,8 @@ export function ObservationPanel({
   }
 
   return (
-    <section className="material-card border-border bg-card overflow-hidden rounded-2xl border">
+    <section className="material-card border-border bg-card relative overflow-hidden rounded-2xl border">
+      <BeamOverlay radius={16} />
       <div className="border-border flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
         <div>
           <div className="flex items-center gap-2">

@@ -4,10 +4,36 @@ import {
   bookingPhone,
   calendarDate,
 } from "./guest-booking.schema";
-import { bookingInstant } from "./guest-booking";
+import type { PrismaClient } from "@prisma/client";
+import { bookingInstant, createGuestBooking } from "./guest-booking";
 vi.mock("~/env", () => ({ env: {} }));
 const id = "cl123456789012345678901234";
 describe("guest booking boundary", () => {
+  it("selects only verified doctors in the public booking transaction", async () => {
+    const findFirst = vi.fn().mockResolvedValue(null);
+    const db = {
+      $transaction: (
+        run: (tx: { doctor: { findFirst: typeof findFirst } }) => unknown,
+      ) => run({ doctor: { findFirst } }),
+    } as unknown as PrismaClient;
+    const input = bookingInput.parse({
+      name: "Paciente",
+      phone: "5512345678",
+      doctorId: id,
+      serviceId: id,
+      date: "2026-12-01",
+      time: "10:00",
+    });
+
+    await expect(
+      createGuestBooking(db, input, { publicRequest: true }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id, licenseVerificationStatus: "VERIFIED" },
+      }),
+    );
+  });
   it("normalizes a Mexican phone without creating an identity claim", () => {
     expect(bookingPhone.parse("55 1234 5678")).toBe("+525512345678");
     expect(bookingPhone.safeParse("sin teléfono").success).toBe(false);
