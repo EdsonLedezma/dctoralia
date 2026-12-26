@@ -1,4 +1,7 @@
+import { videoMessageReference } from "../telemedicine/messaging";
+import { videoEnabled } from "../telemedicine/modality";
 import type { Prisma } from "@prisma/client";
+import { clinicPrivacyHref } from "~/lib/legal/clinic-privacy";
 import { enqueueMessage } from "~/server/domain/messaging/outbox";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
 
@@ -11,6 +14,7 @@ export async function queueAppointmentConfirmation(
     patientId: string;
     date: Date;
     time: string;
+    modality?: "PRESENCIAL" | "VIDEO";
     locationName?: string | null;
     locationAddress?: string | null;
     locationDirections?: string | null;
@@ -20,6 +24,9 @@ export async function queueAppointmentConfirmation(
 ) {
   if (!appointment.clinicId) return { queued: false };
   const { env } = await import("~/env");
+  const video = appointment.modality === "VIDEO";
+  if (video && (!videoEnabled() || !env.APP_URL || !env.AUTH_SECRET))
+    return { queued: false };
   const [settings, patient, doctor, clinic, consent] = await Promise.all([
     tx.doctorBookingSettings.findUnique({
       where: { doctorId: appointment.doctorId },
@@ -34,7 +41,12 @@ export async function queueAppointmentConfirmation(
     }),
     tx.clinic.findUnique({
       where: { id: appointment.clinicId },
-      select: { timezone: true, name: true },
+      select: {
+        timezone: true,
+        name: true,
+        slug: true,
+        privacyNotices: { take: 1, select: { version: true } },
+      },
     }),
     tx.patientMessageConsent.findFirst({
       where: {
@@ -52,9 +64,10 @@ export async function queueAppointmentConfirmation(
   const supportPhone = normalizeVoicePhone(
     settings?.supportPhone ?? doctor?.phone ?? "",
   );
-  const template =
-    settings?.confirmationTemplate ??
-    env.SENT_APPOINTMENT_CONFIRMATION_TEMPLATE;
+  const template = video
+    ? env.SENT_VIDEO_CONFIRMATION_TEMPLATE
+    : (settings?.confirmationTemplate ??
+      env.SENT_APPOINTMENT_CONFIRMATION_TEMPLATE);
   if (
     !phone ||
     !supportPhone ||
@@ -82,12 +95,24 @@ export async function queueAppointmentConfirmation(
       }).format(appointment.date),
       appointment_time: appointment.time,
       contact_phone: supportPhone,
-      location_name: appointment.locationName ?? clinic.name,
-      location_address: appointment.locationAddress ?? "",
-      location_directions: appointment.locationDirections ?? "",
-      location_maps_url: appointment.locationAddress
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.locationLatitude != null && appointment.locationLongitude != null ? `${appointment.locationLatitude},${appointment.locationLongitude}` : appointment.locationAddress)}`
-        : "",
+      ...(video
+        ? videoMessageReference({
+            ...appointment,
+            clinicId: appointment.clinicId,
+          })
+        : {
+            location_name: appointment.locationName ?? clinic.name,
+            location_address: appointment.locationAddress ?? "",
+            location_directions: appointment.locationDirections ?? "",
+            location_maps_url: appointment.locationAddress
+              ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appointment.locationLatitude != null && appointment.locationLongitude != null ? `${appointment.locationLatitude},${appointment.locationLongitude}` : appointment.locationAddress)}`
+              : "",
+          }),
+      // Approved templates may link the responsible clinic's privacy notice.
+      privacy_notice_url:
+        env.APP_URL && clinic.privacyNotices.length
+          ? new URL(clinicPrivacyHref(clinic.slug), env.APP_URL).toString()
+          : "",
     },
     idempotencyKey: `appointment-confirmed:${appointment.id}:${appointment.date.toISOString().slice(0, 10)}:${appointment.time}`,
     correlationId: appointment.id,

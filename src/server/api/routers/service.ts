@@ -1,3 +1,8 @@
+import {
+  modalityAvailable,
+  offeredModalities,
+  videoEnabled,
+} from "~/server/domain/telemedicine/modality";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
@@ -7,6 +12,7 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { doctorOwnedServiceScope } from "~/server/domain/authorization/access-policy";
+import { validDeposit } from "~/server/domain/payments/deposit";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 
 const servicePrice = z.number().finite().min(0).max(21_474_836.47);
@@ -15,10 +21,13 @@ function toPriceCents(price: number) {
   return new Prisma.Decimal(price).mul(100).round().toNumber();
 }
 
+const modalitySchema = z.enum(["PRESENCIAL", "VIDEO"]);
+
 const serviceIdSchema = z.object({ id: z.string().min(1) });
 
 const createServiceSchema = z.object({
   doctorId: z.string().optional(),
+  modality: modalitySchema.optional(),
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().min(2).max(1_000),
   price: servicePrice,
@@ -43,6 +52,8 @@ function manageableServiceWhere(
 }
 
 export const useService = createTRPCRouter({
+  videoEnabled: protectedProcedure.query(() => videoEnabled()),
+
   publicGetByDoctor: publicProcedure
     .input(z.object({ doctorId: z.string().min(1) }))
     .query(async ({ input, ctx }) => {
@@ -51,6 +62,7 @@ export const useService = createTRPCRouter({
           where: {
             doctorId: input.doctorId,
             isActive: true,
+            ...offeredModalities(),
             doctor: { licenseVerificationStatus: "VERIFIED" },
           },
           orderBy: { name: "asc" },
@@ -60,6 +72,7 @@ export const useService = createTRPCRouter({
             description: true,
             price: true,
             duration: true,
+            modality: true,
             isActive: true,
           },
         });
@@ -115,6 +128,13 @@ export const useService = createTRPCRouter({
   create: protectedProcedure
     .input(createServiceSchema)
     .mutation(async ({ input, ctx }) => {
+      if (!modalityAvailable(input.modality)) {
+        return trpcFailure(
+          "VIDEO_UNAVAILABLE",
+          "La consulta por video no está disponible",
+          400,
+        );
+      }
       if (ctx.session.user.role !== "DOCTOR") {
         return trpcFailure(
           "FORBIDDEN",
@@ -126,7 +146,7 @@ export const useService = createTRPCRouter({
       try {
         const doctor = await ctx.db.doctor.findUnique({
           where: { userId: ctx.session.user.id },
-          select: { id: true },
+          select: { id: true, clinicId: true },
         });
 
         if (!doctor) {
@@ -140,11 +160,15 @@ export const useService = createTRPCRouter({
         const service = await ctx.db.service.create({
           data: {
             doctorId: doctor.id,
+            ...(input.modality === "VIDEO"
+              ? { clinicId: doctor.clinicId }
+              : {}),
             name: input.name,
             description: input.description,
             price: input.price,
             priceCents: toPriceCents(input.price),
             duration: input.duration,
+            modality: input.modality,
           },
         });
 
@@ -239,6 +263,7 @@ export const useService = createTRPCRouter({
   update: protectedProcedure
     .input(
       serviceIdSchema.extend({
+        modality: modalitySchema.optional(),
         name: z.string().trim().min(2).max(120),
         description: z.string().trim().min(2).max(1_000),
         price: servicePrice,
@@ -246,6 +271,13 @@ export const useService = createTRPCRouter({
       }),
     )
     .mutation(async ({ input, ctx }) => {
+      if (!modalityAvailable(input.modality)) {
+        return trpcFailure(
+          "VIDEO_UNAVAILABLE",
+          "La consulta por video no está disponible",
+          400,
+        );
+      }
       const where = manageableServiceWhere(ctx.session.user, input.id);
       if (!where) {
         return trpcFailure(
@@ -258,7 +290,13 @@ export const useService = createTRPCRouter({
       try {
         const ownedService = await ctx.db.service.findFirst({
           where,
-          select: { id: true },
+          select: {
+            id: true,
+            depositMode: true,
+            depositValue: true,
+            clinicId: true,
+            doctor: { select: { clinicId: true } },
+          },
         });
         if (!ownedService) {
           return trpcFailure(
@@ -268,14 +306,36 @@ export const useService = createTRPCRouter({
           );
         }
 
+        const priceCents = toPriceCents(input.price);
+        if (
+          !validDeposit(
+            priceCents,
+            ownedService.depositMode,
+            ownedService.depositValue,
+          )
+        )
+          return trpcFailure(
+            "INVALID_DEPOSIT",
+            "Ajusta el anticipo en Consultorio antes de cambiar el precio.",
+            409,
+          );
         const service = await ctx.db.service.update({
-          where: { id: ownedService.id },
+          where: {
+            ...where,
+            id: ownedService.id,
+            depositMode: ownedService.depositMode,
+            depositValue: ownedService.depositValue,
+          },
           data: {
             name: input.name,
             description: input.description,
             price: input.price,
-            priceCents: toPriceCents(input.price),
+            priceCents,
             duration: input.duration,
+            modality: input.modality,
+            ...(input.modality === "VIDEO" && !ownedService.clinicId
+              ? { clinicId: ownedService.doctor.clinicId }
+              : {}),
           },
         });
 
@@ -391,7 +451,7 @@ export const useService = createTRPCRouter({
       try {
         const ownedService = await ctx.db.service.findFirst({
           where,
-          select: { id: true },
+          select: { id: true, depositMode: true, depositValue: true },
         });
         if (!ownedService) {
           return trpcFailure(
@@ -401,9 +461,27 @@ export const useService = createTRPCRouter({
           );
         }
 
+        const priceCents = toPriceCents(input.price);
+        if (
+          !validDeposit(
+            priceCents,
+            ownedService.depositMode,
+            ownedService.depositValue,
+          )
+        )
+          return trpcFailure(
+            "INVALID_DEPOSIT",
+            "Ajusta el anticipo en Consultorio antes de cambiar el precio.",
+            409,
+          );
         const service = await ctx.db.service.update({
-          where: { id: ownedService.id },
-          data: { price: input.price, priceCents: toPriceCents(input.price) },
+          where: {
+            ...where,
+            id: ownedService.id,
+            depositMode: ownedService.depositMode,
+            depositValue: ownedService.depositValue,
+          },
+          data: { price: input.price, priceCents },
           select: { price: true },
         });
         return trpcSuccess(service.price, "Precio actualizado correctamente");

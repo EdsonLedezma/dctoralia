@@ -48,6 +48,8 @@ declare module "pdfkit" {
         lineGap?: number;
         paragraphGap?: number;
         continued?: boolean;
+        link?: string;
+        underline?: boolean;
       },
     ): this;
     heightOfString(
@@ -58,7 +60,7 @@ declare module "pdfkit" {
       source: Buffer,
       x: number,
       y: number,
-      options?: { fit?: [number, number] },
+      options?: { fit?: [number, number]; width?: number; link?: string },
     ): this;
     moveDown(lines?: number): this;
     addPage(): this;

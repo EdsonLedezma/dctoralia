@@ -26,6 +26,7 @@ export function ProfessionalProfileCard() {
     const values = {
       degreeInstitution: String(fields.get("degreeInstitution") ?? "").trim(),
       specialtyLicense: String(fields.get("specialtyLicense") ?? "").trim(),
+      signatureRfc: String(fields.get("signatureRfc") ?? "").trim(),
       specialtyInstitution: String(
         fields.get("specialtyInstitution") ?? "",
       ).trim(),
@@ -115,6 +116,20 @@ export function ProfessionalProfileCard() {
                     defaultValue={profile.specialtyInstitution}
                   />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="signature-rfc">
+                  RFC para e.firma (opcional)
+                </Label>
+                <Input
+                  id="signature-rfc"
+                  name="signatureRfc"
+                  maxLength={13}
+                  minLength={13}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  defaultValue={profile.signatureRfc}
+                />
               </div>
               {result && (
                 <p role={result.error ? "alert" : "status"} className="text-sm">

@@ -38,6 +38,8 @@ import { api, type RouterOutputs } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 import { InviteDoctorDialog } from "./invite-doctor-dialog";
 import { LocationDialog, type LocationDraft } from "./location-dialog";
+import { Suspense } from "react";
+import { StripeConnectSettings } from "./stripe-connect-settings";
 import { BillingSettings } from "./billing-settings";
 import { CreateWorkspaceForm } from "./create-workspace-form";
 import { CalendarSubscription } from "~/components/appointments/calendar-subscription";
@@ -524,6 +526,12 @@ export function WorkspaceView({
           </>
         )}
         {workspace.membershipRole === "OWNER" && <BillingSettings />}
+        {externalIntegrationsEnabled &&
+          ["OWNER", "ADMIN"].includes(workspace.membershipRole) && (
+            <Suspense>
+              <StripeConnectSettings />
+            </Suspense>
+          )}
         {externalIntegrationsEnabled &&
           workspace.membershipRole === "OWNER" && <MessagingSettings />}
         {externalIntegrationsEnabled && <VoiceAgentSettings />}

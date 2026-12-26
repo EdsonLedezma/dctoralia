@@ -10,6 +10,10 @@ import {
 } from "~/server/domain/clinical/export";
 import { PdfDependencyError } from "~/server/domain/clinical/pdf-template";
 import { resolveWorkspaceContext } from "~/server/domain/workspaces/workspace-context";
+import {
+  getProcessorAccess,
+  PROCESSOR_REQUIRED_MESSAGE,
+} from "~/server/domain/clinic-legal/processor";
 import { enforceRateLimit } from "~/server/security/rate-limit";
 
 export const runtime = "nodejs";
@@ -68,6 +72,11 @@ export async function POST(
     workspace,
   });
   if (!actor) return new NextResponse(null, { status: 403 });
+  if (workspace && !(await getProcessorAccess(db, workspace.clinicId)).allowed)
+    return NextResponse.json(
+      { error: PROCESSOR_REQUIRED_MESSAGE },
+      { status: 412, headers: { "Cache-Control": "no-store" } },
+    );
 
   try {
     const exported = await generateClinicalExport(db, actor, patientId.data);

@@ -42,7 +42,7 @@ function timestamp(date: Date) {
   return date.toISOString().replace(/[-:]|\.\d{3}/g, "");
 }
 
-function patientInitials(name: string) {
+export function patientInitials(name: string) {
   return name
     .match(/[\p{L}][\p{L}\p{M}]*/gu)
     ?.slice(0, 4)
@@ -60,6 +60,7 @@ export type CalendarAppointment = {
   patientName: string;
   locationName: string | null;
   timeZone: string | null;
+  videoUrl?: string;
 };
 
 export function buildCalendarFeed(
@@ -101,6 +102,12 @@ export function buildCalendarFeed(
       `STATUS:${appointment.status === "CONFIRMED" ? "CONFIRMED" : "TENTATIVE"}`,
       "CLASS:PRIVATE",
     );
+    if (appointment.videoUrl) {
+      lines.push(
+        `URL:${appointment.videoUrl}`,
+        `DESCRIPTION:${escapeIcsText("Consulta por video. Abre la sala: " + appointment.videoUrl)}`,
+      );
+    }
     if (appointment.locationName)
       lines.push(`LOCATION:${escapeIcsText(appointment.locationName)}`);
     lines.push("END:VEVENT");

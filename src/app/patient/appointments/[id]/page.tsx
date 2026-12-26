@@ -18,6 +18,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { api, type RouterOutputs } from "~/trpc/react";
 import DashboardWrapper from "~/components/auth/DashboardWrapper";
+import { ClinicPrivacyLink } from "~/components/legal/clinic-privacy-link";
 
 type Appointment = Exclude<
   RouterOutputs["appointments"]["getById"]["result"],
@@ -101,6 +102,9 @@ export default function PatientAppointmentDetailPage() {
 }
 
 function AppointmentContent({ appointment }: { appointment: Appointment }) {
+  const { data: videoEnabled } = api.services.videoEnabled.useQuery(undefined, {
+    enabled: appointment.modality === "VIDEO",
+  });
   const doctorName = appointment.doctor?.user?.name ?? "Doctor";
   const doctorEmail = appointment.doctor?.user?.email;
   const doctorPhone =
@@ -128,9 +132,20 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
               con {doctorName}
             </p>
           </div>
-          <Badge className={statusClasses[appointment.status]}>
-            {statusLabels[appointment.status]}
-          </Badge>
+          <div className="flex flex-wrap gap-2">
+            <Badge className={statusClasses[appointment.status]}>
+              {statusLabels[appointment.status]}
+            </Badge>
+            {appointment.refundPending ? (
+              <Badge variant="outline">Reembolso en proceso</Badge>
+            ) : appointment.payments.some((payment) => !payment.voidedAt) ? (
+              <Badge variant="outline">Pagado en línea</Badge>
+            ) : (
+              appointment.payments.length > 0 && (
+                <Badge variant="outline">Anticipo reembolsado</Badge>
+              )
+            )}
+          </div>
         </div>
       </section>
 
@@ -152,20 +167,37 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
       </div>
 
       <InfoSection title="Dónde será tu consulta">
-        <AppointmentLocation
-          location={{
-            name: appointment.locationName ?? appointment.location?.name,
-            address:
-              appointment.locationAddress ?? appointment.location?.address,
-            directions:
-              appointment.locationDirections ??
-              appointment.location?.directions,
-            latitude:
-              appointment.locationLatitude ?? appointment.location?.latitude,
-            longitude:
-              appointment.locationLongitude ?? appointment.location?.longitude,
-          }}
-        />
+        {appointment.modality === "VIDEO" ? (
+          <div className="space-y-2">
+            <p className="text-sm">Consulta por video</p>
+            {videoEnabled && appointment.status === "CONFIRMED" && (
+              <Button asChild>
+                <a href={`/consulta/${appointment.id}`}>Abrir sala de espera</a>
+              </Button>
+            )}
+            {appointment.status === "COMPLETED" && (
+              <Button variant="outline" asChild>
+                <Link href="/patient/medical-history">Ver mis recetas</Link>
+              </Button>
+            )}
+          </div>
+        ) : (
+          <AppointmentLocation
+            location={{
+              name: appointment.locationName ?? appointment.location?.name,
+              address:
+                appointment.locationAddress ?? appointment.location?.address,
+              directions:
+                appointment.locationDirections ??
+                appointment.location?.directions,
+              latitude:
+                appointment.locationLatitude ?? appointment.location?.latitude,
+              longitude:
+                appointment.locationLongitude ??
+                appointment.location?.longitude,
+            }}
+          />
+        )}
       </InfoSection>
       <InfoSection title="Motivo y notas">
         <div className="text-muted-foreground flex items-start gap-2 text-sm">
@@ -245,6 +277,10 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
             </p>
           )}
         </div>
+        <ClinicPrivacyLink
+          doctorId={appointment.doctorId}
+          clinicId={appointment.clinicId}
+        />
       </InfoSection>
 
       {(appointment.status === "PENDING" ||

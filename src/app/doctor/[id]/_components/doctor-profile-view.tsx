@@ -264,7 +264,10 @@ export function DoctorProfileView() {
                         )}
                         <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
                           <Clock3 className="h-3.5 w-3.5" />
-                          {service.duration} minutos
+                          {service.duration} minutos ·{" "}
+                          {service.modality === "VIDEO"
+                            ? "Por video"
+                            : "Presencial"}
                         </p>
                       </div>
                       <div className="flex items-center justify-between gap-4 sm:block sm:text-right">

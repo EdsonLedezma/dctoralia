@@ -1,3 +1,8 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
+import {
+  paymentHold,
+  startDepositCheckout,
+} from "~/server/integrations/stripe/connect-checkout";
 import { bookingLocationSnapshot } from "./assigned-consultorio";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
@@ -31,8 +36,12 @@ export async function createGuestBooking(
     existingPatientId?: string;
     publicRequest: boolean;
   },
-) {
-  return db.$transaction(
+): Promise<{
+  id: string;
+  status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+  checkoutUrl?: string;
+}> {
+  const reservation = await db.$transaction(
     async (tx) => {
       const doctor = await tx.doctor.findFirst({
         where: {
@@ -78,8 +87,9 @@ export async function createGuestBooking(
           doctorId: doctor.id,
           clinicId: doctor.clinicId,
           isActive: true,
+          ...offeredModalities(),
         },
-        select: { duration: true },
+        select: { duration: true, modality: true },
       });
       if (!service || service.duration <= 0)
         throw new GuestBookingError("Servicio no disponible.", 404);
@@ -89,11 +99,11 @@ export async function createGuestBooking(
         clinicId: doctor.clinicId,
         startDate: input.date,
         duration: service.duration,
+        modality: service.modality,
         candidateTime: input.time,
         now,
       });
-      const location = slot?.block.location;
-      if (!slot?.available || !location?.address)
+      if (!slot?.available)
         throw new GuestBookingError(
           "Ese horario no está disponible. Elige otro.",
           409,
@@ -190,17 +200,30 @@ export async function createGuestBooking(
           });
         }
       }
+      const hold = context.publicRequest
+        ? await paymentHold(
+            tx,
+            {
+              id: input.serviceId,
+              doctorId: doctor.id,
+              clinicId: doctor.clinicId,
+            },
+            input.payDeposit ?? false,
+          )
+        : undefined;
       const appointment = await tx.appointment.create({
         data: {
           doctorId: doctor.id,
           clinicId: doctor.clinicId,
           patientId: patient.id,
           serviceId: input.serviceId,
-          ...bookingLocationSnapshot(location),
+          ...bookingLocationSnapshot(slot.block.location),
           date: day,
           time: input.time,
           duration: service.duration,
+          modality: service.modality,
           status: "PENDING",
+          ...hold,
           reason:
             input.intake?.symptoms.slice(0, 500) ??
             "Cita registrada por recepción",
@@ -227,23 +250,47 @@ export async function createGuestBooking(
           },
         },
       });
-      await tx.notification.create({
-        data: {
-          recipientUserId: doctor.userId,
-          clinicId: doctor.clinicId,
-          doctorId: doctor.id,
-          patientId: patient.id,
-          appointmentId: appointment.id,
-          type: "APPOINTMENT_BOOKED",
-          title: "Nueva solicitud de cita",
-          message: `Solicitud para el ${input.date} a las ${input.time}.`,
-        },
-      });
-      return appointment;
+      if (!hold)
+        await tx.notification.create({
+          data: {
+            recipientUserId: doctor.userId,
+            clinicId: doctor.clinicId,
+            doctorId: doctor.id,
+            patientId: patient.id,
+            appointmentId: appointment.id,
+            type: "APPOINTMENT_BOOKED",
+            title: "Nueva solicitud de cita",
+            message: `Solicitud para el ${input.date} a las ${input.time}.`,
+          },
+        });
+      return {
+        appointment,
+        hold,
+        clinicId: doctor.clinicId,
+        doctorId: doctor.id,
+      };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       timeout: 10000,
     },
   );
+  const { appointment, hold, clinicId, doctorId } = reservation;
+  let checkoutUrl: string | null = null;
+  if (hold) {
+    try {
+      checkoutUrl = await startDepositCheckout(db, {
+        ...hold,
+        id: appointment.id,
+        clinicId,
+        doctorId,
+      });
+    } catch {
+      throw new GuestBookingError(
+        "No se pudo abrir el pago del anticipo. Intenta reservar de nuevo.",
+        503,
+      );
+    }
+  }
+  return checkoutUrl ? { ...appointment, checkoutUrl } : appointment;
 }

@@ -40,6 +40,10 @@ export function ProductShell({
     undefined,
     { staleTime: 30_000, refetchInterval: 60_000 },
   );
+  const { data: privacyAlertCount } = api.clinicLegal.arcoAlerts.useQuery(
+    undefined,
+    { enabled: role === "DOCTOR", staleTime: 60_000, refetchInterval: 300_000 },
+  );
   const selectWorkspaceMutation = api.workspace.select.useMutation();
   const [switching, setSwitching] = useState(false);
   const workspaces = workspacesQuery.data?.result?.workspaces ?? [];
@@ -83,6 +87,7 @@ export function ProductShell({
       workspaces={workspaces}
       activeClinicId={activeClinicId}
       unreadCount={unreadCountRes?.result ?? 0}
+      privacyAlertCount={privacyAlertCount ?? 0}
       workspaceSwitching={switching}
       onWorkspaceSelect={(clinicId) => void selectWorkspace(clinicId)}
       onSignOut={() => void signOut({ callbackUrl: "/" })}

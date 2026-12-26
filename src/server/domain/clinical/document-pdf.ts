@@ -1,10 +1,20 @@
 import PDFDocument from "pdfkit";
+import QRCode from "qrcode";
 
 import type { ClinicalDocumentContent } from "./document-content";
 
 export async function renderClinicalDocumentPdf(
   content: ClinicalDocumentContent,
   images: { signature?: Buffer; logo?: Buffer } = {},
+  electronicSignature?: {
+    signerName: string;
+    rfc: string;
+    serialNumber: string;
+    signedAt: Date;
+    digest: string;
+    verification: "VERIFIED" | "CHAIN_UNVERIFIED";
+    url: string;
+  },
 ) {
   const margin = 48;
   const doc = new PDFDocument({
@@ -52,7 +62,53 @@ export async function renderClinicalDocumentPdf(
       for (const line of section.lines) write(line);
     }
 
-    if (!content.voided) {
+    if (electronicSignature) {
+      const qr = await QRCode.toBuffer(electronicSignature.url);
+      room(135);
+      doc.moveDown();
+      write("Firmado electrónicamente con e.firma", 12, true);
+      const y = doc.y;
+      doc.image(qr, margin + width - 95, y, {
+        width: 95,
+        link: electronicSignature.url,
+      });
+      const signerWidth = width - 112;
+      doc.font("Helvetica").fontSize(10);
+      doc.text(electronicSignature.signerName, margin, y, {
+        width: signerWidth,
+      });
+      doc.text(`RFC: ${electronicSignature.rfc}`, margin, doc.y, {
+        width: signerWidth,
+      });
+      doc.text(
+        `Serie del certificado: ${electronicSignature.serialNumber}`,
+        margin,
+        doc.y,
+        { width: signerWidth },
+      );
+      doc.text(
+        `Fecha de firma: ${electronicSignature.signedAt.toISOString().slice(0, 19).replace("T", " ")} UTC`,
+        margin,
+        doc.y,
+        { width: signerWidth },
+      );
+      doc.text(
+        `SHA-256: ${electronicSignature.digest.slice(0, 16)}…`,
+        margin,
+        doc.y,
+        { width: signerWidth },
+      );
+      if (electronicSignature.verification === "CHAIN_UNVERIFIED") {
+        doc.text("Cadena no verificada al registrar la firma", margin, doc.y, {
+          width: signerWidth,
+        });
+      }
+      doc.text("Verificar firma", margin, doc.y, {
+        width: signerWidth,
+        link: electronicSignature.url,
+        underline: true,
+      });
+    } else if (!content.voided) {
       room(108);
       doc.y += 16;
       if (images.signature) {

@@ -28,13 +28,13 @@ type BookableLocation = LocationCandidate & {
   longitude: number | null;
 };
 
-export function bookingLocationSnapshot(location: BookableLocation) {
+export function bookingLocationSnapshot(location: BookableLocation | null) {
   return {
-    locationId: location.id,
-    locationName: location.name,
-    locationAddress: location.address,
-    locationDirections: location.directions,
-    locationLatitude: location.latitude,
-    locationLongitude: location.longitude,
+    locationId: location?.id ?? null,
+    locationName: location?.name ?? null,
+    locationAddress: location?.address ?? null,
+    locationDirections: location?.directions ?? null,
+    locationLatitude: location?.latitude ?? null,
+    locationLongitude: location?.longitude ?? null,
   };
 }

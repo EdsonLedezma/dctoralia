@@ -13,10 +13,12 @@ import {
   Bell,
   Building2,
   CalendarDays,
+  ChartNoAxesColumn,
   ChevronDown,
   Clock3,
   FileText,
   LayoutDashboard,
+  ListOrdered,
   LogOut,
   MoreHorizontal,
   PanelLeftClose,
@@ -24,6 +26,7 @@ import {
   Receipt,
   Search,
   Settings,
+  ShieldCheck,
   Users,
   WalletCards,
 } from "lucide-react";
@@ -73,11 +76,13 @@ const doctorNav: NavItem[] = [
     icon: Activity,
   },
   { label: "Caja", href: "/dashboard/caja", icon: Receipt },
+  { label: "Reportes", href: "/dashboard/reportes", icon: ChartNoAxesColumn },
   { label: "Consultorio", href: "/dashboard/workspace", icon: Building2 },
   { label: "Servicios", href: "/dashboard/services", icon: WalletCards },
   { label: "Horarios", href: "/dashboard/schedule", icon: Clock3 },
   { label: "Notificaciones", href: "/dashboard/notifications", icon: Bell },
   { label: "Perfil", href: "/dashboard/profile", icon: Settings },
+  { label: "Privacidad", href: "/dashboard/privacidad", icon: ShieldCheck },
 ];
 
 const patientNav: NavItem[] = [
@@ -86,12 +91,18 @@ const patientNav: NavItem[] = [
   { label: "Mis estudios", href: "/patient/studies", icon: FileText },
   { label: "Buscar doctores", href: "/patient/doctors", icon: Search },
   {
+    label: "Lista de espera",
+    href: "/patient/lista-de-espera",
+    icon: ListOrdered,
+  },
+  {
     label: "Historial médico",
     href: "/patient/medical-history",
     icon: FileText,
   },
   { label: "Notificaciones", href: "/patient/notifications", icon: Bell },
   { label: "Mi perfil", href: "/patient/profile", icon: Settings },
+  { label: "Privacidad", href: "/patient/privacidad", icon: ShieldCheck },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -104,14 +115,23 @@ function NavLink({
   item,
   pathname,
   notificationCount = 0,
+  privacyAlertCount = 0,
   collapsed = false,
 }: {
   item: NavItem;
   pathname: string;
   notificationCount?: number;
+  /** ARCO requests overdue or due within three business days. */
+  privacyAlertCount?: number;
   collapsed?: boolean;
 }) {
   const active = isActive(pathname, item.href);
+  const badge =
+    item.icon === Bell
+      ? notificationCount
+      : item.href === "/dashboard/privacidad"
+        ? privacyAlertCount
+        : 0;
   const Icon = item.icon;
 
   return (
@@ -131,13 +151,12 @@ function NavLink({
         strokeWidth={active ? 2.1 : 1.8}
       />
       {!collapsed && <span className="truncate">{item.label}</span>}
-      {item.icon === Bell &&
-        notificationCount > 0 &&
+      {badge > 0 &&
         (collapsed ? (
           <span className="bg-sidebar-foreground absolute top-1.5 right-1.5 size-1.5 rounded-full" />
         ) : (
           <span className="bg-sidebar-foreground text-sidebar ml-auto min-w-5 rounded-full px-1 text-center text-[10px] leading-5 font-semibold">
-            {notificationCount > 9 ? "9+" : notificationCount}
+            {badge > 9 ? "9+" : badge}
           </span>
         ))}
     </Link>
@@ -258,6 +277,7 @@ export function ProductShellView({
   workspaces: workspaceOptions,
   activeClinicId,
   unreadCount,
+  privacyAlertCount = 0,
   workspaceSwitching = false,
   onWorkspaceSelect,
   onSignOut,
@@ -271,6 +291,7 @@ export function ProductShellView({
   workspaces: WorkspaceOption[];
   activeClinicId: string | null;
   unreadCount: number;
+  privacyAlertCount?: number;
   workspaceSwitching?: boolean;
   onWorkspaceSelect: (clinicId: string) => void;
   onSignOut: () => void;
@@ -493,6 +514,7 @@ export function ProductShellView({
               item={item}
               pathname={pathname}
               notificationCount={unreadCount}
+              privacyAlertCount={privacyAlertCount}
               collapsed={sidebarCollapsed}
             />
           ))}
@@ -503,6 +525,7 @@ export function ProductShellView({
               item={item}
               pathname={pathname}
               notificationCount={unreadCount}
+              privacyAlertCount={privacyAlertCount}
               collapsed={sidebarCollapsed}
             />
           ))}

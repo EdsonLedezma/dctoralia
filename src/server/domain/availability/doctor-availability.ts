@@ -1,7 +1,13 @@
-import type { AppointmentStatus, Prisma } from "@prisma/client";
+import type {
+  AppointmentStatus,
+  Prisma,
+  ServiceModality,
+} from "@prisma/client";
+import { modalityAvailable } from "../telemedicine/modality";
 import { assignedConsultorio } from "../booking/assigned-consultorio";
 import { calculateAvailability } from "./availability";
 import { localDate, resolveTimeZone, shiftDay } from "./clinic-time";
+import { getExternalBusyBlocks } from "../google-calendar/external-busy";
 
 export const bookingStatuses = [
   "PENDING",
@@ -25,9 +31,16 @@ export function bookableBlocks<
   L extends Prisma.ClinicLocationGetPayload<{
     select: typeof availabilityLocationSelect;
   }>,
->(blocks: readonly T[], locations: readonly L[], clinicId: string) {
-  return blocks.flatMap((block) => {
+>(
+  blocks: readonly T[],
+  locations: readonly L[],
+  clinicId: string,
+  modality: ServiceModality = "PRESENCIAL",
+) {
+  if (!modalityAvailable(modality)) return [];
+  return blocks.flatMap<T & { location: L | null }>((block) => {
     if (block.clinicId !== null && block.clinicId !== clinicId) return [];
+    if (modality === "VIDEO") return [{ ...block, location: null }];
     const location = assignedConsultorio(locations, clinicId, block.locationId);
     return location ? [{ ...block, location }] : [];
   });
@@ -41,6 +54,7 @@ export async function getDoctorAvailability(
     startDate,
     endDate = startDate,
     duration,
+    modality,
     excludeAppointmentId,
     candidateTime,
     now = new Date(),
@@ -51,12 +65,14 @@ export async function getDoctorAvailability(
     startDate: string;
     endDate?: string;
     duration: number;
+    modality?: ServiceModality;
     excludeAppointmentId?: string;
     candidateTime?: string;
     now?: Date;
     latest?: Date;
   },
 ) {
+  if (!modalityAvailable(modality)) return [];
   const first = localDate(startDate);
   const last = localDate(endDate);
   if (!first || !last || last < first) return [];
@@ -81,7 +97,7 @@ export async function getDoctorAvailability(
   const compatibleClinic = [{ clinicId: clinic.id }, { clinicId: null }];
   // Appointment.date is a local calendar label. Include adjacent labels for
   // buffers and older appointments whose duration crosses midnight.
-  const [blocks, exceptions, appointments] = await Promise.all([
+  const [blocks, exceptions, appointments, externalBusy] = await Promise.all([
     db.schedule.findMany({
       where: { doctorId, isActive: true, OR: compatibleClinic },
       select: {
@@ -108,14 +124,25 @@ export async function getDoctorAvailability(
         OR: compatibleClinic,
         date: { gte: shiftDay(first, -1), lt: shiftDay(last, 2) },
         status: { in: bookingStatuses },
+        AND: [
+          {
+            OR: [{ paymentHoldUntil: null }, { paymentHoldUntil: { gt: now } }],
+          },
+        ],
       },
       select: { date: true, time: true, duration: true },
     }),
+    getExternalBusyBlocks(
+      db,
+      [{ doctorId, clinicId: clinic.id }],
+      shiftDay(first, -1),
+      shiftDay(last, 2),
+    ),
   ]);
 
   return calculateAvailability({
-    blocks: bookableBlocks(blocks, clinic.locations, clinic.id),
-    exceptions,
+    blocks: bookableBlocks(blocks, clinic.locations, clinic.id, modality),
+    exceptions: [...exceptions, ...externalBusy],
     appointments,
     now,
     latest,

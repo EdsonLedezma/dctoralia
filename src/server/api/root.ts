@@ -22,7 +22,15 @@ import { clinicalRouter } from "~/server/api/routers/clinical";
 import { voiceAgentRouter } from "~/server/api/routers/voice-agent";
 import { paymentsRouter } from "~/server/api/routers/payments";
 import { patientsImportRouter } from "~/server/api/routers/patients-import";
+import { telemedicineRouter } from "~/server/api/routers/telemedicine";
 import { legalRouter } from "~/server/api/routers/legal";
+import { googleCalendarRouter } from "~/server/api/routers/google-calendar";
+
+import { stripeConnectRouter } from "~/server/api/routers/stripe-connect";
+import { reportsRouter } from "~/server/api/routers/reports";
+import { waitlistRouter } from "~/server/api/routers/waitlist";
+import { documentSignaturesRouter } from "~/server/api/routers/document-signatures";
+import { clinicLegalRouter } from "~/server/api/routers/clinic-legal";
 
 /**
  * This is the primary router for your server.
@@ -54,6 +62,13 @@ export const appRouter = createTRPCRouter({
   clinicalAdoption: clinicalAdoptionRouter,
   voiceAgent: voiceAgentRouter,
   legal: legalRouter,
+  telemedicine: telemedicineRouter,
+  stripeConnect: stripeConnectRouter,
+  googleCalendar: googleCalendarRouter,
+  reports: reportsRouter,
+  waitlist: waitlistRouter,
+  documentSignatures: documentSignaturesRouter,
+  clinicLegal: clinicLegalRouter,
 });
 
 // export type definition of API

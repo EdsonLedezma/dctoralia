@@ -1,5 +1,5 @@
 import "~/styles/globals.css";
-import { Analytics } from "@vercel/analytics/react";
+import { AppAnalytics } from "~/components/providers/app-analytics";
 import { type Metadata, type Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
@@ -46,7 +46,7 @@ export default async function RootLayout({
     >
       <body>
         <Providers session={session}>{children}</Providers>
-        <Analytics />
+        <AppAnalytics />
       </body>
     </html>
   );

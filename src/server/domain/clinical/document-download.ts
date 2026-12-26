@@ -1,7 +1,12 @@
 import type { Prisma } from "@prisma/client";
 
+import { env } from "~/env";
 import { createTRPCContext } from "~/server/api/trpc";
-import { patientClinicalScope, resolveClinicalActor } from "./access";
+import {
+  patientClinicalScope,
+  patientPrescriptionScope,
+  resolveClinicalActor,
+} from "./access";
 import { buildClinicalDocument } from "./document-content";
 import { renderClinicalDocumentPdf } from "./document-pdf";
 import { readProfessionalImage } from "./professional-images";
@@ -64,12 +69,10 @@ export async function downloadClinicalDocument(
   if (!user?.id)
     return documentError("Inicia sesión para descargar el PDF.", 401);
 
-  let scope: Prisma.ClinicalPrescriptionWhereInput &
-    Prisma.ClinicalOrderWhereInput;
-  if (user.role === "PATIENT" && kind === "prescription") {
-    // Same direct patient ownership as clinical.mySignedRecords.
-    scope = { patient: { userId: user.id }, encounter: { status: "SIGNED" } };
-  } else {
+  const patientDownload = user.role === "PATIENT" && kind === "prescription";
+  let clinicalScope: Prisma.ClinicalOrderWhereInput &
+    Prisma.ClinicalPrescriptionWhereInput = {};
+  if (!patientDownload) {
     const actor = await resolveClinicalActor({
       db: ctx.db,
       userId: user.id,
@@ -77,7 +80,7 @@ export async function downloadClinicalDocument(
       workspace: await ctx.getWorkspace(),
     });
     if (!actor) return documentError("Acceso clínico requerido.", 403);
-    scope = {
+    clinicalScope = {
       clinicId: actor.clinicId,
       doctorId: actor.doctorId,
       patient: patientClinicalScope(actor),
@@ -89,7 +92,12 @@ export async function downloadClinicalDocument(
     const record =
       kind === "prescription"
         ? await ctx.db.clinicalPrescription.findFirst({
-            where: { id, ...scope },
+            where: {
+              id,
+              ...(patientDownload
+                ? patientPrescriptionScope(user.id)
+                : clinicalScope),
+            },
             select: {
               ...documentIdentity,
               voidedAt: true,
@@ -108,7 +116,7 @@ export async function downloadClinicalDocument(
             },
           })
         : await ctx.db.clinicalOrder.findFirst({
-            where: { id, ...scope },
+            where: { id, ...clinicalScope },
             select: {
               ...documentIdentity,
               type: true,
@@ -158,13 +166,45 @@ export async function downloadClinicalDocument(
       );
     }
 
+    const electronicSignature = await ctx.db.documentSignature.findUnique({
+      where: {
+        clinicId_type_documentId: {
+          clinicId: record.clinicId,
+          type: kind === "prescription" ? "RECETA" : "ORDEN",
+          documentId: record.id,
+        },
+      },
+      select: {
+        id: true,
+        signerName: true,
+        rfc: true,
+        serialNumber: true,
+        signedAt: true,
+        digest: true,
+        verification: true,
+      },
+    });
     const [signature, logo] = await Promise.all([
       readProfessionalImage(
-        document.voided ? null : profile?.signaturePathname,
+        document.voided || electronicSignature
+          ? null
+          : profile?.signaturePathname,
       ),
       readProfessionalImage(profile?.logoPathname),
     ]);
-    const pdf = await renderClinicalDocumentPdf(document, { signature, logo });
+    const pdf = await renderClinicalDocumentPdf(
+      document,
+      { signature, logo },
+      electronicSignature
+        ? {
+            ...electronicSignature,
+            url: new URL(
+              `/verificar/${electronicSignature.id}`,
+              env.APP_URL ?? request.url,
+            ).href,
+          }
+        : undefined,
+    );
 
     await ctx.db.clinicalAuditEvent.create({
       data: {

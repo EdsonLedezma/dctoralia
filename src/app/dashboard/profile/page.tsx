@@ -22,6 +22,7 @@ import {
 import { ProductShell } from "~/components/shell/product-shell";
 import { TermsSettingsCard } from "~/components/legal/terms-settings-card";
 import { ProfessionalProfileCard } from "~/components/clinical/professional-profile-card";
+import { GoogleCalendarCard } from "~/components/calendar/google-calendar-card";
 import { MotionList } from "~/components/shared/motion-list";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 import { avatarUrl } from "~/lib/avatar-url";
@@ -870,6 +871,7 @@ export default function DoctorProfilePage() {
           )}
 
           {!isEditing && <ProfessionalProfileCard />}
+          {!isEditing && <GoogleCalendarCard />}
           {!isEditing && <TermsSettingsCard />}
         </div>
       </div>

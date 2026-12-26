@@ -1,4 +1,6 @@
-import type { MessageChannel, Prisma } from "@prisma/client";
+import { videoMessageReference } from "../telemedicine/messaging";
+import { videoEnabled } from "../telemedicine/modality";
+import type { AppointmentStatus, MessageChannel, Prisma } from "@prisma/client";
 import { env } from "~/env";
 import {
   localTimeToUtc,
@@ -22,6 +24,8 @@ type AppointmentForReminder = {
   id: string;
   clinicId: string | null;
   patientId: string;
+  modality?: "PRESENCIAL" | "VIDEO";
+  status?: AppointmentStatus;
   date: Date;
   time: string;
   patient: { phone: string; user: { name: string | null } };
@@ -115,7 +119,20 @@ export async function scheduleAppointmentReminders(
   appointment: AppointmentForReminder,
   now = new Date(),
 ) {
-  if (!appointment.clinicId || !env.SENT_APPOINTMENT_REMINDER_TEMPLATE) return;
+  if (!appointment.clinicId) return;
+  const video = appointment.modality === "VIDEO";
+  if (
+    video &&
+    (appointment.status !== "CONFIRMED" ||
+      !videoEnabled() ||
+      !env.APP_URL ||
+      !env.AUTH_SECRET)
+  )
+    return;
+  const template = video
+    ? env.SENT_VIDEO_REMINDER_TEMPLATE
+    : env.SENT_APPOINTMENT_REMINDER_TEMPLATE;
+  if (!template) return;
   const phone = recipientPhone(appointment.patient.phone);
   if (!phone) return;
 
@@ -155,6 +172,12 @@ export async function scheduleAppointmentReminders(
     doctor_name: appointment.doctor.user.name || "tu doctor",
     appointment_date: dateLabel(appointment.date),
     appointment_time: appointment.time,
+    ...(video
+      ? videoMessageReference({
+          ...appointment,
+          clinicId: appointment.clinicId,
+        })
+      : {}),
   };
 
   for (const channel of channels) {
@@ -206,7 +229,7 @@ export async function scheduleAppointmentReminders(
           clinicId: appointment.clinicId,
           channel,
           recipient: phone,
-          template: env.SENT_APPOINTMENT_REMINDER_TEMPLATE,
+          template,
           payload,
           correlationId: appointment.id,
           idempotencyKey,

@@ -1,3 +1,6 @@
+import { env } from "~/env";
+import { appointmentVideoPath } from "~/server/domain/telemedicine/access";
+import { videoEnabled } from "~/server/domain/telemedicine/modality";
 import { db } from "~/server/db";
 import { appointmentTimeZone } from "~/server/domain/availability/clinic-time";
 import {
@@ -13,7 +16,7 @@ const privateHeaders = {
 };
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
@@ -67,6 +70,7 @@ export async function GET(
       status: true,
       updatedAt: true,
       locationName: true,
+      modality: true,
       location: { select: { name: true, timezone: true } },
       clinic: { select: { timezone: true } },
       patient: { select: { user: { select: { name: true } } } },
@@ -79,7 +83,17 @@ export async function GET(
             ...entry,
             status: entry.status,
             patientName: entry.patient.user.name,
-            locationName: entry.locationName ?? entry.location?.name ?? null,
+            locationName:
+              entry.modality === "VIDEO"
+                ? "Por video"
+                : (entry.locationName ?? entry.location?.name ?? null),
+            videoUrl:
+              entry.modality === "VIDEO" && videoEnabled()
+                ? new URL(
+                    appointmentVideoPath(entry.id),
+                    env.APP_URL ?? request.url,
+                  ).toString()
+                : undefined,
             timeZone: appointmentTimeZone({ ...entry, doctor: feed.doctor }),
           },
         ]

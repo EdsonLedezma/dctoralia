@@ -53,6 +53,22 @@ const config = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        source: "/consulta/:appointmentId",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              'camera=(self "https://*.daily.co"), microphone=(self "https://*.daily.co"), geolocation=(self)',
+          },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-src https://*.daily.co; frame-ancestors 'none'",
+          },
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
         source: "/api/:path*",
         headers: [
           { key: "Cache-Control", value: "private, no-store, max-age=0" },

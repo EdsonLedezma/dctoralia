@@ -24,6 +24,7 @@ const base = {
       description: "Primera valoración",
       price: 850,
       duration: 45,
+      modality: "PRESENCIAL" as const,
       isActive: true,
     },
   ],
