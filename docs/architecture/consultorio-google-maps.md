@@ -3,7 +3,7 @@
 ## Configuración de Google Cloud
 
 1. Crear un proyecto de Google Cloud, vincular facturación y habilitar Maps JavaScript API.
-2. Crear una API key restringida por sitios web (HTTP referrers). Permitir localhost:3000 para desarrollo y los dominios exactos de Dopilot para producción; restringir también la API a Maps JavaScript API.
+2. Crear una API key restringida por sitios web (HTTP referrers). Permitir localhost:3000 para desarrollo y los dominios exactos de Docallia para producción; restringir también la API a Maps JavaScript API.
 3. Crear un Map ID de tipo JavaScript para producción.
 4. Configurar estas variables y reiniciar el servidor o desplegar nuevamente:
 

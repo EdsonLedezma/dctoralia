@@ -1,6 +1,6 @@
-# Dopilot
+# Docallia
 
-Dopilot ayuda a los consultorios médicos en México a administrar citas, expedientes, seguimientos y la comunicación con pacientes. Incluye un directorio de médicos, reserva pública, agenda de recepción y un portal de pacientes por invitación.
+Docallia ayuda a los consultorios médicos en México a administrar citas, expedientes, seguimientos y la comunicación con pacientes. Incluye un directorio de médicos, reserva pública, agenda de recepción y un portal de pacientes por invitación.
 
 La aplicación usa Next.js 16 (App Router y Webpack), React 19, TypeScript, tRPC, Auth.js, Prisma 7 y PostgreSQL. La interfaz usa Tailwind CSS, shadcn y Radix. Vitest cubre la lógica de dominio.
 

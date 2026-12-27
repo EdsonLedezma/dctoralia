@@ -7,7 +7,7 @@ export async function signDocumentInBrowser(
   certificate: ArrayBuffer,
 ) {
   if (!globalThis.crypto?.subtle) {
-    throw new Error("Abre Dopilot en una conexión segura (HTTPS) para firmar.");
+    throw new Error("Abre Docallia en una conexión segura (HTTPS) para firmar.");
   }
 
   const encryptedBytes = new Uint8Array(encryptedKey);

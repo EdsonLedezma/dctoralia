@@ -71,9 +71,9 @@ export function buildCalendarFeed(
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Dopilot//Agenda//ES",
+    "PRODID:-//Docallia//Agenda//ES",
     "CALSCALE:GREGORIAN",
-    "X-WR-CALNAME:Agenda Dopilot",
+    "X-WR-CALNAME:Agenda Docallia",
   ];
   const upcoming = appointments
     .filter(

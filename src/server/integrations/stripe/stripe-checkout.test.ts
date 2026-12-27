@@ -33,7 +33,9 @@ vi.mock("./stripe-client", () => ({
   }),
   billingPrices: () => ({
     PRO: "price_pro",
+    AGENTIC: "price_agentic",
     ENTERPRISE: undefined,
+    ENTERPRISE_DOCTOR: undefined,
     CUSTOM: undefined,
   }),
   billingReturnUrl: () => "https://dopilot.example/dashboard/workspace",
@@ -71,6 +73,27 @@ beforeEach(() => {
   vi.mocked(db.clinicLocation.count).mockResolvedValue(1);
 });
 describe("Checkout sin cobros reales", () => {
+  it("valida Agentic IA a 1,200 MXN al mes", async () => {
+    mocks.price.mockResolvedValue({
+      active: true,
+      currency: "mxn",
+      unit_amount: 120000,
+      recurring: {
+        interval: "month",
+        interval_count: 1,
+        usage_type: "licensed",
+      },
+    });
+    await expect(createCheckout(db, "clinic-1", "AGENTIC")).resolves.toEqual({
+      url: "https://checkout.stripe.com/test",
+    });
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        line_items: [{ price: "price_agentic", quantity: 1 }],
+      }),
+      { idempotencyKey: "checkout-subscription-1-0" },
+    );
+  });
   it("no duplica suscripciones si el webhook aún no actualizó la base", async () => {
     mocks.subscriptions.mockResolvedValue({ data: [{ status: "active" }] });
     await expect(createCheckout(db, "clinic-1", "PRO")).rejects.toThrow(

@@ -20,7 +20,7 @@ export async function LegalPage({
       ? { href: "/dashboard/profile", label: "Volver al perfil" }
       : session?.user.role === "PATIENT"
         ? { href: "/patient/profile", label: "Volver a mi perfil" }
-        : { href: "/", label: "Volver a Dopilot" };
+        : { href: "/", label: "Volver a Docallia" };
 
   return (
     <main className="bg-background text-foreground min-h-dvh px-4 py-8 sm:px-8 sm:py-12">

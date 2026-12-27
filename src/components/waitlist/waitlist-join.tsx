@@ -228,7 +228,7 @@ export function WaitlistJoin({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="APP">En Dopilot</SelectItem>
+                  <SelectItem value="APP">En Docallia</SelectItem>
                   <SelectItem value="SMS">SMS</SelectItem>
                   <SelectItem value="WHATSAPP">WhatsApp</SelectItem>
                 </SelectContent>
@@ -236,7 +236,7 @@ export function WaitlistJoin({
             </Label>
             {channel !== "APP" && (
               <p className="text-muted-foreground text-sm">
-                La oferta se publica en Dopilot. Para recibirla también por
+                La oferta se publica en Docallia. Para recibirla también por
                 mensaje, el paciente debe activar «Ofertas de lista de espera»
                 para esta clínica en su perfil.
               </p>

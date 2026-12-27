@@ -7,7 +7,7 @@ import { db } from "~/server/db";
 import { verifyPublicDocument } from "~/server/domain/document-signatures/public-verification";
 
 export const metadata: Metadata = {
-  title: "Verificar firma electrónica | Dopilot",
+  title: "Verificar firma electrónica | Docallia",
   robots: { index: false, follow: false },
 };
 

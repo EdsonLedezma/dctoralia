@@ -81,7 +81,6 @@
     "sonner": "^2.0.7",
     "stripe": "^22.6.2",
     "superjson": "^2.2.1",
-    "svg-to-pdfkit": "0.1.8",
     "tailwind-merge": "^3.3.0",
     "typegpu": "0.12.9",
     "vgpu": "^0.6.0",

@@ -38,7 +38,9 @@ export const env = createEnv({
       .optional(),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
     STRIPE_PRICE_PRO: z.string().startsWith("price_").optional(),
+    STRIPE_PRICE_AGENTIC: z.string().startsWith("price_").optional(),
     STRIPE_PRICE_ENTERPRISE: z.string().startsWith("price_").optional(),
+    STRIPE_PRICE_ENTERPRISE_DOCTOR: z.string().startsWith("price_").optional(),
     STRIPE_PRICE_CUSTOM: z.string().startsWith("price_").optional(),
     VALIDATION_FEEDBACK_ENABLED: z.enum(["true", "false"]).default("true"),
     // Optional closing instant; without it feedback stays open while enabled.
@@ -67,7 +69,10 @@ export const env = createEnv({
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
-    GOOGLE_CALENDAR_TOKEN_KEY: z.string().regex(/^[a-f\d]{64}$/i).optional(),
+    GOOGLE_CALENDAR_TOKEN_KEY: z
+      .string()
+      .regex(/^[a-f\d]{64}$/i)
+      .optional(),
     SEP_CEDULA_LOOKUP_ENABLED: z.enum(["true", "false"]).optional(),
     SEP_CEDULA_LOOKUP_URL: z.string().url().optional(),
     SEP_CEDULA_LOOKUP_TOKEN: z.string().min(1).optional(),
@@ -75,7 +80,10 @@ export const env = createEnv({
     ARCO_RESEND_API_KEY: z.string().min(1).optional(),
     ARCO_EMAIL_FROM: z.string().email().optional(),
     ARCO_SMS_TEMPLATE: z.string().min(1).optional(),
-    PROCESSOR_AGREEMENT_GRACE_DAYS: z.string().regex(/^\d{1,3}$/).optional(),
+    PROCESSOR_AGREEMENT_GRACE_DAYS: z
+      .string()
+      .regex(/^\d{1,3}$/)
+      .optional(),
     ARCO_EXTRA_NONBUSINESS_DATES: z.string().optional(),
   },
 
@@ -120,7 +128,9 @@ export const env = createEnv({
       process.env.STRIPE_CONNECT_APPLICATION_FEE_CENTS,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_PRICE_PRO: process.env.STRIPE_PRICE_PRO,
+    STRIPE_PRICE_AGENTIC: process.env.STRIPE_PRICE_AGENTIC,
     STRIPE_PRICE_ENTERPRISE: process.env.STRIPE_PRICE_ENTERPRISE,
+    STRIPE_PRICE_ENTERPRISE_DOCTOR: process.env.STRIPE_PRICE_ENTERPRISE_DOCTOR,
     STRIPE_PRICE_CUSTOM: process.env.STRIPE_PRICE_CUSTOM,
     VALIDATION_FEEDBACK_ENABLED: process.env.VALIDATION_FEEDBACK_ENABLED,
     VALIDATION_FEEDBACK_UNTIL: process.env.VALIDATION_FEEDBACK_UNTIL,

@@ -12,7 +12,7 @@ type VideoAppointment = {
 
 export const teleconsultationConsent = {
   version: 1,
-  body: "Acepto recibir esta consulta por video. Entiendo que la conexión puede interrumpirse y que mi médico puede indicar una consulta presencial si necesita explorarme. Dopilot usa Daily para transmitir audio y video y no graba la consulta. Puedo retirar mi consentimiento antes de entrar o salir de la llamada en cualquier momento. Si tengo una emergencia, llamaré al 911.",
+  body: "Acepto recibir esta consulta por video. Entiendo que la conexión puede interrumpirse y que mi médico puede indicar una consulta presencial si necesita explorarme. Docallia usa Daily para transmitir audio y video y no graba la consulta. Puedo retirar mi consentimiento antes de entrar o salir de la llamada en cualquier momento. Si tengo una emergencia, llamaré al 911.",
 };
 
 export function videoWindow(appointment: VideoAppointment, timeZone: string) {

@@ -4,7 +4,7 @@ import { SessionProvider } from "next-auth/react";
 import { TRPCReactProvider } from "../../trpc/react";
 import type { Session } from "next-auth";
 import { Toaster } from "~/components/ui/sonner";
-import { ThemeProvider } from "next-themes";
+import { ThemeProvider } from "~/components/providers/theme-provider";
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -14,7 +14,6 @@ interface ProvidersProps {
 export default function Providers({ children, session }: ProvidersProps) {
   return (
     <ThemeProvider
-      attribute="class"
       storageKey="dopilot-theme"
       defaultTheme="light"
       enableSystem

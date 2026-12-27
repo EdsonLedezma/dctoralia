@@ -18,7 +18,7 @@ const reviewerProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   if (!reviewer)
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "Solo los administradores de Dopilot pueden revisar cédulas.",
+      message: "Solo los administradores de Docallia pueden revisar cédulas.",
     });
   return next();
 });

@@ -9,7 +9,7 @@ export function PublicDoctors() {
   return (
     <div className="bg-background text-foreground min-h-dvh">
       <header className="border-border flex min-h-16 items-center justify-between gap-3 border-b px-5">
-        <Link href="/" aria-label="Dopilot, inicio">
+        <Link href="/" aria-label="Docallia, inicio">
           <DopilotBrand />
         </Link>
         <AppearanceMenu />

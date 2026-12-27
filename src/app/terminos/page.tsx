@@ -4,7 +4,7 @@ import { LegalPage } from "~/components/legal/legal-page";
 import { TERMS_SECTIONS } from "~/lib/legal/terms";
 
 export const metadata: Metadata = {
-  title: "Términos y condiciones · Dopilot",
+  title: "Términos y condiciones · Docallia",
 };
 
 export default function TermsPage() {

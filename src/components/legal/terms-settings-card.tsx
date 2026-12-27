@@ -27,7 +27,7 @@ export function TermsSettingsCard() {
   const detail =
     acceptedAt && status?.isCurrent
       ? `Aceptado el ${acceptedAt}`
-      : "Documento vigente de Dopilot";
+      : "Documento vigente de Docallia";
 
   return (
     <Card className="border-border bg-card shadow-none">

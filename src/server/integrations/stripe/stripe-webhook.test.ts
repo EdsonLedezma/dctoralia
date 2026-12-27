@@ -40,7 +40,13 @@ vi.mock("~/server/db", () => {
 });
 vi.mock("./stripe-client", () => ({
   stripeClient: () => ({ subscriptions: { retrieve: mocks.retrieve } }),
-  billingPrices: () => ({ PRO: "price_pro" }),
+  billingPrices: () => ({
+    PRO: "price_pro",
+    AGENTIC: "price_agentic",
+    ENTERPRISE: "price_enterprise",
+    ENTERPRISE_DOCTOR: "price_enterprise_doctor",
+    CUSTOM: undefined,
+  }),
 }));
 vi.mock("~/server/domain/subscriptions/billing-lock", () => ({
   withBillingLock: (

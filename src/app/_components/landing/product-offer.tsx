@@ -5,123 +5,158 @@ import {
   Bot,
   Building2,
   Check,
-  LockKeyhole,
-  Server,
   Stethoscope,
+  UserRound,
 } from "lucide-react";
 import { LEGAL_ENTITY } from "~/lib/legal/company";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { GlassSurface } from "~/components/liquid-glass/glass-surface";
 import { BeamBorder } from "~/components/liquid-metal/beam-border";
+import { MetalFxBoundary } from "~/components/liquid-metal/metal-fx-boundary";
 
 function proposalHref(subject: string) {
   const body =
     "Hola, quiero conocer una propuesta para mi consultorio o clínica.\n\nNombre de la clínica:\nNúmero de profesionales:\nModalidad de interés:\nTeléfono de contacto:\n";
   return `mailto:${LEGAL_ENTITY.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+
 export function AutomationSection() {
   return (
     <section
       id="automatizacion"
       aria-labelledby="automation-title"
-      className="border-border bg-muted/40 scroll-mt-24 border-y px-5 py-20 sm:px-6 sm:py-28"
+      className="landing-flow-section border-border/70 relative isolate scroll-mt-24 overflow-hidden border-y px-5 py-24 sm:px-6 sm:py-36"
     >
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 max-w-2xl" data-reveal>
-          <p className="text-muted-foreground text-sm">
-            Más apoyo para la operación diaria
-          </p>
-          <h2
-            id="automation-title"
-            className="mt-3 text-3xl leading-tight font-semibold tracking-[-0.05em] text-balance sm:text-4xl"
+      <div
+        className="landing-ambient landing-ambient-soft"
+        aria-hidden="true"
+      />
+      <div className="relative z-10 mx-auto max-w-6xl">
+        <div className="grid gap-8 md:grid-cols-[0.9fr_1.1fr] md:items-end">
+          <div className="max-w-3xl" data-reveal>
+            <p className="text-muted-foreground text-sm">
+              Avisos con contexto para doctor y paciente
+            </p>
+            <h2
+              id="automation-title"
+              className="mt-4 text-4xl leading-[1.04] font-semibold tracking-[-0.065em] text-balance sm:text-6xl"
+            >
+              La información importa cuando llega a tiempo.
+            </h2>
+          </div>
+          <p
+            data-reveal
+            className="text-muted-foreground max-w-xl leading-7 md:justify-self-end"
           >
-            Que una nueva cita no se pierda entre mensajes.
-          </h2>
-          <p className="text-muted-foreground mt-4 leading-7">
-            La agenda es el centro. Los módulos de comunicación y asistencia te
-            permitirán atender solicitudes y enterarte de los cambios sin
-            revisar todo manualmente.
+            Docallia reúne la operación del consultorio y ayuda a que citas,
+            cambios y seguimientos lleguen a la persona indicada. El doctor
+            conserva el contexto en su espacio; el paciente recibe los avisos
+            que correspondan a su cita y preferencias.
           </p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card data-reveal className="gap-0 rounded-[24px]">
-            <CardHeader className="gap-4">
-              <Bell className="size-6" aria-hidden="true" />
-              <p className="text-muted-foreground text-xs font-medium">
-                WhatsApp · Módulo en preparación
-              </p>
-              <CardTitle className="text-2xl tracking-tight">
-                Tu agenda te avisa.
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-muted-foreground text-sm leading-7">
-                Recibe en tu WhatsApp un aviso cuando se registre una cita
-                nueva. La propuesta incluye avisos de cambios y cancelaciones
-                para que tú y tu equipo puedan actuar a tiempo.
-              </p>
-              <GlassSurface backdrop="content" contentClassName="p-4">
-                <p className="text-muted-foreground text-xs">
-                  Ejemplo de aviso · No es un envío real
-                </p>
-                <p className="mt-2 text-sm font-semibold">
-                  Nueva cita en tu agenda
-                </p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  Mañana, 10:30 · Consulta
-                </p>
-                <p className="text-muted-foreground mt-2 text-xs leading-5">
-                  Consulta los detalles desde tu cuenta. Sin información clínica
-                  en el mensaje.
-                </p>
-              </GlassSurface>
-              <p className="text-muted-foreground text-xs leading-6">
-                Requiere activar y configurar el canal. Los mensajes, plantillas
-                y límites se definen en la propuesta; no se incluyen envíos
-                ilimitados.
-              </p>
-            </CardContent>
-          </Card>
-          <Card data-reveal className="gap-0 rounded-[24px]">
-            <CardHeader className="gap-4">
-              <Bot className="size-6" aria-hidden="true" />
-              <p className="text-muted-foreground text-xs font-medium">
-                Asistente de IA · Ampliación prevista
-              </p>
-              <CardTitle className="text-2xl tracking-tight">
-                Una secretaria de agenda, cuando la necesites.
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-muted-foreground text-sm leading-7">
-                Un módulo opcional para atender solicitudes, consultar
-                disponibilidad y ayudar con la gestión de tus citas, con las
-                reglas de tu consultorio.
-              </p>
-              <ul className="space-y-3 text-sm">
-                {[
-                  "Consultar servicios y horarios disponibles.",
-                  "Crear, reprogramar y cancelar citas: funciones previstas.",
-                  "Confirmar cambios y dejar un registro de las acciones.",
-                ].map((item) => (
-                  <li key={item} className="flex gap-2.5">
-                    <Check
-                      className="mt-0.5 size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-muted-foreground text-xs leading-6">
-                La integración actual consulta servicios y disponibilidad y
-                ofrece enlaces de reserva. La gestión completa requiere
-                desarrollo y validación antes de activarse. El consumo y los
-                canales se cotizan aparte.
-              </p>
-            </CardContent>
-          </Card>
+
+        <div
+          data-reveal-group
+          className="mt-14 grid gap-10 md:mt-20 md:grid-cols-2 md:gap-14"
+        >
+          <article data-reveal-item className="border-border/80 border-t pt-6">
+            <div className="flex items-center justify-between gap-4">
+              <Bell
+                className="text-muted-foreground size-5"
+                aria-hidden="true"
+              />
+              <span className="text-muted-foreground text-xs">
+                Notificaciones para el consultorio
+              </span>
+            </div>
+            <h3 className="mt-8 text-2xl font-semibold tracking-[-0.045em] sm:text-3xl">
+              Del aviso a una acción clara.
+            </h3>
+            <p className="text-muted-foreground mt-3 leading-7">
+              El doctor puede revisar avisos internos de citas y seguimientos.
+              Al habilitar mensajería, Docallia también puede programar
+              recordatorios para pacientes con su consentimiento.
+            </p>
+            <div className="border-border/70 mt-7 border-y py-4">
+              <div className="flex items-start gap-3">
+                <Bell
+                  className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-muted-foreground text-[11px]">
+                    Para el doctor
+                  </p>
+                  <p className="mt-1 text-sm font-medium">
+                    Cita y seguimiento en tu agenda
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    Revisa el contexto desde Docallia.
+                  </p>
+                </div>
+              </div>
+              <div className="border-border/70 mt-4 flex items-start gap-3 border-t pt-4">
+                <UserRound
+                  className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-muted-foreground text-[11px]">
+                    Para el paciente
+                  </p>
+                  <p className="mt-1 text-sm font-medium">
+                    Recordatorio de cita
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    Fecha, hora y consultorio.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <p className="text-muted-foreground mt-4 text-xs leading-6">
+              Los mensajes externos requieren canal y plantilla aprobados, así
+              como consentimiento. Los avisos internos aparecen en Docallia.
+            </p>
+          </article>
+
+          <article data-reveal-item className="border-border/80 border-t pt-6">
+            <div className="flex items-center justify-between gap-4">
+              <Bot
+                className="text-muted-foreground size-5"
+                aria-hidden="true"
+              />
+              <span className="text-muted-foreground text-xs">
+                Paquete Agentic IA
+              </span>
+            </div>
+            <h3 className="mt-8 text-2xl font-semibold tracking-[-0.045em] sm:text-3xl">
+              Una IA que sigue las reglas de tu consultorio.
+            </h3>
+            <p className="text-muted-foreground mt-3 leading-7">
+              Agentic IA puede consultar servicios y horarios disponibles y
+              preparar enlaces de reserva según la configuración del canal. El
+              doctor conserva el control de la atención y de sus decisiones.
+            </p>
+            <ul className="mt-7 space-y-3 text-sm">
+              {[
+                "Consulta servicios y disponibilidad.",
+                "Prepara enlaces para iniciar una reserva.",
+                "Opera dentro de las herramientas y reglas configuradas.",
+              ].map((item) => (
+                <li key={item} className="flex gap-3">
+                  <Check
+                    className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-muted-foreground mt-5 text-xs leading-6">
+              La IA de agenda no sustituye el criterio clínico. Telefonía,
+              canales y consumo externo pueden requerir configuración y cargos
+              independientes.
+            </p>
+          </article>
         </div>
       </div>
     </section>
@@ -130,170 +165,216 @@ export function AutomationSection() {
 
 const offers = [
   {
-    name: "Pro",
+    name: "Básico",
     icon: Stethoscope,
-    audience: "Para tu consulta independiente",
+    audience: "Para tu práctica independiente",
     description:
-      "El punto de partida para organizar tu agenda y dar continuidad a tus pacientes.",
-    price: "Suscripción mensual",
+      "Organiza tu día, documenta cada consulta y conserva a la mano el siguiente paso.",
+    price: "800",
+    scope: "1 doctor · 1 consultorio",
     features: [
-      "Agenda, servicios y horarios.",
-      "Expediente y seguimiento de la atención.",
-      "Un profesional y un consultorio.",
-      "Módulos opcionales según disponibilidad.",
+      "Perfil público, servicios y agenda para reservas.",
+      "Expediente y notas clínicas.",
+      "Recetas, documentos y mediciones.",
+      "Tareas de seguimiento.",
+      "Hasta $150 MXN/mes en mensajería incluida.",
     ],
-    href: "/register",
-    action: "Crear mi consultorio",
-    private: false,
+    href: "/register?plan=PRO",
+    action: "Elegir Básico",
+  },
+  {
+    name: "Agentic IA",
+    icon: Bot,
+    audience: "Para sumar asistencia inteligente",
+    description:
+      "La base clínica de Docallia con el paquete Agentic IA para ampliar el flujo de agenda.",
+    price: "1,200",
+    scope: "1 doctor · 1 consultorio",
+    features: [
+      "Todo lo incluido en Básico.",
+      "Paquete Agentic IA.",
+      "Flujo de agenda preparado para automatización.",
+      "Hasta $150 MXN/mes en mensajería incluida.",
+      "Canales y consumo externo según configuración.",
+    ],
+    href: "/register?plan=AGENTIC",
+    action: "Elegir Agentic IA",
   },
   {
     name: "Enterprise",
     icon: Building2,
     audience: "Para clínicas y equipos",
     description:
-      "Coordina profesionales, ubicaciones y permisos desde un mismo sistema.",
-    price: "Cotización por equipo",
+      "Coordina profesionales, consultorios y permisos desde un espacio de trabajo compartido.",
+    price: "2,500",
+    scope: "3 doctores incluidos · consultorios según tu operación",
     features: [
-      "Varios profesionales y ubicaciones.",
-      "Administración y permisos por consultorio.",
-      "Alcance de implementación acordado.",
-      "Comunicación e IA como módulos opcionales.",
+      "Agenda de equipo, perfiles y ubicaciones.",
+      "Permisos para miembros del espacio.",
+      "Administración de profesionales.",
+      "$400 MXN/mes por doctor adicional.",
     ],
-    href: proposalHref("Propuesta Dopilot Enterprise para mi clínica"),
-    action: "Solicitar propuesta",
-    private: false,
-  },
-  {
-    name: "Enterprise Privado",
-    icon: Server,
-    audience: "Tu marca. Tu entorno de atención.",
-    description:
-      "Una propuesta de instalación exclusiva para clínicas que necesitan una experiencia propia y un entorno aislado.",
-    price: "Licencia e implementación a medida",
-    features: [
-      "Marca propia dentro del sistema.",
-      "Instancia y base de datos dedicadas.",
-      "Nube privada o instalación on-premise.",
-      "Mantenimiento e integraciones por contrato.",
-    ],
-    href: proposalHref("Propuesta Dopilot Enterprise Privado / On-premise"),
-    action: "Cotizar solución privada",
-    private: true,
+    href: "/register?plan=ENTERPRISE",
+    action: "Crear espacio Enterprise",
   },
 ] as const;
 
 export function LicensingSection() {
   return (
     <section
-      id="licencias"
-      aria-labelledby="licensing-title"
-      className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-6 sm:py-28"
+      id="planes"
+      aria-labelledby="plans-title"
+      className="relative scroll-mt-24 px-5 py-24 sm:px-6 sm:py-36"
     >
-      <div className="mb-10 max-w-2xl" data-reveal>
-        <p className="text-muted-foreground text-sm">
-          Una solución que acompaña tu crecimiento
-        </p>
-        <h2
-          id="licensing-title"
-          className="mt-3 text-3xl leading-tight font-semibold tracking-[-0.05em] text-balance sm:text-4xl"
+      <div
+        className="landing-ambient landing-ambient-right"
+        aria-hidden="true"
+      />
+      <div className="relative z-10 mx-auto max-w-6xl">
+        <div
+          className="mb-12 grid gap-5 md:mb-16 md:grid-cols-[1fr_0.7fr] md:items-end"
+          data-reveal
         >
-          Desde tu consultorio hasta una clínica con identidad propia.
-        </h2>
-        <p className="text-muted-foreground mt-4 leading-7">
-          Empieza en Dopilot o solicita un proyecto privado. La modalidad, el
-          número de profesionales y el soporte se acuerdan antes de contratar.
-        </p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        {offers.map(
-          ({
-            name,
-            icon: Icon,
-            audience,
-            description,
-            price,
-            features,
-            href,
-            action,
-            private: isPrivate,
-          }) => (
-            <Card
-              key={name}
-              data-reveal
-              className="flex h-full flex-col gap-0 rounded-[24px]"
+          <div className="max-w-3xl">
+            <p className="text-muted-foreground text-sm">
+              Precios claros. Espacio para crecer.
+            </p>
+            <h2
+              id="plans-title"
+              className="mt-4 text-4xl leading-[1.04] font-semibold tracking-[-0.065em] text-balance sm:text-6xl"
             >
-              <CardHeader className="gap-4">
-                <Icon className="size-6" aria-hidden="true" />
-                <p className="text-muted-foreground text-xs font-medium">
-                  {audience}
-                </p>
-                {isPrivate && (
-                  <BeamBorder size="sm" className="w-fit">
-                    <span className="border-border bg-muted text-foreground inline-flex w-fit items-center rounded-full border px-2.5 py-1 text-xs font-medium">
-                      Privado
+              Una práctica más conectada, a tu ritmo.
+            </h2>
+          </div>
+          <p className="text-muted-foreground max-w-md leading-7 md:justify-self-end">
+            Elige el plan que ordena tu operación hoy y deja espacio para crecer
+            con más profesionales, pacientes y oportunidades de descubrimiento.
+          </p>
+        </div>
+
+        <div
+          data-reveal-group
+          className="landing-plan-grid grid gap-4 lg:grid-cols-3 lg:gap-5"
+        >
+          {offers.map(
+            (
+              {
+                name,
+                icon: Icon,
+                audience,
+                description,
+                price,
+                scope,
+                features,
+                href,
+                action,
+              },
+              index,
+            ) => (
+              <BeamBorder
+                key={name}
+                data-reveal-item
+                size="md"
+                colorVariant="mono"
+                strength={0.78}
+                duration={4.4}
+                className="landing-plan-beam border-border/80 rounded-3xl border"
+              >
+                <article className="landing-plan-card flex h-full flex-col p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-muted-foreground flex items-center gap-2 text-[11px]">
+                      <Icon className="size-4" aria-hidden="true" />
+                      {audience}
                     </span>
-                  </BeamBorder>
-                )}
-                <CardTitle className="text-2xl tracking-tight">
-                  {name}
-                </CardTitle>
-                <p className="text-muted-foreground text-sm leading-6">
-                  {description}
-                </p>
-                <p className="text-sm font-semibold">{price}</p>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col gap-5">
-                <ul className="flex-1 space-y-3 text-sm">
-                  {features.map((feature) => (
-                    <li key={feature} className="flex gap-2.5">
-                      <Check
-                        className="mt-0.5 size-4 shrink-0"
+                    <span className="text-muted-foreground/70 text-[10px] tabular-nums">
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <h3 className="mt-7 text-2xl font-semibold tracking-[-0.05em]">
+                    {name}
+                  </h3>
+                  <p className="text-muted-foreground mt-2 min-h-12 text-sm leading-6">
+                    {description}
+                  </p>
+                  <div className="mt-6 flex items-baseline gap-2">
+                    <p className="text-5xl leading-none font-semibold tracking-[-0.075em] tabular-nums">
+                      ${price}
+                    </p>
+                    <span className="text-muted-foreground text-xs">
+                      MXN / mes
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground mt-3 text-xs leading-5">
+                    {scope}
+                  </p>
+                  <div className="border-border/70 my-5 border-t" />
+                  <ul className="text-muted-foreground flex-1 space-y-3 text-xs leading-5">
+                    {features.map((feature) => (
+                      <li key={feature} className="flex gap-2.5">
+                        <Check
+                          className="text-foreground/65 mt-0.5 size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <MetalFxBoundary
+                    preset="chromatic"
+                    className="landing-plan-metal-wrap mt-7 w-full"
+                  >
+                    <Link
+                      href={href}
+                      data-slot="button"
+                      className="landing-plan-cta group relative inline-flex h-11 min-h-0 w-full items-center justify-center rounded-full px-12 py-0 text-center text-sm font-medium transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150"
+                    >
+                      {action}
+                      <ArrowRight
+                        className="absolute right-4 size-4 transition-transform duration-200 group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                {isPrivate && (
-                  <p className="text-muted-foreground text-xs leading-6">
-                    Modalidad bajo proyecto, sujeta a evaluación técnica. No es
-                    una instalación automática disponible al crear una cuenta.
-                  </p>
-                )}
-                <Button
-                  asChild
-                  variant={isPrivate ? "default" : "outline"}
-                  className="min-h-11 w-full"
-                >
-                  <Link href={href}>
-                    {action}
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                {href.startsWith("mailto:") && (
-                  <p className="text-muted-foreground text-xs">
-                    Abre tu aplicación de correo para solicitar la propuesta.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          ),
-        )}
-      </div>
-      <div
-        className="border-border bg-muted/40 mt-6 flex gap-3 rounded-2xl border p-5 text-sm"
-        data-reveal
-      >
-        <LockKeyhole className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <p className="text-muted-foreground leading-7">
-          <strong className="text-foreground font-medium">
-            Privado también significa definir quién opera el sistema.
-          </strong>{" "}
-          En on-premise se instala en infraestructura de tu clínica; en nube
-          dedicada, en un entorno exclusivo. Se acuerdan instalación, respaldos,
-          actualizaciones y soporte. WhatsApp e IA siguen requiriendo sus
-          conexiones y servicios externos.
+                    </Link>
+                  </MetalFxBoundary>
+                </article>
+              </BeamBorder>
+            ),
+          )}
+        </div>
+
+        <p className="text-muted-foreground mt-5 text-xs leading-6">
+          Elige tu plan y continúa con la configuración de tu cuenta. Las
+          suscripciones se procesan con Stripe.
         </p>
+
+        <div
+          data-reveal
+          className="border-border/70 mt-10 grid gap-5 border-t pt-6 sm:grid-cols-[1fr_auto] sm:items-center"
+        >
+          <p className="text-muted-foreground max-w-3xl text-sm leading-7">
+            <strong className="text-foreground font-medium">
+              ¿Necesitas una instalación privada?
+            </strong>{" "}
+            La identidad de tu clínica, la infraestructura dedicada y el alcance
+            de implementación se cotizan como proyecto.
+          </p>
+          <Button
+            asChild
+            variant="ghost"
+            className="group min-h-11 justify-self-start rounded-full px-4 sm:justify-self-end"
+          >
+            <Link
+              href={proposalHref(
+                "Propuesta Docallia Enterprise Privado / On-premise",
+              )}
+            >
+              Hablar de Enterprise Privado
+              <ArrowRight
+                className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+          </Button>
+        </div>
       </div>
     </section>
   );
@@ -302,11 +383,11 @@ export function LicensingSection() {
 const faqs = [
   [
     "¿Puedo empezar solo y después sumar a mi equipo?",
-    "Sí. Pro está orientado al médico independiente. Si necesitas varios profesionales o ubicaciones, podemos definir una propuesta Enterprise para tu operación.",
+    "Sí. Básico y Agentic IA están pensados para un doctor y un consultorio. Cuando crezca tu equipo, Enterprise incluye tres doctores y permite sumar más por $400 MXN al mes cada uno.",
   ],
   [
-    "¿WhatsApp y el asistente de IA vienen activados?",
-    "No. Son módulos opcionales. Los avisos al doctor están en preparación; la gestión completa de citas con IA es una ampliación prevista. La activación, los canales y el consumo se acuerdan por separado.",
+    "¿El precio incluye mensajes y llamadas ilimitados?",
+    "No. El precio cubre la suscripción mensual del plan. WhatsApp, telefonía y servicios externos de IA dependen de su activación, configuración y consumo.",
   ],
   [
     "¿Qué recibirán mis pacientes?",
@@ -330,23 +411,23 @@ export function ProductFaq() {
   return (
     <section
       aria-labelledby="faq-title"
-      className="border-border border-t px-5 py-20 sm:px-6 sm:py-24"
+      className="border-border/70 border-t px-5 py-24 sm:px-6 sm:py-32"
     >
       <div className="mx-auto max-w-3xl">
         <h2
           id="faq-title"
           data-reveal
-          className="mb-8 text-3xl font-semibold tracking-[-0.05em]"
+          className="mb-10 text-4xl font-semibold tracking-[-0.065em] sm:text-5xl"
         >
-          Elige cómo quieres trabajar.
+          Preguntas frecuentes.
         </h2>
-        <div className="divide-border divide-y">
+        <div className="divide-border/80 divide-y">
           {faqs.map(([question, answer]) => (
             <details key={question} className="group py-2">
-              <summary className="focus-visible:outline-ring min-h-11 cursor-pointer rounded-lg py-3 pr-4 text-sm font-medium focus-visible:outline-2">
+              <summary className="focus-visible:outline-ring min-h-12 cursor-pointer rounded-lg py-4 pr-4 text-base font-medium focus-visible:outline-2">
                 {question}
               </summary>
-              <p className="text-muted-foreground pb-4 text-sm leading-7">
+              <p className="text-muted-foreground max-w-2xl pb-5 text-sm leading-7">
                 {answer}
               </p>
             </details>

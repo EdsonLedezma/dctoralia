@@ -1,4 +1,4 @@
-# Dopilot: reservas públicas y portal por invitación
+# Docallia: reservas públicas y portal por invitación
 
 Fecha: 14 de noviembre de 2026. Estado: propuesta detallada, no implementación.
 Arquitectura: stack-web, T3 existente (Next.js App Router, TypeScript estricto, tRPC, Prisma y NextAuth).
@@ -6,7 +6,7 @@ Diseño: docs/design/shadcn-apple.md, incluida la actualización del sidebar seg
 
 ## 1. Decisión de producto
 
-Dopilot tendrá dos recorridos conectados:
+Docallia tendrá dos recorridos conectados:
 
 1. Cualquier visitante explora perfiles publicados y reserva. No necesita invitación y no obtiene por ello un portal clínico.
 2. Un doctor invita al paciente. Después de verificar su identidad y aceptar, obtiene el espacio de ese doctor: recetas, documentos compartidos, citas, avisos y carga autorizada de estudios.

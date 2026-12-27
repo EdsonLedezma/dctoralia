@@ -142,7 +142,7 @@ export async function buildConsentPdf(
   const doc = new PDFDocument({
     size: "A4",
     margins: { top: 48, left: 48, right: 48, bottom: 48 },
-    info: { Title: consent.title, Creator: "Dopilot" },
+    info: { Title: consent.title, Creator: "Docallia" },
   });
   const chunks: Buffer[] = [];
   const result = new Promise<Buffer>((resolve, reject) => {

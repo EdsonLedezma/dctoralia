@@ -19,7 +19,7 @@ export type SepLookupResult =
 export const SEP_VERIFIED_NOTE = `Verificada con SEP · Fuente: ${SEP_SOURCE}`;
 const MINUTE = 60_000;
 const CACHE_TTL = 60 * MINUTE;
-/** Global budget shared by every instance so the registry never sees bursts from Dopilot. */
+/** Global budget shared by every instance so the registry never sees bursts from Docallia. */
 const QUOTA_PER_MINUTE = 30;
 const cache = new Map<string, { expires: number; lookup: Promise<SepRecord | null> }>();
 

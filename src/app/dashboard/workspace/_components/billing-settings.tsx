@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 import { Skeleton } from "~/components/ui/skeleton";
 import {
   Select,
@@ -26,13 +27,16 @@ export function BillingSettings() {
   const query = api.billing.summary.useQuery();
   const checkout = api.billing.checkout.useMutation();
   const portal = api.billing.portal.useMutation();
-  const [plan, setPlan] = useState<"PRO" | "ENTERPRISE" | "CUSTOM">("PRO");
+  const [plan, setPlan] = useState<"PRO" | "AGENTIC" | "ENTERPRISE" | "CUSTOM">(
+    "PRO",
+  );
+  const [additionalDoctorSeats, setAdditionalDoctorSeats] = useState(0);
   const pending = checkout.isPending || portal.isPending;
   async function openBilling(kind: "checkout" | "portal") {
     try {
       const result = unwrapTrpcResult(
         kind === "checkout"
-          ? await checkout.mutateAsync({ plan })
+          ? await checkout.mutateAsync({ plan, additionalDoctorSeats })
           : await portal.mutateAsync(),
       );
       window.location.assign(result.url);
@@ -66,10 +70,12 @@ export function BillingSettings() {
         <div className="space-y-1 text-sm">
           <p className="font-medium">
             {data.plan === "PRO"
-              ? "Pro"
-              : data.plan === "ENTERPRISE"
-                ? "Enterprise"
-                : "Custom"}
+              ? "Básico"
+              : data.plan === "AGENTIC"
+                ? "Agentic IA"
+                : data.plan === "ENTERPRISE"
+                  ? "Enterprise"
+                  : "Custom"}
             <span className="text-muted-foreground ml-2 font-normal">
               {statusLabels[data.status]}
             </span>
@@ -80,13 +86,24 @@ export function BillingSettings() {
               : "Precio según contrato"}{" "}
             ·{" "}
             {data.includedMessagingMxn !== null
-              ? `$${data.includedMessagingMxn} MXN de mensajería incluidos`
+              ? `Crédito previsto para mensajería: $${data.includedMessagingMxn} MXN`
               : "Mensajería según contrato"}
           </p>
+          {data.includedMessagingMxn !== null && (
+            <p className="text-muted-foreground text-xs">
+              El cálculo y cobro del consumo real de mensajería aún no está
+              activo.
+            </p>
+          )}
           {data.currentPeriodEnd && (
             <p className="text-muted-foreground text-xs">
               {data.cancelAtPeriodEnd ? "Finaliza" : "Próximo periodo"}:{" "}
               {new Date(data.currentPeriodEnd).toLocaleDateString("es-MX")}
+            </p>
+          )}
+          {data.plan === "ENTERPRISE" && (
+            <p className="text-muted-foreground text-xs">
+              {data.doctorSeatCount} doctores incluidos en tu suscripción.
             </p>
           )}
         </div>
@@ -118,6 +135,7 @@ export function BillingSettings() {
             onValueChange={(value) => {
               if (
                 value === "PRO" ||
+                value === "AGENTIC" ||
                 value === "ENTERPRISE" ||
                 value === "CUSTOM"
               )
@@ -132,9 +150,12 @@ export function BillingSettings() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="PRO">Pro · doctor independiente</SelectItem>
+              <SelectItem value="PRO">Básico — $800 MXN/mes</SelectItem>
+              <SelectItem value="AGENTIC">
+                Agentic IA — $1,200 MXN/mes
+              </SelectItem>
               <SelectItem value="ENTERPRISE">
-                Enterprise · clínica u hospital
+                Enterprise — $2,500 MXN/mes, 3 doctores incluidos
               </SelectItem>
               <SelectItem value="CUSTOM">
                 Custom · desarrollo y mensajería extendida
@@ -152,6 +173,32 @@ export function BillingSettings() {
             Se activa al confirmar el pago.
           </p>
         </div>
+      )}
+      {canCheckout && plan === "ENTERPRISE" && (
+        <label className="flex max-w-sm flex-col gap-1 text-sm">
+          <span>Doctores adicionales ($400 MXN/mes cada uno)</span>
+          <Input
+            aria-label="Doctores adicionales"
+            type="number"
+            min={0}
+            max={97}
+            step={1}
+            value={additionalDoctorSeats}
+            onChange={(event) =>
+              setAdditionalDoctorSeats(
+                Math.max(
+                  0,
+                  Math.min(97, Number.parseInt(event.target.value, 10) || 0),
+                ),
+              )
+            }
+            disabled={pending}
+          />
+          <span className="text-muted-foreground text-xs">
+            Total mensual: $
+            {(2500 + additionalDoctorSeats * 400).toLocaleString("es-MX")} MXN
+          </span>
+        </label>
       )}
     </section>
   );

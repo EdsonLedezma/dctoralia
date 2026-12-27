@@ -5,8 +5,8 @@ La integración se administra desde **Perfil → Google Calendar** en el consult
 | Componente | Implementación |
 | --- | --- |
 | Conexión por médico | `GoogleCalendarConnection` guarda cuenta, destino y refresh token cifrado con AES-256-GCM. Las rutas OAuth `connect` y `callback` usan PKCE S256, estado firmado y una cookie de intento con caducidad. |
-| Dopilot → Google | `GoogleCalendarJob` encola cambios de `Appointment` mediante un trigger transaccional. `GoogleCalendarEventLink` conserva un ID estable para reintentos y reconciliación. El cron actualiza, elimina y reintenta con backoff. |
-| Google → Dopilot | `GoogleCalendarSource` guarda un cursor por calendario. `GoogleCalendarBusyBlock` guarda intervalos ocupados por doctor y origen. El cron refresca una ventana móvil de 60 días y resuelve HTTP 410 con una carga completa. |
+| Docallia → Google | `GoogleCalendarJob` encola cambios de `Appointment` mediante un trigger transaccional. `GoogleCalendarEventLink` conserva un ID estable para reintentos y reconciliación. El cron actualiza, elimina y reintenta con backoff. |
+| Google → Docallia | `GoogleCalendarSource` guarda un cursor por calendario. `GoogleCalendarBusyBlock` guarda intervalos ocupados por doctor y origen. El cron refresca una ventana móvil de 60 días y resuelve HTTP 410 con una carga completa. |
 | Disponibilidad | `getDoctorAvailability` agrega los intervalos externos al cálculo de agenda para web, invitado, recepción y voz. El directorio público aplica los mismos bloqueos al calcular el siguiente horario. |
 | Perfil | `GoogleCalendarCard` y el router tRPC `googleCalendar` muestran cuenta, estado, última sincronización y selección de calendarios. Desconectar revoca el acceso y retira los bloqueos externos. |
 

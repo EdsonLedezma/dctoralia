@@ -85,7 +85,7 @@ export function DesignPreview() {
             </p>
           </div>
           <p className="text-muted-foreground max-w-48 text-xs leading-5">
-            Una vista de diseño para probar la próxima experiencia de Dopilot.
+            Una vista de diseño para probar la próxima experiencia de Docallia.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">

@@ -92,7 +92,7 @@ export function TermsAcceptanceDialog() {
           <AlertDialogTitle>Términos y aviso de privacidad</AlertDialogTitle>
           <AlertDialogDescription>
             Antes de continuar, lee y acepta los términos de uso y el aviso de
-            privacidad de Dopilot. Podrás consultarlos cuando quieras desde tu
+            privacidad de Docallia. Podrás consultarlos cuando quieras desde tu
             perfil.
           </AlertDialogDescription>
         </AlertDialogHeader>

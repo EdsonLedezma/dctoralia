@@ -1,4 +1,4 @@
-# Dopilot — integraciones y tareas programadas
+# Docallia — integraciones y tareas programadas
 
 ## Estado real
 
@@ -20,12 +20,14 @@ Copia los nombres de `.env.example` a Settings → Environment Variables. Config
 
 ## 3. Stripe
 
-1. Crea el precio Pro mensual de **800 MXN** (`unit_amount=80000`, sin medición por uso). Incluye 150 MXN de crédito de mensajería en el catálogo comercial de Dopilot.
-2. Configura `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO` y `APP_URL`.
-3. Configura los precios Enterprise y Custom sólo cuando tengas las condiciones del contrato. Los campos vacíos generan un error recuperable, no un precio ficticio. Este primer adaptador admite precios fijos mensuales en MXN; no admite cantidades por asiento ni tarifas escalonadas.
+1. Crea precios mensuales recurrentes en MXN: Básico $800 (`unit_amount=80000`), Agentic IA $1,200 (`120000`), Enterprise $2,500 (`250000`) y doctor adicional $400 (`40000`).
+2. Configura `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_AGENTIC`, `STRIPE_PRICE_ENTERPRISE`, `STRIPE_PRICE_ENTERPRISE_DOCTOR` y `APP_URL`. En test y live se usan IDs y claves distintos.
+3. Enterprise incluye 3 doctores y permite sumar hasta 97 doctores adicionales en Checkout. Custom conserva precio por contrato y el campo vacío genera un error recuperable.
 4. Registra `https://TU_DOMINIO/api/integrations/stripe/webhook` para `customer.subscription.created`, `customer.subscription.updated` y `customer.subscription.deleted`. Usa eventos snapshot. Guarda su secreto en `STRIPE_WEBHOOK_SECRET`.
-5. Habilita el portal para facturas, método de pago y cancelación. Mantén deshabilitada la modificación de plan/cantidad: el downgrade exige validar doctores y ubicaciones, y el portal no pasa por esa comprobación de Dopilot.
+5. Habilita el portal para facturas, método de pago y cancelación. Mantén deshabilitada la modificación de plan/cantidad: el downgrade exige validar doctores y ubicaciones, y el portal no pasa por esa comprobación de Docallia.
 6. En Workspace, crea el consultorio si aún no existe, elige el plan y abre Checkout. El webhook firmado sincroniza el estado. «Actualizar estado» consulta la base; no fuerza la activación.
+
+El catálogo cobra $800 MXN/mes por Básico y $1,200 MXN/mes por Agentic IA. Enterprise cuesta $2,500 MXN/mes e incluye 3 doctores; cada doctor adicional cuesta $400 MXN/mes. Configura `STRIPE_PRICE_PRO` (80000 centavos), `STRIPE_PRICE_AGENTIC` (120000), `STRIPE_PRICE_ENTERPRISE` (250000) y `STRIPE_PRICE_ENTERPRISE_DOCTOR` (40000) con precios recurrentes mensuales en MXN. El plan Agentic IA habilita la licencia del asistente después de confirmar la suscripción por webhook. No incluye llamadas ilimitadas; antes de ofrecerlo en producción, fija un tope de uso o una política de consumo adicional para proteger el margen. Custom conserva precio por contrato.
 
 Checkout y webhooks comparten un lease por suscripción. Se reutiliza Checkout abierto, se usan claves idempotentes para crear cliente/sesión y se deduplican eventos aplicados en una transacción. El webhook obtiene el estado actual de Stripe para no confiar en el orden de entrega. Los errores de procesamiento responden 503 para permitir reintento.
 
@@ -37,7 +39,7 @@ Referencias: [Checkout](https://docs.stripe.com/api/checkout/sessions/create), [
 
 1. Mientras se aprueba la plantilla, conserva `SENT_ENABLED=false` y `SENT_SANDBOX=true`.
 2. Configura `SENT_API_KEY`. Con una clave de organización configura además `SENT_PROFILE_ID`; con una clave de perfil puede omitirse.
-3. Configura `SENT_TEST_TEMPLATE` con el nombre exacto de una plantilla que reciba el parámetro `name`. No se inventa ni aprueba una plantilla desde Dopilot.
+3. Configura `SENT_TEST_TEMPLATE` con el nombre exacto de una plantilla que reciba el parámetro `name`. No se inventa ni aprueba una plantilla desde Docallia.
 4. Para citas, configura `SENT_APPOINTMENT_REMINDER_TEMPLATE` con el nombre exacto de la plantilla aprobada que acepte `patient_name`, `doctor_name`, `appointment_date` y `appointment_time`. Altas/reagendados crean hasta dos avisos (24 h y 2 h antes). Para fechas límite de seguimiento, configura por separado `SENT_FOLLOW_UP_REMINDER_TEMPLATE` con una plantilla aprobada que acepte `patient_name`, `clinic_name` y `due_date`; crea un aviso hasta 24 h antes (o al activar el consentimiento si falta menos tiempo). Cada propósito requiere consentimiento explícito independiente por canal. Los recordatorios de seguimiento nunca envían título, tipo ni detalles clínicos de la tarea. Ambos flujos validan teléfono mexicano o E.164 y horario local 09:00–19:00, caducan al llegar primero su fecha límite, el cierre de horario o 30 minutos tras programarse y se descartan si el scheduler corre tarde. Citas y tareas completadas/canceladas invalidan sus avisos pendientes; la baja sólo afecta el propósito y canal revocados. Si una plantilla queda vacía, su flujo no encola mensajes.
 5. Registra `https://TU_DOMINIO/api/integrations/sent/webhook` para los eventos de estado de mensaje. Configura `SENT_WEBHOOK_SECRET`. Se comprueba HMAC sobre el body original y tolerancia de cinco minutos.
 6. Configura el secreto y verifica la ejecución de [los crons de producción](#5-crons-de-producción).
@@ -55,14 +57,14 @@ Referencias: [SDK](https://docs.sent.dm/sdks/typescript), [firma de webhooks](ht
 
 El proyecto está en Vercel Hobby, que solo permite crons diarios, así que las tareas frecuentes corren desde GitHub Actions ([`.github/workflows/cron.yml`](../.github/workflows/cron.yml)) y no desde `vercel.json`. Agregar en `vercel.json` un cron más frecuente que diario hace fallar todos los despliegues en Hobby. Las expresiones se interpretan en UTC y GitHub puede retrasar unos minutos las ejecuciones programadas.
 
-| Solicitud GET | Expresión | Trabajo |
-| --- | --- | --- |
-| `/api/cron/messages` | `*/5 * * * *` | Procesa hasta cuatro mensajes de la cola cuando Sent está habilitado. |
-| `/api/cron/notifications` | `7,22,37,52 * * * *` | Genera avisos internos idempotentes de seguimiento vencido. |
+| Solicitud GET             | Expresión            | Trabajo                                                               |
+| ------------------------- | -------------------- | --------------------------------------------------------------------- |
+| `/api/cron/messages`      | `*/5 * * * *`        | Procesa hasta cuatro mensajes de la cola cuando Sent está habilitado. |
+| `/api/cron/notifications` | `7,22,37,52 * * * *` | Genera avisos internos idempotentes de seguimiento vencido.           |
 
 Configura `CRON_SECRET` en las variables de Production de Vercel con un valor aleatorio de al menos 32 caracteres y vuelve a desplegar. En GitHub, agrega los secretos del repositorio `CRON_SECRET` (el mismo valor) y `APP_URL` (origen HTTPS público, sin barra final). Sin ambos secretos el workflow no llama a nada. El workflow envía `Authorization: Bearer <CRON_SECRET>`; una credencial ausente o incorrecta devuelve `401` y la ejecución queda en rojo en **Actions → Production crons**, donde también se puede lanzar a mano. Un `503` indica que la tarea no terminó o que le faltan credenciales. Para comprobar en local o en un entorno de pruebas, sigue los comandos del [runbook](../readme.md#crons).
 
-Los avisos de seguimiento se guardan en la bandeja de Dopilot. La entrega por SMS o WhatsApp se rige por la configuración de Sent y sus consentimientos.
+Los avisos de seguimiento se guardan en la bandeja de Docallia. La entrega por SMS o WhatsApp se rige por la configuración de Sent y sus consentimientos.
 
 ## Pendiente antes de habilitar automatizaciones a pacientes
 
@@ -77,11 +79,11 @@ Vapi tiene ahora solicitudes de línea por doctor, un webhook autenticado y tres
 
 ## Teleconsulta con Daily
 
-Crea un dominio de Daily para el entorno y guarda su llave en `DAILY_API_KEY` como variable de servidor. Usa un dominio dedicado con grabación y transcripción deshabilitadas. Configura `APP_URL` con el origen HTTPS público de Dopilot y conserva un `AUTH_SECRET` estable para firmar enlaces de pacientes. Daily se usa por REST y Prebuilt. Este flujo prescinde de webhooks y callbacks de Daily.
+Crea un dominio de Daily para el entorno y guarda su llave en `DAILY_API_KEY` como variable de servidor. Usa un dominio dedicado con grabación y transcripción deshabilitadas. Configura `APP_URL` con el origen HTTPS público de Docallia y conserva un `AUTH_SECRET` estable para firmar enlaces de pacientes. Daily se usa por REST y Prebuilt. Este flujo prescinde de webhooks y callbacks de Daily.
 
 Con Sent habilitado, configura `SENT_VIDEO_CONFIRMATION_TEMPLATE` con una plantilla de WhatsApp que acepte `patient_name`, `doctor_name`, `clinic_name`, `appointment_date`, `appointment_time`, `contact_phone` y `video_url`. Configura `SENT_VIDEO_REMINDER_TEMPLATE` con una plantilla por los canales que uses (SMS o WhatsApp) que acepte `patient_name`, `doctor_name`, `appointment_date`, `appointment_time` y `video_url`. Verifica que Sent conserve el fragmento del enlace al enviarlo. Sin estas plantillas, el acceso sigue disponible en el portal y la agenda. Si usas Vapi, actualiza las tools con `pnpm vapi:tools` para que el agente anuncie la modalidad.
 
-El enlace firmado se genera al despachar el mensaje y concede acceso de paciente entre diez minutos antes del inicio y quince minutos después del fin programado. El feed `.ics` del médico incluye el enlace a Dopilot y pide iniciar sesión. Si Google Calendar sincroniza una cita por video, describe el acceso con el mismo enlace de Dopilot, válido para el paciente y el médico autenticados. Los enlaces firmados para invitados se envían mediante Sent. El acceso de Daily se otorga al entrar a una cita confirmada y se limita a esa sala y esa ventana. Si una cita cambia de estado, Dopilot detiene la emisión de tokens. Un token de Daily previamente emitido sigue vigente hasta su vencimiento en Daily.
+El enlace firmado se genera al despachar el mensaje y concede acceso de paciente entre diez minutos antes del inicio y quince minutos después del fin programado. El feed `.ics` del médico incluye el enlace a Docallia y pide iniciar sesión. Si Google Calendar sincroniza una cita por video, describe el acceso con el mismo enlace de Docallia, válido para el paciente y el médico autenticados. Los enlaces firmados para invitados se envían mediante Sent. El acceso de Daily se otorga al entrar a una cita confirmada y se limita a esa sala y esa ventana. Si una cita cambia de estado, Docallia detiene la emisión de tokens. Un token de Daily previamente emitido sigue vigente hasta su vencimiento en Daily.
 
 Prueba con dos perfiles de navegador y una cita cercana. Crea un servicio por video y un bloque sin sede, reserva desde el directorio y confirma desde la agenda. Abre la sala como médico y comprueba que el paciente puede probar cámara y micrófono, aceptar el consentimiento y entrar desde el portal o WhatsApp. Registra la llegada cuando ambas personas estén conectadas e inicia la atención. Firma la nota y emite una receta de prueba. Descárgala desde el historial del paciente. Repite sin la llave en un entorno de prueba y comprueba que los canales de reserva solo ofrecen servicios presenciales.
 
@@ -90,9 +92,9 @@ Prueba con dos perfiles de navegador y una cita cercana. Crea un servicio por vi
 ## Stripe Connect para anticipos
 
 Habilita Connect en la cuenta de plataforma de Stripe y configura el registro
-alojado para cuentas mexicanas con panel Express. Dopilot comparte
+alojado para cuentas mexicanas con panel Express. Docallia comparte
 `STRIPE_SECRET_KEY` con suscripciones. `APP_URL` debe apuntar al origen HTTPS
-de Dopilot. Agrega las variables opcionales:
+de Docallia. Agrega las variables opcionales:
 
 - `STRIPE_CONNECT_WEBHOOK_SECRET` es el secreto del destino de eventos **de
   cuentas conectadas** en `/api/integrations/stripe/connect/webhook`. Suscribe
@@ -103,12 +105,12 @@ de Dopilot. Agrega las variables opcionales:
   Checkout crea cargos directos en la cuenta conectada. Las comisiones de
   procesamiento dependen de la configuración de Stripe de la plataforma.
 
-Autoriza el origen de Dopilot en Stripe si tu configuración lo solicita.
+Autoriza el origen de Docallia en Stripe si tu configuración lo solicita.
 El Account Link devuelve a `/dashboard/workspace?stripeConnect=return`; un
 enlace vencido vuelve a `/dashboard/workspace?stripeConnect=refresh` para
 continuar el registro. Checkout devuelve al formulario
 `/book-appointment/<doctorId>` con una referencia opaca del estado del pago.
-Dopilot muestra el pago tras reconciliar el webhook. Las rutas de retorno no
+Docallia muestra el pago tras reconciliar el webhook. Las rutas de retorno no
 aceptan datos clínicos. Consulta
 [Stripe Checkout para cargos directos](https://docs.stripe.com/connect/direct-charges?platform=web&ui=stripe-hosted)
 y [panel Express](https://docs.stripe.com/connect/express-accounts).
@@ -147,27 +149,26 @@ reembolsado totalmente y actualiza el saldo en reembolsos parciales.
 
 ## Google Calendar por médico
 
-1. Habilita **Google Calendar API** en el proyecto de Google Cloud. Configura la pantalla de consentimiento en Google Auth Platform con nombre Dopilot, correo de soporte, dominio y política de privacidad. Elige **Internal** si todos los médicos pertenecen a la misma organización de Google Workspace. Para cuentas externas, agrega usuarios de prueba y prepara la publicación y la verificación que Google indique para los permisos solicitados. Los refresh tokens de una app externa en modo Testing con acceso a Calendar caducan después de siete días. [Guía OAuth para servidores web](https://developers.google.com/identity/protocols/oauth2/web-server)
+1. Habilita **Google Calendar API** en el proyecto de Google Cloud. Configura la pantalla de consentimiento en Google Auth Platform con nombre Docallia, correo de soporte, dominio y política de privacidad. Elige **Internal** si todos los médicos pertenecen a la misma organización de Google Workspace. Para cuentas externas, agrega usuarios de prueba y prepara la publicación y la verificación que Google indique para los permisos solicitados. Los refresh tokens de una app externa en modo Testing con acceso a Calendar caducan después de siete días. [Guía OAuth para servidores web](https://developers.google.com/identity/protocols/oauth2/web-server)
 2. Registra un cliente OAuth de tipo **Aplicación web**. En URI de redireccionamiento autorizado registra exactamente `${APP_URL}/api/integrations/google-calendar/callback`. Usa un origen HTTPS público sin barra final en producción. Configura `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_CALENDAR_TOKEN_KEY` en el servidor. Genera 32 bytes aleatorios en hexadecimal con `openssl rand -hex 32` y conserva la llave entre despliegues. Cambiarla invalida el cifrado de las conexiones existentes y requiere volver a autorizarlas.
-3. Registra `openid` y `https://www.googleapis.com/auth/userinfo.email` para identificar la cuenta, `https://www.googleapis.com/auth/calendar.events` para leer y escribir eventos, `https://www.googleapis.com/auth/calendar.freebusy` para el alcance de disponibilidad y `https://www.googleapis.com/auth/calendar.calendarlist.readonly` para el selector. El importador usa `events.list` para distinguir eventos de Dopilot incluso si se traslapan con eventos externos. Los calendarios de origen requieren al menos permiso de lectura de eventos y el destino requiere escritura. [Permisos de Calendar](https://developers.google.com/workspace/calendar/api/auth) · [Sincronización incremental](https://developers.google.com/workspace/calendar/api/guides/sync)
+3. Registra `openid` y `https://www.googleapis.com/auth/userinfo.email` para identificar la cuenta, `https://www.googleapis.com/auth/calendar.events` para leer y escribir eventos, `https://www.googleapis.com/auth/calendar.freebusy` para el alcance de disponibilidad y `https://www.googleapis.com/auth/calendar.calendarlist.readonly` para el selector. El importador usa `events.list` para distinguir eventos de Docallia incluso si se traslapan con eventos externos. Los calendarios de origen requieren al menos permiso de lectura de eventos y el destino requiere escritura. [Permisos de Calendar](https://developers.google.com/workspace/calendar/api/auth) · [Sincronización incremental](https://developers.google.com/workspace/calendar/api/guides/sync)
 4. Aplica `20261224020000_google_calendar` con `pnpm db:migrate`. Configura los secretos de los [crons de producción](#5-crons-de-producción). El workflow llama a `GET /api/cron/calendar-sync` con `Authorization: Bearer <CRON_SECRET>` cada cinco minutos. Google Calendar usa consultas periódicas y prescinde de webhooks.
-5. Desde **Perfil → Google Calendar**, conecta la cuenta y elige dónde enviar citas y qué calendarios deben bloquear horarios. Las citas existentes pendientes o confirmadas se encolan al elegir destino. El cron guarda únicamente IDs técnicos e intervalos ocupados de los eventos leídos. Los eventos enviados incluyen iniciales del paciente, hora y un enlace autenticado. Las citas presenciales enlazan a la agenda e incluyen el consultorio. Las citas por video enlazan a la sala de Dopilot.
+5. Desde **Perfil → Google Calendar**, conecta la cuenta y elige dónde enviar citas y qué calendarios deben bloquear horarios. Las citas existentes pendientes o confirmadas se encolan al elegir destino. El cron guarda únicamente IDs técnicos e intervalos ocupados de los eventos leídos. Los eventos enviados incluyen iniciales del paciente, hora y un enlace autenticado. Las citas presenciales enlazan a la agenda e incluyen el consultorio. Las citas por video enlazan a la sala de Docallia.
 
-La disponibilidad usa la última copia de los próximos 60 días. La ventana se reconstruye diariamente y también cuando Google invalida el cursor de un calendario. Puede haber demora hasta que corra el cron. Si la autorización se revoca o vence, el perfil pide reautorizar y los bloqueos ya sincronizados se conservan hasta vencer o desconectar. Desconectar revoca el token y retira los bloqueos locales. Los eventos ya enviados permanecen en Google. Si se vuelve a conectar la misma cuenta, Dopilot reutiliza los vínculos de eventos para reconciliar cambios pendientes al volver a elegir destino. La integración se oculta si faltan variables o en modo demo.
+La disponibilidad usa la última copia de los próximos 60 días. La ventana se reconstruye diariamente y también cuando Google invalida el cursor de un calendario. Puede haber demora hasta que corra el cron. Si la autorización se revoca o vence, el perfil pide reautorizar y los bloqueos ya sincronizados se conservan hasta vencer o desconectar. Desconectar revoca el token y retira los bloqueos locales. Los eventos ya enviados permanecen en Google. Si se vuelve a conectar la misma cuenta, Docallia reutiliza los vínculos de eventos para reconciliar cambios pendientes al volver a elegir destino. La integración se oculta si faltan variables o en modo demo.
 
 ### Prueba manual de Google Calendar
 
 1. En un entorno con las variables y una cuenta de prueba, conecta desde el perfil. Selecciona un destino escribible y uno o más calendarios de origen. Confirma que aparezcan el correo y la última sincronización después de ejecutar `Production crons`.
 2. Crea, confirma y reagenda una cita de prueba. Ejecuta el cron tras cada cambio y confirma que Google muestra un solo evento con el nuevo horario y el enlace a esa cita. Cancela, ejecuta otro ciclo y verifica que el evento desaparezca. Para ejecutar ciclos seguidos, espera cuatro minutos entre llamadas o ajusta `nextSyncAt` en la base de pruebas.
-3. Crea un evento ocupado externo dentro de 60 días. Después del siguiente ciclo verifica que el horario ya no se ofrezca por web, invitado, recepción ni voz. Comprueba que un evento libre o una cita exportada por Dopilot no genera un bloqueo externo. Elimina el evento externo y comprueba que el horario se libera tras el siguiente ciclo.
+3. Crea un evento ocupado externo dentro de 60 días. Después del siguiente ciclo verifica que el horario ya no se ofrezca por web, invitado, recepción ni voz. Comprueba que un evento libre o una cita exportada por Docallia no genera un bloqueo externo. Elimina el evento externo y comprueba que el horario se libera tras el siguiente ciclo.
 4. Revoca el permiso desde la cuenta de Google y ejecuta otro ciclo. Comprueba el aviso de reautorización. Desconecta y confirma que se eliminan los bloqueos de Google. En otro despliegue sin las tres variables de Google Calendar, comprueba que desaparece la tarjeta.
-
 
 ## Lista de espera
 
 El workflow de producción llama a `GET /api/cron/waitlist` cada cinco minutos, antes de despachar el outbox. Usa los mismos secretos `APP_URL` y `CRON_SECRET` de los demás crons. La vigencia de una oferta es de hasta 30 minutos y la siguiente se genera en la primera ejecución disponible del cron. Las demoras de GitHub pueden retrasar la primera oferta y el relevo.
 
-Para SMS o WhatsApp, usa la cuenta Sent y el webhook de estado ya descritos. Configura `SENT_WAITLIST_OFFER_TEMPLATE` con el nombre exacto de una plantilla aprobada que reciba `date`, `time` y `url`. La URL abre `/lista-de-espera/oferta` en el dominio HTTPS de `APP_URL`. La aceptación requiere la cuenta de paciente destinataria. Activa primero el sandbox. Sin plantilla o con el envío deshabilitado, las ofertas se avisan en Dopilot. El canal elegido en la lista es una preferencia. El envío requiere el consentimiento independiente `WAITLIST_OFFER` para esa clínica y canal, comprobado al encolar y antes de enviar.
+Para SMS o WhatsApp, usa la cuenta Sent y el webhook de estado ya descritos. Configura `SENT_WAITLIST_OFFER_TEMPLATE` con el nombre exacto de una plantilla aprobada que reciba `date`, `time` y `url`. La URL abre `/lista-de-espera/oferta` en el dominio HTTPS de `APP_URL`. La aceptación requiere la cuenta de paciente destinataria. Activa primero el sandbox. Sin plantilla o con el envío deshabilitado, las ofertas se avisan en Docallia. El canal elegido en la lista es una preferencia. El envío requiere el consentimiento independiente `WAITLIST_OFFER` para esa clínica y canal, comprobado al encolar y antes de enviar.
 
 ## e.firma del SAT en documentos clínicos
 
@@ -188,7 +189,7 @@ una receta vigente, o una orden o referencia emitida.
   huellas antes de instalarlos. Puedes convertir cada DER con
   `openssl x509 -inform DER -in autoridad.cer -out autoridad.pem` y concatenar
   los PEM. Consulta el [manual de CENACE para instalar raíces del SAT](https://efirma.apps.cenace.gob.mx/files/Manual%20instalaciones%20certificados%20SAT.pdf).
-- Sin el archivo, Dopilot comprueba integridad, posesión de la llave y
+- Sin el archivo, Docallia comprueba integridad, posesión de la llave y
   vigencia, y muestra **Cadena no verificada**. Con un archivo configurado,
   una cadena inválida o un paquete ilegible impiden registrar nuevas firmas.
   La consulta pública verifica de nuevo con las autoridades disponibles y
@@ -212,7 +213,7 @@ claves ordenadas y orden estable de diagnósticos y medicamentos. El paciente
 y el médico quedan vinculados mediante sus identificadores. Los cambios de
 perfil o las enmiendas independientes quedan fuera del contenido firmado.
 La anulación preserva la receta original y su firma, y aparece en la consulta
-pública. El QR verifica el registro clínico firmado en Dopilot. La firma se
+pública. El QR verifica el registro clínico firmado en Docallia. La firma se
 aplica al JSON clínico canónico.
 
 ### Prueba manual en un entorno de pruebas
@@ -245,7 +246,7 @@ El portal [cedulaprofesional.sep.gob.mx](https://www.cedulaprofesional.sep.gob.m
 
 ### Aviso de privacidad, ARCO y contrato de encargo
 
-Cada clínica es responsable del tratamiento de los datos de sus pacientes y Dopilot es encargado.
+Cada clínica es responsable del tratamiento de los datos de sus pacientes y Docallia es encargado.
 
 - **Aviso de privacidad**: en **Privacidad** (dashboard), el OWNER o ADMIN edita la plantilla LFPDPPP generada con el nombre, domicilio y contacto de la clínica. Cada publicación crea una versión. El dueño ve un aviso de revisión legal obligatoria que no se muestra a pacientes. El aviso vigente se publica en `/privacidad/<slug>` y se enlaza en la reserva, el portal (`/patient/privacidad`), el detalle de cita y la variable `privacy_notice_url` de la confirmación por WhatsApp (requiere `APP_URL`; agrégala a la plantilla aprobada si se desea mostrar).
 - **Solicitudes ARCO**: el paciente las presenta desde su portal; cualquier persona, desde el aviso público tras verificar un código enviado por correo (Resend: `ARCO_RESEND_API_KEY`, `ARCO_EMAIL_FROM`) o SMS (Sent: `ARCO_SMS_TEMPLATE` con `{{code}}`). Ambos requieren `ARCO_OTP_SECRET`. Sin ellos, el aviso indica usar el contacto de privacidad. Los plazos se calculan en días hábiles de la zona del consultorio (20 para responder, 15 para hacer efectiva la respuesta procedente) excluyendo fines de semana y descansos obligatorios de la LFT; agrega días inhábiles como Jueves y Viernes Santo o jornadas electorales en `ARCO_EXTRA_NONBUSINESS_DATES`. La bandeja marca vencidas y próximas a vencer (3 días hábiles) y el menú muestra el número de alertas. Cada cambio de estado queda en `ClinicalAuditEvent`. Para Acceso procedente se puede adjuntar la exportación PDF del expediente; la cancelación añade la explicación sobre conservación de cinco años (NOM-004-SSA3-2012) sin borrar el expediente.

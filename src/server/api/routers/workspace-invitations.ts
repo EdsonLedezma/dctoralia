@@ -268,6 +268,7 @@ export const workspaceInvitationsRouter = createTRPCRouter({
                 subscription: {
                   select: {
                     plan: true,
+                    doctorSeatCount: true,
                     status: true,
                     monthlyPriceMxn: true,
                     includedMessagingMxn: true,

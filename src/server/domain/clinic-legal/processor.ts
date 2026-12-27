@@ -15,7 +15,7 @@ export const PROCESSOR_RELEASES: readonly ProcessorRelease[] = [
     version: "2026-12-24",
     releasedAt: new Date("2026-12-24T06:00:00Z"),
     body: (clinicName) => [
-      `Responsable: ${clinicName}. Encargado: ${LEGAL_ENTITY.name}, operador de Dopilot, con domicilio en ${LEGAL_ENTITY.address}.`,
+      `Responsable: ${clinicName}. Encargado: ${LEGAL_ENTITY.name}, operador de Docallia, con domicilio en ${LEGAL_ENTITY.address}.`,
       "Objeto y duración. El encargado aloja y procesa datos personales por cuenta del responsable para operar las citas, el portal de pacientes y los servicios clínicos contratados durante la prestación del servicio. Las categorías comprenden identificación, contacto, citas, pagos y datos sensibles del expediente clínico. Las personas titulares son pacientes, representantes y profesionales de la clínica.",
       "Instrucciones. El encargado tratará los datos exclusivamente conforme a las instrucciones documentadas del responsable y a la normativa aplicable. El responsable decide las finalidades, informa a los titulares, acredita las bases del tratamiento y atiende las solicitudes de derechos. El encargado le prestará asistencia.",
       "Confidencialidad y seguridad. El encargado limitará el acceso al personal autorizado sujeto a confidencialidad, mantendrá medidas administrativas, técnicas y físicas proporcionales al riesgo e informará al responsable sin demora de vulneraciones que afecten sus datos, con datos suficientes para que pueda atenderlas.",

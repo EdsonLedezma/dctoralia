@@ -1,7 +1,8 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 export type WorkspaceSubscriptionSnapshot = {
-  plan: "PRO" | "ENTERPRISE" | "CUSTOM";
+  plan: "PRO" | "AGENTIC" | "ENTERPRISE" | "CUSTOM";
+  doctorSeatCount: number;
   status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CANCELED";
   monthlyPriceMxn: number | null;
   includedMessagingMxn: number | null;
@@ -32,6 +33,7 @@ const workspaceMemberSelect = {
       subscription: {
         select: {
           plan: true,
+          doctorSeatCount: true,
           status: true,
           monthlyPriceMxn: true,
           includedMessagingMxn: true,

@@ -1,4 +1,4 @@
-# Dopilot: complemento opcional de asistente telefónico con Vapi
+# Docallia: complemento opcional de asistente telefónico con Vapi
 
 Fecha: 14 de noviembre de 2026.
 Estado: backend y controles preparados en código; requieren aplicar el esquema, configurar Vapi y validar llamadas antes de ofrecer disponibilidad comercial. No cambia el precio ni el cobro automático de los planes actuales.
@@ -104,11 +104,11 @@ No usar el agente de agenda para interpretar estudios ni ofrecer consejo clínic
 
 1. Revisar el cambio de esquema y respaldar según el procedimiento de tu entorno. El propietario aplica `pnpm db:push` en el entorno que corresponda. No se ejecutó aquí.
 2. Configurar `APP_URL` HTTPS, `VAPI_API_KEY`, `VAPI_WEBHOOK_TOKEN` largo y aleatorio, `VAPI_WEBHOOK_CREDENTIAL_ID` y `POSTGRES_PRISMA_URL`. Token solo en servidor. Para llamadas reales, `DEMO_MODE=false`.
-3. En Vapi crear Custom Credential Bearer, header Authorization, con Include Bearer Prefix activo. Guardar el token igual al configurado en Dopilot.
+3. En Vapi crear Custom Credential Bearer, header Authorization, con Include Bearer Prefix activo. Guardar el token igual al configurado en Docallia.
 4. Revisar `pnpm vapi:tools` (preview sin mutaciones externas). Ejecutar `pnpm vapi:tools --apply` al aprobar la configuración: crea o actualiza las ocho tools; anotar IDs y añadirlos al `model.toolIds` del asistente en Vapi. El script no los asigna automáticamente.
 5. El doctor solicita conexión de su línea desde Consultorio. El operador valida propiedad/consentimiento del número y configura el DID.
 6. El operador ejecuta primero preview y después, al decidir conectarlo, `pnpm vapi:activate --line-id <id> --vapi-phone-number-id <uuid> --assistant-id <uuid> --apply`. Si los números público y Vapi difieren, validar manualmente el desvío y añadir `--forwarding-verified`. Este script consulta la base y Vapi incluso en preview; no ejecutarlo como una prueba aislada.
-7. La provisión pone `assistantId:null` en el número Vapi y guarda `server.url`/`credentialId` para recibir `assistant-request`. Guarda la línea conectada en Dopilot, pero APAGADA. Revisar que se reciban los eventos necesarios en la configuración Vapi.
+7. La provisión pone `assistantId:null` en el número Vapi y guarda `server.url`/`credentialId` para recibir `assistant-request`. Guarda la línea conectada en Docallia, pero APAGADA. Revisar que se reciban los eventos necesarios en la configuración Vapi.
 8. Administración concede la licencia y el doctor activa el complemento y sus permisos. Configurar el prompt y herramientas antes de habilitar atención.
 9. Validar llamadas en staging antes de abrir producción; verificar proveedor, desvío, tiempos, facturación y bajas. No se realizaron llamadas aquí.
 

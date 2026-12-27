@@ -2,7 +2,7 @@
 
 import { BorderBeam } from "border-beam";
 import type { BorderBeamProps } from "border-beam";
-import { useTheme } from "next-themes";
+import { useTheme } from "~/components/providers/theme-provider";
 import { useEffect, useState } from "react";
 
 const RADIUS_TOKENS: Record<string, number> = {

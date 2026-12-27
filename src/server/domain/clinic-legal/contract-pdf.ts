@@ -20,7 +20,7 @@ export async function buildProcessorContractPdf(contract: AcceptedContract): Pro
   const doc = new pdf.default({
     size: "A4",
     margins: { top: 56, bottom: 56, left: 56, right: 56 },
-    info: { Title: `Contrato de encargo ${contract.version}`, Author: "Dopilot" },
+    info: { Title: `Contrato de encargo ${contract.version}`, Author: "Docallia" },
   });
   const chunks: Buffer[] = [];
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));

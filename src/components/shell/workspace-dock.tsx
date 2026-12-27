@@ -33,7 +33,7 @@ export function WorkspaceDock({
               type="button"
               variant="ghost"
               className="gap-2 px-2 text-xs"
-              aria-label="Conoce la visión del agente de Dopilot"
+              aria-label="Conoce la visión del agente de Docallia"
             >
               <Sparkles className="size-4" aria-hidden="true" />
               Agente
@@ -46,7 +46,7 @@ export function WorkspaceDock({
             <DialogHeader>
               <DialogTitle>Tu consultorio, con más claridad</DialogTitle>
               <DialogDescription className="pt-2 leading-7">
-                Dopilot busca unir tu agenda, los avisos por WhatsApp y los
+                Docallia busca unir tu agenda, los avisos por WhatsApp y los
                 expedientes para que tú y recepción trabajen en el mismo lugar.
                 Más adelante, este agente te ayudará a entender qué pasa en tu
                 consultorio y qué requiere atención. Hoy estamos validando los

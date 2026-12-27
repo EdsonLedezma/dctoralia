@@ -5,7 +5,7 @@ import { videoEnabled } from "~/server/domain/telemedicine/modality";
 import { VideoConsultation } from "./video-consultation";
 
 export const metadata: Metadata = {
-  title: "Consulta por video | Dopilot",
+  title: "Consulta por video | Docallia",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

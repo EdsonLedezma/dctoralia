@@ -1,5 +1,5 @@
 /**
- * Aviso de Privacidad Integral de Dopilot.
+ * Aviso de Privacidad Integral de Docallia.
  *
  * BORRADOR: requiere revisión legal antes de considerarse definitivo.
  * Redactado conforme a la Ley Federal de Protección de Datos Personales en
@@ -12,7 +12,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: "1. Identidad y domicilio del responsable",
     content: [
-      `${LEGAL_ENTITY.name} (“Sound Mind”), con domicilio en ${LEGAL_ENTITY.address}, opera la plataforma Dopilot y es responsable del tratamiento de los datos personales que se describen en este Aviso de Privacidad.`,
+      `${LEGAL_ENTITY.name} (“Sound Mind”), con domicilio en ${LEGAL_ENTITY.address}, opera la plataforma Docallia y es responsable del tratamiento de los datos personales que se describen en este Aviso de Privacidad.`,
       `Para cualquier asunto relacionado con tus datos personales puedes escribir a ${LEGAL_ENTITY.email}.`,
     ],
   },
@@ -27,7 +27,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: "3. Datos personales que tratamos",
     content: [
-      "Según la forma en que uses Dopilot, podemos tratar los siguientes datos:",
+      "Según la forma en que uses Docallia, podemos tratar los siguientes datos:",
       [
         "Identificación y contacto: nombre, correo electrónico, teléfono, fotografía de perfil, fecha de nacimiento, género y domicilio.",
         "Datos profesionales de médicos: especialidad, cédula profesional, consultorio, dirección y ubicación del consultorio, horarios, servicios y precios.",
@@ -37,7 +37,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         "Datos técnicos: dirección IP, tipo de dispositivo y navegador, y registros de actividad necesarios para la seguridad y el funcionamiento de la plataforma.",
         "Llamadas con el asistente de voz: número telefónico y el contenido de la conversación necesario para agendar o gestionar citas, que puede procesarse y, en su caso, grabarse o transcribirse.",
       ],
-      "Datos personales sensibles: Dopilot trata datos de salud, como síntomas, alergias, medicamentos, antecedentes médicos, notas clínicas, diagnósticos, recetas y archivos clínicos. Estos datos solo se tratan con tu consentimiento expreso, que otorgas al aceptar este Aviso dentro de la plataforma, salvo en los casos de excepción que prevé la ley.",
+      "Datos personales sensibles: Docallia trata datos de salud, como síntomas, alergias, medicamentos, antecedentes médicos, notas clínicas, diagnósticos, recetas y archivos clínicos. Estos datos solo se tratan con tu consentimiento expreso, que otorgas al aceptar este Aviso dentro de la plataforma, salvo en los casos de excepción que prevé la ley.",
     ],
   },
   {
@@ -61,8 +61,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     content: [
       "Además, podemos usar tus datos para las siguientes finalidades, que no son necesarias para el servicio:",
       [
-        "Elaborar estadísticas y análisis para mejorar Dopilot. Para ello usamos datos agregados o anonimizados que no permiten identificarte.",
-        "Enviarte novedades, promociones e información sobre productos y servicios de Dopilot y Sound Mind.",
+        "Elaborar estadísticas y análisis para mejorar Docallia. Para ello usamos datos agregados o anonimizados que no permiten identificarte.",
+        "Enviarte novedades, promociones e información sobre productos y servicios de Docallia y Sound Mind.",
       ],
       `Puedes negarte a estas finalidades en cualquier momento, sin que ello afecte el servicio, escribiendo a ${LEGAL_ENTITY.email} con el asunto “Finalidades secundarias”, o usando la opción para dejar de recibir mensajes incluida en cada comunicación promocional.`,
     ],
@@ -106,7 +106,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: "9. Cookies y tecnologías similares",
     content: [
-      "Dopilot usa cookies estrictamente necesarias para mantener tu sesión iniciada y proteger tu cuenta, y guarda en tu navegador preferencias como el tema visual. También usamos herramientas de analítica que miden el uso de la plataforma de forma agregada. No usamos cookies con fines publicitarios.",
+      "Docallia usa cookies estrictamente necesarias para mantener tu sesión iniciada y proteger tu cuenta, y guarda en tu navegador preferencias como el tema visual. También usamos herramientas de analítica que miden el uso de la plataforma de forma agregada. No usamos cookies con fines publicitarios.",
     ],
   },
   {
@@ -118,7 +118,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: "11. Cambios a este Aviso",
     content: [
-      "Podemos modificar este Aviso por cambios legales, en nuestros servicios o en nuestras prácticas. La versión vigente estará siempre disponible en Dopilot, en la sección de perfil y en esta página. Cuando el cambio sea relevante, te lo informaremos dentro de la plataforma y, si se requiere, te pediremos nuevamente tu consentimiento.",
+      "Podemos modificar este Aviso por cambios legales, en nuestros servicios o en nuestras prácticas. La versión vigente estará siempre disponible en Docallia, en la sección de perfil y en esta página. Cuando el cambio sea relevante, te lo informaremos dentro de la plataforma y, si se requiere, te pediremos nuevamente tu consentimiento.",
     ],
   },
   {

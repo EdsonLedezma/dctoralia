@@ -35,7 +35,7 @@ export function clinicPrivacyTemplate(name: string, address: string, contact: st
   return {
     name, address, contact,
     data: "Tratamos datos de identificación, contacto y citas. Los datos sobre el estado de salud, antecedentes, diagnósticos, estudios y tratamientos son datos personales sensibles. Para los datos sensibles recabamos el consentimiento expreso y por escrito cuando es exigible.",
-    primary: "Usamos los datos para agendar y dar seguimiento a consultas, prestar atención médica, integrar y conservar el expediente clínico, tramitar pagos y cumplir obligaciones legales. Dopilot presta servicios tecnológicos como encargado y trata los datos conforme a las instrucciones del responsable.",
+    primary: "Usamos los datos para agendar y dar seguimiento a consultas, prestar atención médica, integrar y conservar el expediente clínico, tramitar pagos y cumplir obligaciones legales. Docallia presta servicios tecnológicos como encargado y trata los datos conforme a las instrucciones del responsable.",
     secondary: "No tratamos los datos para finalidades secundarias.",
     transfers: "Realizamos las transferencias exigidas por ley a las autoridades competentes. Cualquier otra transferencia se informará y se solicitará el consentimiento cuando sea exigible.",
     limitations: "Puedes solicitar la limitación del uso o divulgación de tus datos a través de nuestro contacto de privacidad.",

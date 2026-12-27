@@ -21,7 +21,7 @@ export async function renderClinicalDocumentPdf(
     size: "LETTER",
     margins: { top: 66, bottom: margin, left: margin, right: margin },
     bufferPages: true,
-    info: { Title: content.title, Creator: "Dopilot" },
+    info: { Title: content.title, Creator: "Docallia" },
   });
   const width = doc.page.width - 2 * margin;
   const chunks: Buffer[] = [];

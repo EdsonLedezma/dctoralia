@@ -166,7 +166,7 @@ function Preferences({
           );
         })}
         <p className="text-muted-foreground text-sm">
-          Selecciona hasta 10 calendarios. Dopilot sincroniza los próximos 60
+          Selecciona hasta 10 calendarios. Docallia sincroniza los próximos 60
           días.
         </p>
       </fieldset>
@@ -219,7 +219,7 @@ function ConnectedCalendar({ connection }: { connection: Connection }) {
         </p>
         {connection.hasSyncError && !reauthorize && (
           <p role="status">
-            Hubo un problema al sincronizar. Dopilot volverá a intentarlo.
+            Hubo un problema al sincronizar. Docallia volverá a intentarlo.
           </p>
         )}
       </div>
@@ -319,7 +319,7 @@ export function GoogleCalendarCard() {
         ) : (
           <>
             <p className="text-muted-foreground text-sm">
-              Envía tus citas a Google Calendar y bloquea en Dopilot las horas
+              Envía tus citas a Google Calendar y bloquea en Docallia las horas
               que ya tienes ocupadas.
             </p>
             <ConnectButton />

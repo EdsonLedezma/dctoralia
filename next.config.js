@@ -8,9 +8,9 @@ import typegpuPlugin from "unplugin-typegpu/webpack";
 /** @type {import("next").NextConfig} */
 const config = {
   poweredByHeader: false,
-  serverExternalPackages: ["pdfkit", "svg-to-pdfkit"],
+  serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
-    "/api/clinical/patients/*/export": ["./public/dopilot-logo.svg"],
+    "/api/clinical/patients/*/export": ["./public/docallia-mark.png"],
   },
   webpack(webpackConfig) {
     webpackConfig.plugins.push(

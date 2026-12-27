@@ -17,19 +17,15 @@ export async function buildClinicalPdf(input: unknown): Promise<Buffer> {
   const snapshot = parseClinicalPdfSnapshot(input);
   let dependencies;
   try {
-    dependencies = await Promise.all([
-      import("pdfkit"),
-      import("svg-to-pdfkit"),
-    ]);
+    dependencies = await import("pdfkit");
   } catch {
     throw new PdfDependencyError(
       "Instala las dependencias PDFKit para habilitar la exportación PDF.",
     );
   }
-  const [pdf, svg] = dependencies;
+  const pdf = dependencies;
   const logo = await readFile(
-    path.join(process.cwd(), "public", "dopilot-logo.svg"),
-    "utf8",
+    path.join(process.cwd(), "public", "docallia-mark.png"),
   );
   const doc = new pdf.default({
     size: "A4",
@@ -38,8 +34,8 @@ export async function buildClinicalPdf(input: unknown): Promise<Buffer> {
     compress: true,
     info: {
       Title: "Expediente clínico",
-      Author: "Dopilot",
-      Creator: "Dopilot",
+      Author: "Docallia",
+      Creator: "Docallia",
       Subject: "Resumen clínico confidencial del paciente",
     },
   });
@@ -173,7 +169,6 @@ export async function buildClinicalPdf(input: unknown): Promise<Buffer> {
       decorate(
         doc,
         logo,
-        svg.default,
         page + 1,
         range.count,
         snapshot.generatedAt,
@@ -191,21 +186,19 @@ export async function buildClinicalPdf(input: unknown): Promise<Buffer> {
 }
 function decorate(
   doc: PDFDocument,
-  logo: string,
-  svg: (
-    document: PDFDocument,
-    svg: string,
-    x: number,
-    y: number,
-    options: { width: number; height: number },
-  ) => void,
+  logo: Buffer,
   page: number,
   total: number,
   generatedAt: string,
   patientName: string,
 ) {
   doc.save();
-  svg(doc, logo, 48, 28, { width: 104, height: 41 });
+  doc.image(logo, 48, 28, { width: 41, height: 41 });
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(14)
+    .fillColor("#18181b")
+    .text("Docallia", 96, 41, { lineBreak: false });
   doc
     .font("Helvetica")
     .fontSize(8)
@@ -237,7 +230,7 @@ function decorate(
     .font("Helvetica")
     .fontSize(7)
     .fillColor("#606068")
-    .text(`Dopilot · ${patientName.slice(0, 55)} · ${date}`, 48, footerY, {
+    .text(`Docallia · ${patientName.slice(0, 55)} · ${date}`, 48, footerY, {
       width: doc.page.width - 190,
       lineBreak: false,
     });

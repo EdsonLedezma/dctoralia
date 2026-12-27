@@ -222,7 +222,7 @@ describe("Google Calendar outbound sync", () => {
     );
   });
 
-  it("adds the Dopilot video room link without a meeting or guest credential", () => {
+  it("adds the Docallia video room link without a meeting or guest credential", () => {
     env.DAILY_API_KEY = "mock-daily-key";
     try {
       const event = appointmentEvent(

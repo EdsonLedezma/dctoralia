@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ActivatePatientView } from "./_components/activate-patient-view";
 export const metadata = {
-  title: "Activar mi acceso · Dopilot",
+  title: "Activar mi acceso · Docallia",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

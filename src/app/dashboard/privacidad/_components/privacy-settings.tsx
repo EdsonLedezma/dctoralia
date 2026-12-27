@@ -19,7 +19,7 @@ export function PrivacySettings() {
           <div className="space-y-1">
             <h1 className="text-3xl font-semibold tracking-tight">Privacidad y datos</h1>
             <p className="text-muted-foreground text-sm">
-              Tu clínica es responsable de los datos de sus pacientes; Dopilot actúa como encargado.
+              Tu clínica es responsable de los datos de sus pacientes; Docallia actúa como encargado.
             </p>
           </div>
           {configuration.data?.notice && (

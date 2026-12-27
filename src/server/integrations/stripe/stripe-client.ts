@@ -28,7 +28,9 @@ export function billingReturnUrl() {
 export function billingPrices() {
   return {
     PRO: env.STRIPE_PRICE_PRO,
+    AGENTIC: env.STRIPE_PRICE_AGENTIC,
     ENTERPRISE: env.STRIPE_PRICE_ENTERPRISE,
+    ENTERPRISE_DOCTOR: env.STRIPE_PRICE_ENTERPRISE_DOCTOR,
     CUSTOM: env.STRIPE_PRICE_CUSTOM,
   };
 }

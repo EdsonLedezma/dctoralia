@@ -198,7 +198,7 @@ export type WorkspaceOption = {
   clinicId: string;
   name: string;
   slug: string;
-  plan: "PRO" | "ENTERPRISE" | "CUSTOM" | null;
+  plan: "PRO" | "AGENTIC" | "ENTERPRISE" | "CUSTOM" | null;
   membershipRole: "OWNER" | "ADMIN" | "DOCTOR" | "RECEPTIONIST";
 };
 
@@ -412,8 +412,8 @@ export function ProductShellView({
           <Link
             href={role === "DOCTOR" ? "/dashboard" : "/patient/dashboard"}
             className={`text-sidebar-primary-foreground focus-visible:ring-sidebar-ring flex min-h-11 items-center gap-2 rounded-xl px-2 focus-visible:ring-2 focus-visible:outline-none ${sidebarCollapsed ? "justify-center" : ""}`}
-            aria-label="Dopilot, inicio"
-            title={sidebarCollapsed ? "Dopilot, inicio" : undefined}
+            aria-label="Docallia, inicio"
+            title={sidebarCollapsed ? "Docallia, inicio" : undefined}
           >
             <DopilotBrand
               markOnly={sidebarCollapsed}
@@ -551,7 +551,7 @@ export function ProductShellView({
       <div className="product-workspace min-w-0 flex-1">
         <Dialog open={commandOpen} onOpenChange={setCommandOpen}>
           <DialogContent className="border-border bg-card top-[18%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-[24px] p-0 shadow-[0_20px_60px_rgba(0,0,0,0.16)] sm:top-[20%]">
-            <DialogTitle className="sr-only">Buscar en Dopilot</DialogTitle>
+            <DialogTitle className="sr-only">Buscar en Docallia</DialogTitle>
             <DialogDescription className="sr-only">
               Busca una sección y navega con el teclado.
             </DialogDescription>

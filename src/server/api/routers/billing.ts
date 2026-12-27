@@ -20,7 +20,12 @@ function billingFailure(error: unknown) {
 
 export const billingRouter = createTRPCRouter({
   checkout: protectedProcedure
-    .input(z.object({ plan: z.enum(["PRO", "ENTERPRISE", "CUSTOM"]) }))
+    .input(
+      z.object({
+        plan: z.enum(["PRO", "AGENTIC", "ENTERPRISE", "CUSTOM"]),
+        additionalDoctorSeats: z.number().int().min(0).max(97).default(0),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       try {
         const workspace = await ctx.getWorkspace();
@@ -31,7 +36,12 @@ export const billingRouter = createTRPCRouter({
             403,
           );
         return trpcSuccess(
-          await createCheckout(ctx.db, workspace.clinicId, input.plan),
+          await createCheckout(
+            ctx.db,
+            workspace.clinicId,
+            input.plan,
+            input.additionalDoctorSeats,
+          ),
           "Checkout preparado",
         );
       } catch (error) {
@@ -68,6 +78,7 @@ export const billingRouter = createTRPCRouter({
         where: { clinicId: workspace.clinicId },
         select: {
           plan: true,
+          doctorSeatCount: true,
           status: true,
           monthlyPriceMxn: true,
           includedMessagingMxn: true,

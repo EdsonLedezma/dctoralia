@@ -279,6 +279,7 @@ model ClinicSubscription {
   id                       String             @id @default(cuid())
   clinicId                 String             @unique
   plan                     SubscriptionPlan   @default(PRO)
+  doctorSeatCount          Int                @default(1)
   status                   SubscriptionStatus @default(PAUSED)
   currency                 String             @default("MXN")
   monthlyPriceMxn          Int?
@@ -674,6 +675,7 @@ enum ClinicMemberRole {
 
 enum SubscriptionPlan {
   PRO
+  AGENTIC
   ENTERPRISE
   CUSTOM
 }
