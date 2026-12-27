@@ -10,6 +10,7 @@ import { z } from "zod";
 import { env } from "~/env";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import { captureException } from "~/server/observability/server";
 import {
   patientClinicalScope,
   resolveClinicalActor,
@@ -294,6 +295,7 @@ export async function POST(request: Request) {
       );
     }
     console.error("Clinical file upload request rejected");
+    await captureException(error, "clinical.upload");
     return NextResponse.json(
       { error: "No se pudo procesar la carga clínica." },
       { status: 400 },

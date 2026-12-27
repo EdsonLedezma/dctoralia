@@ -421,38 +421,688 @@
     0 1px 3px -1px var(--glass-outline),
     0 12px 32px -26px var(--glass-shadow);
 }
-.dopilot-metal-fallback {
-  background-image: linear-gradient(
-    112deg,
-    var(--muted-foreground) 0%,
-    var(--card) 16%,
-    var(--foreground) 27%,
-    var(--background) 39%,
-    var(--foreground) 49%,
-    var(--card) 62%,
-    var(--muted-foreground) 75%,
-    var(--card) 88%,
-    var(--foreground) 100%
-  );
-  background-size: 240% 100%;
-  animation: dopilot-metal-sweep 6s cubic-bezier(0.4, 0, 0.2, 1) infinite
-    alternate;
-  filter: drop-shadow(
-    0 10px 22px color-mix(in srgb, var(--foreground) 18%, transparent)
-  );
+.landing-ambient {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.7;
 }
-@keyframes dopilot-metal-sweep {
+.landing-kicker {
+  color: var(--muted-foreground);
+}
+.landing-kicker-mark,
+.landing-preview-caption-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--foreground);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.landing-preview-stage {
+  position: relative;
+  perspective: 1400px;
+}
+.landing-preview-stage::before {
+  position: absolute;
+  inset: 9% 3% 1%;
+  z-index: 0;
+  border-radius: 48%;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  content: "";
+  filter: blur(54px);
+}
+.landing-preview-window {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 86%, white);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    0 36px 90px -52px color-mix(in srgb, var(--foreground) 35%, transparent),
+    0 10px 26px -20px color-mix(in srgb, var(--foreground) 24%, transparent);
+  transform: rotateY(-3deg) rotateX(1deg);
+  transform-origin: center;
+  animation: landing-preview-float 7s cubic-bezier(0.77, 0, 0.175, 1) infinite
+    alternate;
+}
+.landing-preview-topbar {
+  display: flex;
+  height: 37px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-inline: 14px;
+}
+.landing-preview-app {
+  display: grid;
+  min-height: 288px;
+  grid-template-columns: 45px minmax(0, 1fr);
+}
+.landing-preview-rail {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+  border-right: 1px solid var(--border);
+  padding: 13px 0;
+  flex-direction: column;
+}
+.landing-preview-symbol {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.landing-preview-content {
+  min-width: 0;
+  padding: 19px 15px 14px;
+}
+.landing-preview-heading,
+.landing-preview-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.landing-preview-add,
+.landing-preview-mode,
+.landing-preview-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.landing-preview-add {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 10px;
+  font-size: 9px;
+  font-weight: 550;
+}
+.landing-preview-tools {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  font-size: 9px;
+}
+.landing-preview-search {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+.landing-preview-mode {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 8px;
+}
+.landing-preview-days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  color: var(--muted-foreground);
+  font-size: 9px;
+  text-align: center;
+}
+.landing-preview-days > span {
+  border-radius: 7px;
+  padding: 6px 2px;
+}
+.landing-preview-days > .landing-preview-day-active {
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.landing-preview-list {
+  display: grid;
+  gap: 5px;
+  padding-top: 9px;
+}
+.landing-preview-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.landing-preview-time {
+  color: var(--muted-foreground);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.landing-preview-event {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border-left: 2px solid color-mix(in srgb, var(--foreground) 32%, transparent);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--muted) 60%, var(--card));
+  padding: 6px 8px;
+}
+.landing-preview-open {
+  border: 1px dashed var(--border);
+  border-left: 2px solid var(--muted-foreground);
+  background: transparent;
+}
+.landing-preview-event-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--muted-foreground);
+}
+.landing-preview-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding: 12px 15px;
+  color: var(--muted-foreground);
+  font-size: 9px;
+}
+.landing-preview-caption-dot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+}
+.booking-preview-body {
+  position: relative;
+  min-height: 330px;
+  overflow: hidden;
+  padding: 22px clamp(16px, 4vw, 42px) 20px;
+}
+.booking-preview-progress {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 auto 22px;
+  max-width: 470px;
+}
+.booking-preview-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.booking-preview-step-dot {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 10px;
+  animation: booking-preview-step-dot 16s cubic-bezier(0.23, 1, 0.32, 1)
+    infinite;
+}
+.booking-step-2 .booking-preview-step-dot {
+  animation-delay: 4s;
+}
+.booking-step-3 .booking-preview-step-dot {
+  animation-delay: 8s;
+}
+.booking-step-1 .booking-preview-step-dot {
+  animation-delay: 0s;
+}
+.booking-preview-progress-line {
+  position: absolute;
+  z-index: -1;
+  top: 11px;
+  right: 12%;
+  left: 12%;
+  height: 1px;
+  background: var(--border);
+}
+.booking-preview-panel {
+  position: absolute;
+  inset: 64px clamp(16px, 4vw, 42px) 20px;
+  padding: 3px 2px;
+  animation: booking-preview-step 16s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+.booking-panel-slots {
+  animation-delay: 4s;
+  opacity: 0;
+}
+.booking-panel-details {
+  animation-delay: 8s;
+  opacity: 0;
+}
+.booking-panel-confirmed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  animation-delay: 12s;
+  opacity: 0;
+}
+.booking-preview-service {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 17px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 28%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  padding: 9px 11px;
+}
+.booking-preview-service-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.booking-preview-date {
+  display: flex;
+  min-height: 37px;
+  align-items: center;
+  gap: 9px;
+  margin-top: 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  padding: 0 11px;
+  font-size: 11px;
+}
+.booking-preview-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 19px;
+}
+.booking-preview-slot,
+.booking-preview-field {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  padding: 0 12px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.booking-preview-slot.is-selected {
+  border-color: color-mix(in srgb, var(--foreground) 48%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 7%, var(--card));
+  color: var(--foreground);
+}
+.booking-preview-slot.is-unavailable {
+  border-color: color-mix(in srgb, var(--border) 78%, transparent);
+  background: color-mix(in srgb, var(--muted) 76%, var(--card));
+  color: var(--muted-foreground);
+  opacity: 0.48;
+  text-decoration: line-through;
+}
+.booking-preview-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--muted) 50%, var(--card));
+  padding: 10px 12px;
+  font-size: 10px;
+  font-weight: 550;
+}
+.booking-preview-summary > span {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.booking-preview-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.booking-preview-fields > span {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding-inline: 9px;
+  color: var(--muted-foreground);
+  font-size: 9px;
+}
+.booking-preview-next {
+  display: flex;
+  width: fit-content;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 42px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background: var(--foreground);
+  padding: 0 14px;
+  color: var(--background);
+  font-size: 11px;
+  font-weight: 550;
+}
+.booking-preview-field {
+  margin-top: 10px;
+  color: var(--muted-foreground);
+}
+.booking-preview-confirm-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--foreground) 9%, var(--card));
+}
+.booking-preview-confirm-pill {
+  margin-top: 17px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+@keyframes booking-preview-step {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  8%,
+  27% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.99);
+  }
+}
+@keyframes booking-preview-step-dot {
+  0%,
+  5% {
+    border-color: color-mix(in srgb, var(--foreground) 70%, var(--border));
+    background: var(--foreground);
+    color: var(--background);
+  }
+  28%,
+  100% {
+    border-color: var(--border);
+    background: var(--card);
+    color: var(--muted-foreground);
+  }
+}
+.landing-plan-beam {
+  min-width: 0;
+  height: 100%;
+  min-height: 568px;
+  background:
+    radial-gradient(
+      ellipse at 18% 0%,
+      color-mix(in srgb, var(--foreground) 6%, transparent),
+      transparent 48%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--card) 96%, transparent),
+      color-mix(in srgb, var(--muted) 58%, var(--card))
+    );
+  box-shadow:
+    inset 0 1px 0 var(--glass-gloss),
+    0 12px 35px -30px color-mix(in srgb, var(--foreground) 34%, transparent);
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.landing-plan-card {
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--card) 82%, transparent),
+    color-mix(in srgb, var(--card) 66%, transparent)
+  );
+  backdrop-filter: blur(18px);
+}
+.landing-plan-metal-wrap {
+  display: flex !important;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.landing-plan-metal-wrap > .metal-fx-content {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: stretch;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.landing-plan-metal-wrap .landing-plan-cta {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-self: stretch;
+  box-sizing: border-box;
+  line-height: 1.25;
+}
+.landing-plan-cta[data-slot="button"] {
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--foreground) 24%);
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .landing-plan-cta[data-slot="button"]:hover {
+    border-color: color-mix(in srgb, var(--foreground) 40%, var(--border));
+    background: color-mix(in srgb, var(--muted) 72%, var(--card));
+    box-shadow: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .landing-plan-beam:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 var(--glass-gloss),
+      0 18px 45px -34px color-mix(in srgb, var(--foreground) 42%, transparent);
+  }
+}
+@keyframes landing-preview-float {
   from {
-    background-position: 0% 50%;
+    transform: translate3d(0, 4px, 0) rotateY(-3deg) rotateX(1deg);
   }
   to {
-    background-position: 100% 50%;
+    transform: translate3d(0, -4px, 0) rotateY(-3deg) rotateX(1deg);
+  }
+}
+.landing-ambient-hero {
+  inset: -24% -18% auto;
+  height: min(86vw, 920px);
+  background:
+    radial-gradient(
+      ellipse at 51% 39%,
+      color-mix(in srgb, var(--card) 90%, transparent) 0%,
+      transparent 49%
+    ),
+    radial-gradient(
+      ellipse at 51% 41%,
+      color-mix(in srgb, var(--muted-foreground) 12%, transparent) 0%,
+      transparent 63%
+    );
+  animation: landing-breathe 12s ease-in-out infinite alternate;
+}
+.landing-ambient-soft {
+  inset: 8% -12% auto;
+  height: 70%;
+  background:
+    radial-gradient(
+      ellipse at 18% 35%,
+      color-mix(in srgb, var(--muted-foreground) 10%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 78% 65%,
+      color-mix(in srgb, var(--card) 82%, transparent),
+      transparent 49%
+    );
+  animation: landing-drift 20s ease-in-out infinite alternate;
+}
+.landing-ambient-flow {
+  inset: -16% -20%;
+  height: 140%;
+  border-radius: 0;
+  background:
+    radial-gradient(
+      ellipse at 22% 62%,
+      color-mix(in srgb, var(--muted-foreground) 9%, transparent),
+      transparent 34%
+    ),
+    radial-gradient(
+      ellipse at 80% 25%,
+      color-mix(in srgb, var(--card) 88%, transparent),
+      transparent 42%
+    );
+  animation: landing-drift 24s ease-in-out infinite alternate-reverse;
+}
+.landing-ambient-right {
+  inset: 0 -20% auto 20%;
+  height: 100%;
+  background:
+    radial-gradient(
+      ellipse at 74% 34%,
+      color-mix(in srgb, var(--muted-foreground) 8%, transparent),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 32% 70%,
+      color-mix(in srgb, var(--card) 80%, transparent),
+      transparent 46%
+    );
+  animation: landing-drift 22s ease-in-out infinite alternate;
+}
+.landing-flow-section {
+  background: color-mix(in srgb, var(--muted) 58%, var(--background));
+}
+.landing-flow-section::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    color-mix(in srgb, var(--card) 22%, transparent) 48%,
+    transparent 76%
+  );
+  background-size: 220% 100%;
+  animation: landing-light-travel 18s ease-in-out infinite;
+  content: "";
+  pointer-events: none;
+}
+.landing-hero::after,
+.landing-endcap::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--border) 76%, transparent),
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+}
+@keyframes landing-breathe {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(0.96);
+    opacity: 0.58;
+  }
+  to {
+    transform: translate3d(2%, 2%, 0) scale(1.06);
+    opacity: 0.9;
+  }
+}
+@keyframes landing-drift {
+  from {
+    transform: translate3d(-2%, 1%, 0) scale(0.97);
+  }
+  to {
+    transform: translate3d(2%, -1%, 0) scale(1.04);
+  }
+}
+@keyframes landing-light-travel {
+  0%,
+  100% {
+    background-position: 125% 50%;
+    opacity: 0.25;
+  }
+  50% {
+    background-position: -25% 50%;
+    opacity: 0.65;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dopilot-metal-fallback {
+  .landing-ambient-hero,
+  .landing-ambient-soft,
+  .landing-ambient-flow,
+  .landing-ambient-right,
+  .landing-flow-section::after,
+  .landing-preview-window {
     animation: none;
-    background-position: 50% 50%;
+  }
+  .booking-preview-panel,
+  .booking-panel-details,
+  .booking-panel-confirmed,
+  .booking-preview-step-dot {
+    animation: none;
+  }
+  .booking-panel-slots,
+  .booking-panel-details,
+  .booking-panel-confirmed {
+    display: none;
+  }
+  .booking-step-1 .booking-preview-step-dot {
+    border-color: color-mix(in srgb, var(--foreground) 70%, var(--border));
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .landing-plan-beam {
+    transition: none;
+  }
+}
+@media (max-width: 639px) {
+  .landing-preview-window {
+    transform: none;
+  }
+  .landing-preview-app {
+    min-height: 270px;
   }
 }
 @supports (backdrop-filter: blur(1px)) {

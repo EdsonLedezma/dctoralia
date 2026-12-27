@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { env } from "~/env";
 import { db } from "~/server/db";
+import { captureException } from "~/server/observability/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -90,7 +91,8 @@ export async function GET(request: Request) {
       checked: dueTasks.length,
       created,
     });
-  } catch {
+  } catch (error) {
+    await captureException(error, "cron.notifications");
     return new Response(null, { status: 503 });
   }
 }

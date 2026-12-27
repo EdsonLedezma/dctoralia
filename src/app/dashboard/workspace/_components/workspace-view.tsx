@@ -38,8 +38,12 @@ import { api, type RouterOutputs } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 import { InviteDoctorDialog } from "./invite-doctor-dialog";
 import { LocationDialog, type LocationDraft } from "./location-dialog";
+import { Suspense } from "react";
+import { StripeConnectSettings } from "./stripe-connect-settings";
 import { BillingSettings } from "./billing-settings";
 import { CreateWorkspaceForm } from "./create-workspace-form";
+import { CalendarSubscription } from "~/components/appointments/calendar-subscription";
+import { ClinicalTemplateSettings } from "./clinical-template-settings";
 import { BookingCommunicationSettings } from "./booking-communication-settings";
 import { AgendaAdministratorSettings } from "./agenda-administrator-settings";
 import { MessagingSettings } from "./messaging-settings";
@@ -512,11 +516,22 @@ export function WorkspaceView({
         />
         {workspace.membershipRole !== "RECEPTIONIST" && (
           <>
+            <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+              <h2 className="text-sm font-semibold">Calendario</h2>
+              <CalendarSubscription />
+            </div>
             <BookingCommunicationSettings />
+            <ClinicalTemplateSettings />
             <AgendaAdministratorSettings />
           </>
         )}
         {workspace.membershipRole === "OWNER" && <BillingSettings />}
+        {externalIntegrationsEnabled &&
+          ["OWNER", "ADMIN"].includes(workspace.membershipRole) && (
+            <Suspense>
+              <StripeConnectSettings />
+            </Suspense>
+          )}
         {externalIntegrationsEnabled &&
           workspace.membershipRole === "OWNER" && <MessagingSettings />}
         {externalIntegrationsEnabled && <VoiceAgentSettings />}

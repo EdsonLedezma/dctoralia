@@ -289,6 +289,9 @@ export async function createEncounterDraft(
         subjective: input.subjective,
         objective: input.objective,
         assessment: input.assessment,
+        diagnoses: input.diagnoses?.length
+          ? { create: input.diagnoses }
+          : undefined,
         plan: input.plan,
         patientSummary: input.patientSummary,
       },
@@ -352,6 +355,18 @@ export async function updateEncounterDraft(
         "El borrador cambió; vuelve a cargarlo antes de guardar.",
       );
     }
+    if (input.diagnoses) {
+      await tx.encounterDiagnosis.deleteMany({
+        where: { encounterId: existing.id },
+      });
+      if (input.diagnoses.length)
+        await tx.encounterDiagnosis.createMany({
+          data: input.diagnoses.map((diagnosis) => ({
+            ...diagnosis,
+            encounterId: existing.id,
+          })),
+        });
+    }
     await tx.clinicalAuditEvent.create({
       data: {
         clinicId: actor.clinicId,
@@ -397,7 +412,10 @@ export async function signClinicalEncounter(
             existing.objective,
             existing.assessment,
             existing.plan,
-          ].some((value) => value?.trim())
+          ].some((value) => value?.trim()) &&
+          !(await tx.encounterDiagnosis.count({
+            where: { encounterId: existing.id },
+          }))
         )
           throw new ClinicalWorkflowError(
             "INVALID_STATE",

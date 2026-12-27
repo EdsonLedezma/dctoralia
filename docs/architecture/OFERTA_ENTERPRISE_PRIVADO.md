@@ -1,4 +1,4 @@
-# Dopilot: oferta comercial y despliegue Enterprise Privado
+# Docallia: oferta comercial y despliegue Enterprise Privado
 
 Fecha: 14 de noviembre de 2026.
 Estado: decisión de producto y plan técnico. La landing presenta una modalidad bajo proyecto; esto no implementa aislamiento, instalación local ni automatización nueva.
@@ -49,7 +49,7 @@ Separar:
 
 La marca vive en el contexto de despliegue para instalación privada; en SaaS compartido el branding por consultorio requerirá diseño específico. No confiar en un Host arbitrario del cliente para elegir tenant. Resolver dominio/configuración desde lista de despliegues confiables.
 
-No modificar SVG oficiales para rebranding. Conservar assets Dopilot como default y adaptar src/components/brand con configuración validada y URLs/archivos permitidos. Mantener contraste claro/oscuro y accesibilidad, sin CSS arbitrario del cliente.
+No modificar SVG oficiales para rebranding. Conservar assets Docallia como default y adaptar src/components/brand con configuración validada y URLs/archivos permitidos. Mantener contraste claro/oscuro y accesibilidad, sin CSS arbitrario del cliente.
 
 Sitio web comercial y dominio se manejan fuera del proyecto según instrucción del propietario. La identidad de la app, correos y páginas de acceso sí requiere configuración interna.
 
@@ -67,7 +67,7 @@ Para CLOUD_DEDICATED y ON_PREMISE:
 
 Una base compartida con clinicId NO se comercializa como instancia o base dedicada. Ocultar logos tampoco implementa aislamiento.
 
-En la instalación privada, buscar doctores lista solo los del despliegue autorizado. Mis doctores funciona dentro de esa instancia. El mismo correo en Dopilot público y en una clínica privada no fusiona identidades ni expedientes. Federación futura exige un proyecto y consentimiento propios.
+En la instalación privada, buscar doctores lista solo los del despliegue autorizado. Mis doctores funciona dentro de esa instancia. El mismo correo en Docallia público y en una clínica privada no fusiona identidades ni expedientes. Federación futura exige un proyecto y consentimiento propios.
 
 No enviar métricas identificables o clínicas de una instalación privada a la plataforma central. Telemetría opcional documentada y mínima; licenciamiento no depende de exportar pacientes.
 
@@ -133,5 +133,5 @@ No se ejecutan DB ni pruebas de navegador desde el agente. Cambios futuros de da
 ## 9. Referencia de mercado
 
 Se consultó documentación oficial de Cal.com como referencia comercial, no como requisito tecnológico ni comparación de capacidades: https://site.cal.com/faq y https://cal.com/enterprise.
-La separación entre marca, oferta empresarial, despliegue comercial privado y soporte por propuesta respalda evaluar esos alcances por separado. Las decisiones y precios de Dopilot son propios; no se copian tarifas ni afirmaciones de certificación.
+La separación entre marca, oferta empresarial, despliegue comercial privado y soporte por propuesta respalda evaluar esos alcances por separado. Las decisiones y precios de Docallia son propios; no se copian tarifas ni afirmaciones de certificación.
 

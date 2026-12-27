@@ -61,12 +61,21 @@ export function clinicalFileScope(
   };
 }
 
-/** A doctor sees records they authored or encounters scheduled in their own agenda. */
+/** A doctor sees patients they added or treated in this clinic. */
 export function patientClinicalScope(
   actor: ClinicalActor,
 ): Prisma.PatientWhereInput {
   return {
     OR: [
+      {
+        clinicMemberships: {
+          some: {
+            clinicId: actor.clinicId,
+            addedByUserId: actor.userId,
+            status: "ACTIVE",
+          },
+        },
+      },
       {
         careEpisodes: {
           some: {
@@ -104,6 +113,24 @@ export function patientEpisodeCreationScope(
       {
         appointments: {
           some: { clinicId: actor.clinicId, doctorId: actor.doctorId },
+        },
+      },
+    ],
+  };
+}
+
+/** A claimed guest record can share the prescription from its completed video visit. */
+export function patientPrescriptionScope(
+  userId: string,
+): Prisma.ClinicalPrescriptionWhereInput {
+  return {
+    encounter: { status: "SIGNED" },
+    OR: [
+      { patient: { userId } },
+      {
+        patient: { accountLink: { userId, active: true } },
+        encounter: {
+          appointment: { modality: "VIDEO", status: "COMPLETED" },
         },
       },
     ],

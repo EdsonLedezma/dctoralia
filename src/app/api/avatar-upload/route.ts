@@ -6,6 +6,7 @@ import {
 import { NextResponse } from "next/server";
 import { auth } from "~/server/auth";
 import { env } from "~/env";
+import { captureException } from "~/server/observability/server";
 import { isSameOriginMutation } from "~/server/security/same-origin";
 import {
   readJsonBody,
@@ -154,6 +155,7 @@ export async function POST(request: Request) {
       );
     }
     console.error("Avatar upload request rejected");
+    await captureException(error, "avatar.upload");
     return NextResponse.json(
       { error: "No se pudo procesar la foto." },
       { status: 400 },

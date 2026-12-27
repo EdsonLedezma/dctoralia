@@ -118,7 +118,7 @@ export default function PatientProfilePage() {
   const handleReminderPreference = async (
     clinicId: string,
     channel: "SMS" | "WHATSAPP",
-    purpose: "APPOINTMENT_REMINDER" | "FOLLOW_UP_REMINDER",
+    purpose: "APPOINTMENT_REMINDER" | "FOLLOW_UP_REMINDER" | "WAITLIST_OFFER",
     enabled: boolean,
   ) => {
     try {
@@ -131,9 +131,7 @@ export default function PatientProfilePage() {
         }),
       );
       await refetchReminderPreferences();
-      toast.success(
-        enabled ? "Recordatorio activado" : "Recordatorio desactivado",
-      );
+      toast.success(enabled ? "Avisos activados" : "Avisos desactivados");
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -965,8 +963,8 @@ export default function PatientProfilePage() {
                   Mensajes de recordatorio
                 </CardTitle>
                 <p className="text-muted-foreground text-sm">
-                  Elige por separado los avisos de citas y las fechas límite de
-                  seguimiento, para cada consultorio y canal.
+                  Elige los avisos de citas, seguimiento y lista de espera para
+                  cada consultorio y canal.
                 </p>
               </CardHeader>
               <CardContent className="space-y-5 p-5 sm:p-6">
@@ -1021,7 +1019,9 @@ export default function PatientProfilePage() {
                                     purpose.purpose === "APPOINTMENT_REMINDER";
                                   const label = appointment
                                     ? "Recordatorios de cita"
-                                    : "Fechas límite de seguimiento";
+                                    : purpose.purpose === "WAITLIST_OFFER"
+                                      ? "Ofertas de lista de espera"
+                                      : "Fechas límite de seguimiento";
                                   return (
                                     <div
                                       key={purpose.purpose}

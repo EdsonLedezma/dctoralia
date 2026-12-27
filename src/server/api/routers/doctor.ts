@@ -1,17 +1,32 @@
+import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import {
   createTRPCRouter,
   protectedProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
 import { z } from "zod";
-import type { PrismaClient, Role } from "@prisma/client";
+import type { Prisma, PrismaClient, Role } from "@prisma/client";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
+import { checkDoctorWithSep, resetLicenseReview } from "~/server/domain/doctor-verification/sep-review";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import {
   patientClinicalScope,
   resolveClinicalActor,
 } from "~/server/domain/clinical/access";
-import { getNextAvailableAppointmentSlot } from "~/server/domain/appointments/appointment-time";
+import { calculateAvailability } from "~/server/domain/availability/availability";
+import { getExternalBusyBlocks } from "~/server/domain/google-calendar/external-busy";
+import {
+  calendarDay,
+  clinicToday,
+  localDate,
+  resolveTimeZone,
+  shiftDay,
+} from "~/server/domain/availability/clinic-time";
+import {
+  availabilityLocationSelect,
+  bookableBlocks,
+  bookingStatuses,
+} from "~/server/domain/availability/doctor-availability";
 
 function hideLegacyVercelBlobImages<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -60,8 +75,12 @@ export const useDoctor = createTRPCRouter({
   // Listar doctores (público)
   getAll: publicProcedure.query(async ({ ctx }) => {
     try {
+      const now = new Date();
+      const start = shiftDay(now, -2);
+      const end = shiftDay(now, 33);
       const doctors = await ctx.db.doctor.findMany({
         where: {
+          licenseVerificationStatus: "VERIFIED",
           OR: [
             { bookingSettings: null },
             { bookingSettings: { publicBookingEnabled: true } },
@@ -86,7 +105,7 @@ export const useDoctor = createTRPCRouter({
           createdAt: true,
           user: { select: { id: true, name: true, image: true } },
           services: {
-            where: { isActive: true },
+            where: { isActive: true, ...offeredModalities() },
             orderBy: { price: "asc" },
             select: {
               id: true,
@@ -94,12 +113,41 @@ export const useDoctor = createTRPCRouter({
               description: true,
               price: true,
               duration: true,
+              modality: true,
               isActive: true,
             },
           },
           schedules: {
             where: { isActive: true },
-            select: { dayOfWeek: true, startTime: true, endTime: true },
+            select: {
+              dayOfWeek: true,
+              startTime: true,
+              endTime: true,
+              clinicId: true,
+              locationId: true,
+            },
+          },
+          clinic: {
+            select: {
+              id: true,
+              timezone: true,
+              locations: {
+                where: { isActive: true },
+                select: availabilityLocationSelect,
+              },
+            },
+          },
+          bookingSettings: { select: { clinicId: true, bufferMinutes: true } },
+          scheduleExceptions: {
+            where: { startsAt: { lt: end }, endsAt: { gt: start } },
+            select: { clinicId: true, startsAt: true, endsAt: true },
+          },
+          appointments: {
+            where: {
+              date: { gte: start, lt: end },
+              status: { in: bookingStatuses },
+            },
+            select: { clinicId: true, date: true, time: true, duration: true },
           },
           // Directory cards need aggregate ratings, never review text or patient IDs.
           reviews: { select: { rating: true } },
@@ -107,44 +155,67 @@ export const useDoctor = createTRPCRouter({
         orderBy: { createdAt: "desc" },
         take: 100,
       });
-      const now = new Date();
-      const today = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Mexico_City",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(now);
-      const start = new Date(`${today}T00:00:00.000Z`);
-      const end = new Date(start);
-      end.setUTCDate(end.getUTCDate() + 31);
-      const appointments = await ctx.db.appointment.findMany({
-        where: {
-          doctorId: { in: doctors.map((doctor) => doctor.id) },
-          date: { gte: start, lt: end },
-          status: { in: ["PENDING", "CONFIRMED"] },
-        },
-        select: { doctorId: true, date: true, time: true, duration: true },
-      });
-      const appointmentsByDoctor = new Map<
-        string,
-        Array<{ date: Date; time: string; duration: number }>
-      >();
-      for (const appointment of appointments) {
-        const existing = appointmentsByDoctor.get(appointment.doctorId) ?? [];
-        existing.push(appointment);
-        appointmentsByDoctor.set(appointment.doctorId, existing);
+      const externalBusy = await getExternalBusyBlocks(
+        ctx.db,
+        doctors.flatMap(({ id, clinic }) =>
+          clinic ? [{ doctorId: id, clinicId: clinic.id }] : [],
+        ),
+        start,
+        end,
+      );
+      const busyByDoctor = new Map<string, typeof externalBusy>();
+      for (const busy of externalBusy) {
+        const blocks = busyByDoctor.get(busy.doctorId) ?? [];
+        blocks.push(busy);
+        busyByDoctor.set(busy.doctorId, blocks);
       }
-      const directory = doctors.map(({ schedules, ...doctor }) => ({
-        ...doctor,
-        nextAvailable: doctor.services[0]
-          ? getNextAvailableAppointmentSlot({
+      const directory = doctors.map(
+        ({
+          schedules,
+          clinic,
+          bookingSettings,
+          scheduleExceptions,
+          appointments,
+          ...doctor
+        }) => {
+          const service = doctor.services[0];
+          if (!clinic || !service) return { ...doctor, nextAvailable: null };
+          const timezone = resolveTimeZone(clinic.timezone);
+          const startDate = clinicToday(now, timezone);
+          const [slot] = calculateAvailability({
+            blocks: bookableBlocks(
               schedules,
-              appointments: appointmentsByDoctor.get(doctor.id) ?? [],
-              duration: doctor.services[0].duration,
-              now,
-            })
-          : null,
-      }));
+              clinic.locations,
+              clinic.id,
+              service.modality,
+            ),
+            appointments: appointments.filter(
+              (appointment) =>
+                !appointment.clinicId || appointment.clinicId === clinic.id,
+            ),
+            exceptions: [
+              ...scheduleExceptions.filter(
+                (exception) => exception.clinicId === clinic.id,
+              ),
+              ...(busyByDoctor.get(doctor.id) ?? []),
+            ],
+            duration: service.duration,
+            bufferMinutes:
+              bookingSettings?.clinicId === clinic.id
+                ? bookingSettings.bufferMinutes
+                : 0,
+            timezone,
+            now,
+            startDate,
+            endDate: calendarDay(shiftDay(localDate(startDate)!, 30)),
+            firstAvailable: true,
+          });
+          return {
+            ...doctor,
+            nextAvailable: slot ? { date: slot.date, time: slot.time } : null,
+          };
+        },
+      );
       return trpcSuccess(
         hideLegacyVercelBlobImages(directory),
         "Doctores obtenidos correctamente",
@@ -160,12 +231,14 @@ export const useDoctor = createTRPCRouter({
       // Mostrar doctores activos con servicios activos y horarios activos
       const doctors = await ctx.db.doctor.findMany({
         where: {
-          services: { some: { isActive: true } },
+          licenseVerificationStatus: "VERIFIED",
+          services: { some: { isActive: true, ...offeredModalities() } },
           schedules: { some: { isActive: true } },
         },
+        omit: { licenseReviewedById: true, licenseReviewNote: true },
         include: {
           user: { select: { id: true, name: true, image: true } },
-          services: { where: { isActive: true } },
+          services: { where: { isActive: true, ...offeredModalities() } },
           schedules: { where: { isActive: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -195,6 +268,7 @@ export const useDoctor = createTRPCRouter({
         const q = input.q;
         const doctors = await ctx.db.doctor.findMany({
           where: {
+            licenseVerificationStatus: "VERIFIED",
             OR: [
               { specialty: { contains: q, mode: "insensitive" } },
               { phone: { contains: q, mode: "insensitive" } },
@@ -225,13 +299,14 @@ export const useDoctor = createTRPCRouter({
             createdAt: true,
             user: { select: { id: true, name: true, image: true } },
             services: {
-              where: { isActive: true },
+              where: { isActive: true, ...offeredModalities() },
               select: {
                 id: true,
                 name: true,
                 description: true,
                 price: true,
                 duration: true,
+                modality: true,
                 isActive: true,
               },
             },
@@ -255,7 +330,7 @@ export const useDoctor = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       try {
         const doctor = await ctx.db.doctor.findUnique({
-          where: { id: input.id },
+          where: { id: input.id, licenseVerificationStatus: "VERIFIED" },
           select: {
             id: true,
             specialty: true,
@@ -273,14 +348,16 @@ export const useDoctor = createTRPCRouter({
             longitude: true,
             createdAt: true,
             user: { select: { name: true } },
+            clinic: { select: { timezone: true } },
             services: {
-              where: { isActive: true },
+              where: { isActive: true, ...offeredModalities() },
               select: {
                 id: true,
                 name: true,
                 description: true,
                 price: true,
                 duration: true,
+                modality: true,
                 isActive: true,
               },
             },
@@ -309,8 +386,12 @@ export const useDoctor = createTRPCRouter({
         if (!doctor) {
           return trpcFailure("DOCTOR_NOT_FOUND", "Doctor no encontrado", 404);
         }
+        const { clinic, ...profile } = doctor;
         return trpcSuccess(
-          hideLegacyVercelBlobImages(doctor),
+          hideLegacyVercelBlobImages({
+            ...profile,
+            timezone: resolveTimeZone(clinic?.timezone),
+          }),
           "Doctor encontrado",
         );
       } catch {
@@ -363,10 +444,7 @@ export const useDoctor = createTRPCRouter({
         return trpcFailure("FORBIDDEN", "No tienes acceso a este perfil", 403);
       }
       try {
-        const doctor = await ctx.db.doctor.update({
-          where: { id: doctorId },
-          data: { specialty: input.specialty },
-        });
+        const doctor = await saveCredentials(ctx.db, doctorId, { specialty: input.specialty });
         return trpcSuccess(
           doctor.specialty,
           "Especialidad actualizada correctamente",
@@ -391,10 +469,7 @@ export const useDoctor = createTRPCRouter({
         return trpcFailure("FORBIDDEN", "No tienes acceso a este perfil", 403);
       }
       try {
-        const doctor = await ctx.db.doctor.update({
-          where: { id: doctorId },
-          data: { license: input.license },
-        });
+        const doctor = await saveCredentials(ctx.db, doctorId, { license: input.license });
         return trpcSuccess(
           doctor.license,
           "Cédula profesional actualizada correctamente",
@@ -467,7 +542,7 @@ export const useDoctor = createTRPCRouter({
       z
         .object({
           specialty: z.string().optional(),
-          license: z.string().min(1).optional(),
+          license: z.string().trim().min(1).max(80).optional(),
           about: z.string().optional(),
           experience: z.number().int().min(0).optional(),
           phone: z.string().optional(),
@@ -527,9 +602,7 @@ export const useDoctor = createTRPCRouter({
           );
         }
 
-        const updated = await ctx.db.doctor.update({
-          where: { id: doctor.id },
-          data: {
+        await saveCredentials(ctx.db, doctor.id, {
             specialty: input.specialty,
             license: input.license,
             about: input.about,
@@ -541,7 +614,9 @@ export const useDoctor = createTRPCRouter({
             googleMapsUrl: input.googleMapsUrl,
             latitude: input.latitude,
             longitude: input.longitude,
-          },
+        });
+        const updated = await ctx.db.doctor.findUniqueOrThrow({
+          where: { id: doctor.id },
           include: {
             user: {
               select: { id: true, name: true, image: true, email: true },
@@ -759,3 +834,26 @@ export const useDoctor = createTRPCRouter({
       }
     }),
 });
+
+async function saveCredentials(
+  db: PrismaClient,
+  doctorId: string,
+  data: Prisma.DoctorUncheckedUpdateInput,
+) {
+  const { doctor, changed } = await db.$transaction(async (tx) => {
+    const current = await tx.doctor.findUniqueOrThrow({
+      where: { id: doctorId },
+      select: { license: true, specialty: true, updatedAt: true },
+    });
+    const changed = (data.license !== undefined && data.license !== current.license) ||
+      (data.specialty !== undefined && data.specialty !== current.specialty);
+    const doctor = await tx.doctor.update({
+      where: { id: doctorId, updatedAt: current.updatedAt },
+      data: { ...data, ...(changed && resetLicenseReview) },
+    });
+    if (changed) await tx.doctorSepLookup.deleteMany({ where: { doctorId } });
+    return { doctor, changed };
+  });
+  if (changed) await checkDoctorWithSep(db, doctorId).catch(() => undefined);
+  return doctor;
+}

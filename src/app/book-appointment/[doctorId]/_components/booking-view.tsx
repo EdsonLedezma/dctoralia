@@ -17,6 +17,7 @@ import { Button } from "~/components/ui/button";
 import { directoryReturnHref } from "~/components/doctors/directory-navigation";
 import { specialtyLabel } from "~/components/doctors/directory-model";
 import { AppointmentLocation } from "~/components/appointments/appointment-location";
+import { formatMxn } from "~/server/domain/payments/payment-status";
 import { BookingFrame } from "./booking-frame";
 import { ServicePicker } from "./service-picker";
 import {
@@ -24,16 +25,18 @@ import {
   type ConsultationDetails,
 } from "./consultation-details";
 import { authPageHref } from "~/components/auth/auth-navigation";
+import { ClinicPrivacyLink } from "~/components/legal/clinic-privacy-link";
 import { DatePicker } from "~/components/ui/date-picker";
+import { WaitlistJoin } from "~/components/waitlist/waitlist-join";
 import { TimeSlotPicker } from "~/components/ui/time-slot-picker";
 import { parseCalendarDate } from "~/components/ui/date-picker.utils";
 import { api } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 
 const steps = ["Consulta", "Fecha y hora", "Confirmar"] as const;
-const mexicoDate = () =>
+const todayInClinic = (timeZone: string) =>
   new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -68,7 +71,12 @@ export function BookingView() {
     directions: string | null;
     mapsUrl: string;
   } | null>(null);
-  const [today] = useState(mexicoDate);
+  const doctorQuery = api.doctor.getById.useQuery(
+    { id: doctorId },
+    { enabled: Boolean(doctorId) },
+  );
+  const doctor = doctorQuery.data?.result;
+  const today = todayInClinic(doctor?.timezone ?? "America/Mexico_City");
   const initializedDoctorId = useRef<string | null>(null);
   const submitting = useRef(false);
   const lastDay = useMemo(() => {
@@ -76,10 +84,6 @@ export function BookingView() {
     end.setUTCDate(end.getUTCDate() + 30);
     return end.toISOString().slice(0, 10);
   }, [today]);
-  const doctorQuery = api.doctor.getById.useQuery(
-    { id: doctorId },
-    { enabled: Boolean(doctorId) },
-  );
   const servicesQuery = api.services.publicGetByDoctor.useQuery(
     { doctorId },
     { enabled: Boolean(doctorId) },
@@ -104,17 +108,50 @@ export function BookingView() {
       startDate: today,
       endDate: lastDay,
     },
-    { enabled: Boolean(doctorId && serviceId) },
+    { enabled: Boolean(doctor && serviceId) },
   );
   const create = api.guestBooking.publicCreate.useMutation();
-  const doctor = doctorQuery.data?.result;
+  const [payDeposit, setPayDeposit] = useState(false);
+  const depositQuery = api.stripeConnect.quote.useQuery(
+    { doctorId, serviceId },
+    { enabled: Boolean(serviceId) },
+  );
+  const deposit = depositQuery.data;
+  const payingOnline = !!deposit && (deposit.required || payDeposit);
+  const depositToken = searchParams.get("anticipo");
+  const payment = api.stripeConnect.bookingStatus.useQuery(
+    { token: depositToken ?? "", doctorId },
+    {
+      enabled: !!depositToken,
+      refetchInterval: (query) =>
+        ["AWAITING_PAYMENT", "REFUND_PENDING"].includes(query.state.data ?? "")
+          ? 3000
+          : false,
+      retry: false,
+    },
+  );
+  const paymentMessages = {
+    AWAITING_PAYMENT:
+      searchParams.get("checkout") === "regreso"
+        ? "Si dejaste el pago pendiente, el horario se liberará al vencer la sesión de Stripe."
+        : "Estamos verificando el pago con Stripe.",
+    PAID: "Recibimos el anticipo. El consultorio debe confirmar el horario.",
+    CONFIRMED: "Recibimos el anticipo y tu cita está confirmada.",
+    CANCELLED: "La reserva ya no está activa. Puedes elegir un nuevo horario.",
+    REFUND_PENDING:
+      "La cita se canceló y estamos procesando la devolución a tu tarjeta.",
+  };
   const services = useMemo(
     () => servicesQuery.data?.result ?? [],
     [servicesQuery.data?.result],
   );
   const service = services.find((item) => item.id === serviceId);
   useEffect(() => {
-    if (initializedDoctorId.current === doctorId || services.length === 0)
+    if (
+      !doctor ||
+      initializedDoctorId.current === doctorId ||
+      services.length === 0
+    )
       return;
     if (initializedDoctorId.current !== null) {
       setStep(0);
@@ -131,6 +168,7 @@ export function BookingView() {
     const suggestedServiceId = params.get("serviceId");
     if (!services.some((item) => item.id === suggestedServiceId)) return;
     setServiceId(suggestedServiceId ?? "");
+    if (params.get("waitlist") === "1") setStep(1);
     const suggestedDate = params.get("date") ?? "";
     const suggestedTime = params.get("time") ?? "";
     if (
@@ -143,7 +181,7 @@ export function BookingView() {
       setTime(suggestedTime);
       if (params.get("resume") === "1") setStep(1);
     }
-  }, [doctorId, services, today, lastDay, searchParams]);
+  }, [doctor, doctorId, services, today, lastDay, searchParams]);
   const slots = slotsQuery.data?.result ?? [];
   const dates = [
     ...new Set(slots.filter((slot) => slot.available).map((slot) => slot.date)),
@@ -205,6 +243,7 @@ export function BookingView() {
         name: contactName.trim(),
         phone: contactPhone,
         contactConsent,
+        payDeposit: payingOnline,
         doctorId,
         serviceId,
         date,
@@ -221,6 +260,10 @@ export function BookingView() {
         setStep(1);
       }
       const appointment = unwrapTrpcResult(response);
+      if (appointment.checkoutUrl) {
+        window.location.assign(appointment.checkoutUrl);
+        return;
+      }
       setBookedId(appointment.id);
       setBookedLocation(selectedLocation ?? null);
       toast.success("Solicitud enviada al consultorio");
@@ -270,7 +313,38 @@ export function BookingView() {
                 Elige un horario y cuéntale al médico lo esencial antes de
                 llegar.
               </p>
-              {bookedId ? (
+              {depositToken ? (
+                <section className="border-border bg-card mt-8 space-y-4 rounded-3xl border p-7">
+                  <h2 className="text-xl font-semibold">Anticipo de la cita</h2>
+                  <p role="status" className="text-muted-foreground text-sm">
+                    {payment.data
+                      ? paymentMessages[payment.data]
+                      : payment.isPending
+                        ? "Consultando el estado del anticipo…"
+                        : "No pudimos consultar esta reserva."}
+                  </p>
+                  {payment.isError && (
+                    <Button
+                      onClick={() => void payment.refetch()}
+                      variant="outline"
+                    >
+                      Reintentar
+                    </Button>
+                  )}
+                  {payment.data === "CANCELLED" && (
+                    <Button asChild>
+                      <Link href={`/book-appointment/${doctorId}`}>
+                        Elegir otro horario
+                      </Link>
+                    </Button>
+                  )}
+                  {session?.user.role === "PATIENT" && (
+                    <Button asChild variant="outline">
+                      <Link href="/patient/appointments">Ver mis citas</Link>
+                    </Button>
+                  )}
+                </section>
+              ) : bookedId ? (
                 <motion.section
                   initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -428,13 +502,32 @@ export function BookingView() {
                             </Button>
                           </div>
                         ) : dates.length === 0 ? (
-                          <p
-                            role="status"
-                            className="bg-muted mt-6 rounded-xl p-5 text-sm"
-                          >
-                            No hay horarios libres en el próximo mes. Puedes
-                            elegir otro doctor.
-                          </p>
+                          <div className="bg-muted mt-6 space-y-3 rounded-xl p-5 text-sm">
+                            <p role="status">
+                              No hay horarios libres en el próximo mes.
+                            </p>
+                            {session?.user.role === "PATIENT" && serviceId ? (
+                              <WaitlistJoin
+                                key={`${doctorId}:${serviceId}`}
+                                doctorId={doctorId}
+                                serviceId={serviceId}
+                                today={today}
+                                firstDate={today}
+                                lastDate={lastDay}
+                              />
+                            ) : status === "unauthenticated" && serviceId ? (
+                              <Button asChild variant="outline">
+                                <Link
+                                  href={authPageHref(
+                                    "/login",
+                                    `/book-appointment/${doctorId}?${new URLSearchParams({ serviceId, waitlist: "1", from: directoryHref })}`,
+                                  )}
+                                >
+                                  Iniciar sesión para entrar a lista de espera
+                                </Link>
+                              </Button>
+                            ) : null}
+                          </div>
                         ) : (
                           <div className="mt-6 space-y-5">
                             <div className="space-y-2">
@@ -550,6 +643,46 @@ export function BookingView() {
                               reservar sin aceptar estos mensajes.
                             </span>
                           </label>
+                          {deposit && service && (
+                            <div className="mt-5 space-y-3 border-t pt-4 text-sm">
+                              <h2 className="font-semibold">
+                                Pago de la consulta
+                              </h2>
+                              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                                <dt>Servicio</dt>
+                                <dd>{service.name}</dd>
+                                <dt>Anticipo con tarjeta</dt>
+                                <dd>{formatMxn(deposit.amountCents)}</dd>
+                                <dt>Restante en consultorio</dt>
+                                <dd>
+                                  {formatMxn(
+                                    payingOnline
+                                      ? deposit.remainingCents
+                                      : deposit.remainingCents +
+                                          deposit.amountCents,
+                                  )}
+                                </dd>
+                              </dl>
+                              {deposit.required ? (
+                                <p className="text-muted-foreground">
+                                  El anticipo es obligatorio para reservar.
+                                </p>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <Checkbox
+                                    id="pay-deposit"
+                                    checked={payDeposit}
+                                    onCheckedChange={(checked) =>
+                                      setPayDeposit(checked === true)
+                                    }
+                                  />
+                                  <Label htmlFor="pay-deposit">
+                                    Quiero pagar el anticipo en línea
+                                  </Label>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </>
                     )}
@@ -587,12 +720,18 @@ export function BookingView() {
                       className="min-w-0 flex-1 sm:flex-none"
                       type="button"
                       onClick={() => void submit()}
-                      disabled={(step < 2 && !canAdvance) || create.isPending}
+                      disabled={
+                        (step < 2 && !canAdvance) ||
+                        create.isPending ||
+                        (step === 2 && depositQuery.isPending)
+                      }
                     >
                       {create.isPending
                         ? "Enviando…"
                         : step === 2
-                          ? "Solicitar cita"
+                          ? payingOnline
+                            ? "Continuar al pago"
+                            : "Solicitar cita"
                           : "Continuar"}
                       <ArrowRight className="ml-2 size-4" />
                     </Button>
@@ -639,15 +778,24 @@ export function BookingView() {
                   </p>
                 )}
               </div>
+              {service?.modality === "VIDEO" && (
+                <p className="text-muted-foreground mt-4 text-sm">
+                  Tu consulta será por video. Podrás entrar desde la
+                  confirmación o el portal.
+                </p>
+              )}
               {selectedLocation && (
                 <div className="mt-5 border-t pt-4">
                   <AppointmentLocation location={selectedLocation} />
                 </div>
               )}
-              <p className="text-muted-foreground mt-6 text-xs leading-5">
-                La solicitud queda pendiente hasta que el consultorio la
-                confirme.
-              </p>
+              {!deposit && !depositToken && (
+                <p className="text-muted-foreground mt-6 text-xs leading-5">
+                  La solicitud queda pendiente hasta que el consultorio la
+                  confirme.
+                </p>
+              )}
+              <ClinicPrivacyLink doctorId={doctorId} className="mt-4" />
             </aside>
           </div>
         </div>

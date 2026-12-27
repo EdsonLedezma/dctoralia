@@ -1,5 +1,5 @@
 /**
- * Términos y condiciones de Dopilot.
+ * Términos y condiciones de Docallia.
  *
  * BORRADOR: este texto requiere revisión legal antes de considerarse
  * definitivo. Si cambias el contenido de forma material, actualiza
@@ -11,7 +11,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: "1. Aceptación",
     content: [
-      `Estos Términos y Condiciones regulan el acceso y uso de Dopilot (la “Plataforma”), operada por ${LEGAL_ENTITY.name} (“Sound Mind”), con domicilio en ${LEGAL_ENTITY.address}. Dopilot es un servicio para la gestión de consultorios médicos que incluye agenda, reservas en línea, expediente y seguimiento clínico, recordatorios y comunicación con pacientes.`,
+      `Estos Términos y Condiciones regulan el acceso y uso de Docallia (la “Plataforma”), operada por ${LEGAL_ENTITY.name} (“Sound Mind”), con domicilio en ${LEGAL_ENTITY.address}. Docallia es un servicio para la gestión de consultorios médicos que incluye agenda, reservas en línea, expediente y seguimiento clínico, recordatorios y comunicación con pacientes.`,
       "Al crear una cuenta o usar la Plataforma, aceptas estos Términos. Si no estás de acuerdo con ellos, no debes usar la Plataforma.",
     ],
   },
@@ -26,7 +26,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: "3. Uso por profesionales de la salud",
     content: [
       "Los médicos y demás profesionales que usan la Plataforma declaran contar con la cédula, permisos y habilitaciones que exige la ley para ejercer, y son los únicos responsables de sus diagnósticos, tratamientos, recetas y decisiones clínicas.",
-      "Dopilot es una herramienta de apoyo administrativo y de registro. No presta servicios médicos ni sustituye el criterio profesional. El profesional es responsable de que el contenido que registra cumpla con la normativa sanitaria aplicable, incluida la relativa al expediente clínico, y de contar con el consentimiento de sus pacientes cuando sea necesario.",
+      "Docallia es una herramienta de apoyo administrativo y de registro. No presta servicios médicos ni sustituye el criterio profesional. El profesional es responsable de que el contenido que registra cumpla con la normativa sanitaria aplicable, incluida la relativa al expediente clínico, y de contar con el consentimiento de sus pacientes cuando sea necesario.",
       "Respecto de los datos clínicos de sus pacientes, el profesional actúa como responsable y Sound Mind como encargado que los trata por su cuenta, en los términos del Aviso de Privacidad.",
     ],
   },
@@ -34,13 +34,13 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: "4. Uso por pacientes",
     content: [
       "La Plataforma te permite buscar profesionales, reservar y administrar citas, consultar tu historial y recibir recordatorios. La relación médico-paciente se establece directamente entre tú y el profesional que elijas.",
-      "Dopilot no es un servicio de emergencias. Si tienes una urgencia médica, llama al 911 o acude al servicio de urgencias más cercano.",
+      "Docallia no es un servicio de emergencias. Si tienes una urgencia médica, llama al 911 o acude al servicio de urgencias más cercano.",
     ],
   },
   {
     title: "5. Datos personales y privacidad",
     content: [
-      "El tratamiento de tus datos personales, incluidos los datos de salud, se rige por nuestro Aviso de Privacidad, disponible en tu perfil y en la página “Aviso de privacidad” de Dopilot.",
+      "El tratamiento de tus datos personales, incluidos los datos de salud, se rige por nuestro Aviso de Privacidad, disponible en tu perfil y en la página “Aviso de privacidad” de Docallia.",
     ],
   },
   {
@@ -53,7 +53,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: "7. Pagos y suscripciones",
     content: [
-      "Algunas funciones para profesionales pueden requerir un plan de pago. Los precios, periodos de facturación y condiciones de cancelación se muestran antes de contratar. Los pagos se procesan mediante proveedores externos y Dopilot no almacena los datos completos de tus tarjetas.",
+      "Algunas funciones para profesionales pueden requerir un plan de pago. Los precios, periodos de facturación y condiciones de cancelación se muestran antes de contratar. Los pagos se procesan mediante proveedores externos y Docallia no almacena los datos completos de tus tarjetas.",
     ],
   },
   {
@@ -65,7 +65,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: "9. Propiedad intelectual",
     content: [
-      "El software, diseño, marcas y contenidos de Dopilot son propiedad de Sound Mind o de sus titulares y están protegidos por la ley. La información que registras sigue siendo tuya o de tu consultorio; nos otorgas únicamente la autorización necesaria para almacenarla y procesarla con el fin de prestar el servicio.",
+      "El software, diseño, marcas y contenidos de Docallia son propiedad de Sound Mind o de sus titulares y están protegidos por la ley. La información que registras sigue siendo tuya o de tu consultorio; nos otorgas únicamente la autorización necesaria para almacenarla y procesarla con el fin de prestar el servicio.",
     ],
   },
   {

@@ -17,7 +17,7 @@ export function PublicHeader({
       <div className="mx-auto flex min-h-20 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8">
         <Link
           href={homeHref}
-          aria-label="Dopilot, inicio"
+          aria-label="Docallia, inicio"
           className="text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold tracking-tight focus-visible:ring-2"
         >
           <DopilotBrand />

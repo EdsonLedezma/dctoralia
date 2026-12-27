@@ -1,4 +1,9 @@
 import type { AppointmentStatus } from "@prisma/client";
+import {
+  calendarDay,
+  clinicToday,
+  zonedParts,
+} from "../availability/clinic-time";
 
 type WorkdayAppointment = {
   date: Date;
@@ -13,35 +18,25 @@ export function getDoctorWorkday<T extends WorkdayAppointment>(
   now: Date,
   timezone: string,
 ) {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-  const time = new Intl.DateTimeFormat("es-MX", {
-    timeZone: timezone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(now);
-  const calendarDay = (appointment: T) =>
-    appointment.date.toISOString().slice(0, 10);
+  const today = clinicToday(now, timezone);
+  const { hour, minute } = zonedParts(now, timezone);
+  const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  const calendarDate = (appointment: T) => calendarDay(appointment.date);
   const active = (appointment: T) =>
     appointment.status === "PENDING" || appointment.status === "CONFIRMED";
   const todayAppointments = appointments
     .filter(
       (appointment) =>
-        active(appointment) && calendarDay(appointment) === today,
+        active(appointment) && calendarDate(appointment) === today,
     )
     .sort((a, b) => a.time.localeCompare(b.time));
   const upcomingAppointments = appointments
     .filter(
-      (appointment) => active(appointment) && calendarDay(appointment) > today,
+      (appointment) => active(appointment) && calendarDate(appointment) > today,
     )
     .sort(
       (a, b) =>
-        calendarDay(a).localeCompare(calendarDay(b)) ||
+        calendarDate(a).localeCompare(calendarDate(b)) ||
         a.time.localeCompare(b.time),
     )
     .slice(0, 4);
@@ -57,7 +52,7 @@ export function getDoctorWorkday<T extends WorkdayAppointment>(
     completedThisMonth: appointments.filter(
       (appointment) =>
         appointment.status === "COMPLETED" &&
-        calendarDay(appointment).slice(0, 7) === today.slice(0, 7),
+        calendarDate(appointment).slice(0, 7) === today.slice(0, 7),
     ).length,
     activePatients: new Set(
       appointments

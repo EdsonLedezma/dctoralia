@@ -82,7 +82,7 @@ export function AuthShell({
         </Card>
       </main>
       <footer className="text-muted-foreground px-5 py-6 text-center text-xs">
-        Dopilot · Tu consulta, en calma.
+        Docallia · Tu consulta, en calma.
       </footer>
     </div>
   );

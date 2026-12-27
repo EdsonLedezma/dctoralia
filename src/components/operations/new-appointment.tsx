@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
+import { WaitlistJoin } from "~/components/waitlist/waitlist-join";
 import { OperationsShell } from "./operations-shell";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -27,9 +28,9 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 
-const today = () =>
+const todayInClinic = (timeZone: string) =>
   new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -50,7 +51,11 @@ export function NewAppointment() {
   const serviceId = selectedService || doctor?.services[0]?.id || "";
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [date, setDate] = useState(today);
+  const today = todayInClinic(
+    context.data?.result?.timezone ?? "America/Mexico_City",
+  );
+  const [selectedDate, setDate] = useState("");
+  const date = selectedDate || today;
   const [time, setTime] = useState("");
   const [contactConsent, setContactConsent] = useState(false);
   const [existingPatientId, setExistingPatientId] = useState<
@@ -64,7 +69,7 @@ export function NewAppointment() {
     { enabled: searchTerm.length >= 2, retry: false },
   );
   const slots = api.schedule.getAvailableSlots.useQuery(
-    { doctorId, serviceId, startDate: date, endDate: date },
+    { doctorId, serviceId, startDate: date, endDate: date, staff: true },
     { enabled: !!doctorId && !!serviceId && !!date },
   );
   const daySlots = (slots.data?.result ?? []).filter(
@@ -302,7 +307,9 @@ export function NewAppointment() {
                     <SelectContent>
                       {doctor?.services.map((item) => (
                         <SelectItem key={item.id} value={item.id}>
-                          {item.name} · {item.duration} min
+                          {item.name}
+                          {item.modality === "VIDEO" && " · Por video"} ·{" "}
+                          {item.duration} min
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -312,7 +319,7 @@ export function NewAppointment() {
               <DatePicker
                 label="Fecha de la cita"
                 value={date}
-                min={today()}
+                min={today}
                 onValueChange={(value) => {
                   setDate(value);
                   setTime("");
@@ -339,6 +346,17 @@ export function NewAppointment() {
                   slots={available}
                   unavailableSlots={unavailable}
                   onSelectTime={setTime}
+                />
+              )}
+              {existingPatientId && doctorId && serviceId && (
+                <WaitlistJoin
+                  key={`${doctorId}:${serviceId}:${existingPatientId}:${date}`}
+                  doctorId={doctorId}
+                  serviceId={serviceId}
+                  patientId={existingPatientId}
+                  today={today}
+                  firstDate={date}
+                  lastDate={date}
                 />
               )}
               <label className="flex min-h-11 items-center gap-3 text-xs leading-5">

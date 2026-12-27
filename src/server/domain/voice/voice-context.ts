@@ -49,7 +49,10 @@ export async function resolveVoiceLine(
   phoneNumberId: string,
 ) {
   const line = await db.voiceAgentLine.findUnique({
-    where: { vapiPhoneNumberId: phoneNumberId },
+    where: {
+      vapiPhoneNumberId: phoneNumberId,
+      doctor: { licenseVerificationStatus: "VERIFIED" },
+    },
     select: {
       id: true,
       clinicId: true,

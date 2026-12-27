@@ -1,16 +1,17 @@
 import "~/styles/globals.css";
-import { Analytics } from "@vercel/analytics/react";
+import { AppAnalytics } from "~/components/providers/app-analytics";
 import { type Metadata, type Viewport } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import Providers from "~/components/providers/Providers";
 import { auth } from "~/server/auth";
 
 export const metadata: Metadata = {
-  title: "Dopilot",
-  applicationName: "Dopilot",
+  title: "Docallia",
+  applicationName: "Docallia",
   description: "Agenda y automatiza tu consultorio médico",
-  icons: [{ rel: "icon", url: "/dopilot-icono.svg" }],
+  icons: [{ rel: "icon", url: "/docallia-mark.png" }],
 };
 
 export const viewport: Viewport = {
@@ -34,6 +35,8 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
+const themeBootstrap = `(()=>{try{const mode=localStorage.getItem("dopilot-theme")||"light";const dark=mode==="dark"||(mode==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);const root=document.documentElement;root.classList.toggle("dark",dark);root.classList.toggle("light",!dark);root.style.colorScheme=dark?"dark":"light"}catch{}})()`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -45,8 +48,11 @@ export default async function RootLayout({
       className={`${geist.variable} ${geistMono.variable}`}
     >
       <body>
+        <Script id="docallia-theme-bootstrap" strategy="beforeInteractive">
+          {themeBootstrap}
+        </Script>
         <Providers session={session}>{children}</Providers>
-        <Analytics />
+        <AppAnalytics />
       </body>
     </html>
   );

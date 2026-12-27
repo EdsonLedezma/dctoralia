@@ -38,20 +38,25 @@ import type {
 import { DatePicker } from "~/components/ui/date-picker";
 import { TimeSlotPicker } from "~/components/ui/time-slot-picker";
 
-function mexicoDateKey(value: Date) {
+function clinicDateKey(value: Date, timeZone = "America/Mexico_City") {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(value);
 }
 
-function isUpcomingAppointment(date: string, time: string, now: Date) {
-  const today = mexicoDateKey(now);
+function isUpcomingAppointment(
+  date: string,
+  time: string,
+  now: Date,
+  timeZone: string,
+) {
+  const today = clinicDateKey(now, timeZone);
   if (date !== today) return date > today;
   const currentTime = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "America/Mexico_City",
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -94,28 +99,30 @@ export default function PatientAppointmentsPage() {
     specialty: appointment.doctor.specialty,
     date: appointment.date.toISOString().slice(0, 10),
     time: appointment.time,
+    timezone: appointment.timezone ?? "America/Mexico_City",
     type: appointment.reason ?? "Consulta",
     status: appointment.status.toLowerCase(),
     location: "",
     address: "",
-    phone: appointment.doctor.phone,
+    phone: appointment.changePolicy?.phone || appointment.doctor.phone,
+    changePolicy: appointment.changePolicy,
+    paidOnline: appointment.payments.some((payment) => !payment.voidedAt),
     diagnosis: appointment.notes ?? "",
   }));
+  const currentAppointment = appointments.find(
+    (appointment) => appointment.id === rescheduleDialog.appointmentId,
+  );
+  const clinicToday = clinicDateKey(new Date(), currentAppointment?.timezone);
   const availableSlots = api.appointments.availableSlots.useQuery(
     {
       appointmentId: rescheduleDialog.appointmentId ?? "",
-      date: new Date(
-        `${rescheduleData.date || mexicoDateKey(new Date())}T12:00:00.000Z`,
-      ),
+      date: new Date(`${rescheduleData.date || clinicToday}T12:00:00.000Z`),
     },
     {
       enabled: rescheduleDialog.open && Boolean(rescheduleDialog.appointmentId),
     },
   );
   const availableTimes = availableSlots.data?.result ?? [];
-  const currentAppointment = appointments.find(
-    (appointment) => appointment.id === rescheduleDialog.appointmentId,
-  );
   const canReschedule =
     availableTimes.includes(rescheduleData.time) &&
     Boolean(
@@ -169,7 +176,18 @@ export default function PatientAppointmentsPage() {
   );
 
   const handleCancel = async (appointmentId: string) => {
-    if (!confirm("¿Estás seguro de cancelar esta cita?")) return;
+    const appointment = appointments.find(({ id }) => id === appointmentId);
+    const deadline = appointment?.changePolicy?.deadline;
+    const noRefund =
+      appointment?.paidOnline && deadline && new Date() > deadline;
+    if (
+      !confirm(
+        noRefund
+          ? "¿Cancelar la cita? Por la política del consultorio, esta cancelación no reembolsa el anticipo automáticamente."
+          : "¿Estás seguro de cancelar esta cita?",
+      )
+    )
+      return;
 
     try {
       const response = await cancelMutation.mutateAsync({
@@ -323,6 +341,22 @@ export default function PatientAppointmentsPage() {
                       {dayAppointments.map(({ id }) => {
                         const appointment = appointmentsById.get(id);
                         if (!appointment) return null;
+                        const active =
+                          appointment.status === "confirmed" ||
+                          appointment.status === "pending";
+                        const deadline = appointment.changePolicy?.deadline;
+                        const now = new Date();
+                        const upcoming = appointment.changePolicy
+                          ? appointment.changePolicy.start > now
+                          : isUpcomingAppointment(
+                              appointment.date,
+                              appointment.time,
+                              now,
+                              appointment.timezone,
+                            );
+                        const pastDeadline = Boolean(
+                          deadline && now > deadline,
+                        );
                         return (
                           <li key={id} className="py-3 first:pt-0 last:pb-0">
                             <div className="flex items-start justify-between gap-3">
@@ -344,9 +378,21 @@ export default function PatientAppointmentsPage() {
                             <Badge className="border-border bg-background text-muted-foreground mt-2 border text-xs font-normal">
                               {getStatusText(appointment.status)}
                             </Badge>
+                            {appointment.paidOnline && (
+                              <Badge variant="outline" className="ml-2">
+                                Pagado en línea
+                              </Badge>
+                            )}
                             {appointment.diagnosis && (
                               <p className="border-border text-muted-foreground mt-2 border-l-2 pl-3 text-xs leading-5">
                                 {appointment.diagnosis}
+                              </p>
+                            )}
+                            {active && upcoming && pastDeadline && (
+                              <p className="text-muted-foreground mt-2 text-sm">
+                                {appointment.paidOnline
+                                  ? "Para reagendar, llama al consultorio. Si cancelas, el anticipo no se reembolsa automáticamente."
+                                  : "Para cancelar o reagendar, llama al consultorio."}
                               </p>
                             )}
                             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -357,37 +403,31 @@ export default function PatientAppointmentsPage() {
                                   Ver detalles
                                 </Button>
                               </Link>
-                              {(appointment.status === "confirmed" ||
-                                appointment.status === "pending") &&
-                                isUpcomingAppointment(
-                                  appointment.date,
-                                  appointment.time,
-                                  new Date(),
-                                ) && (
-                                  <>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() =>
-                                        openRescheduleDialog(
-                                          appointment.id,
-                                          appointment.date,
-                                          appointment.time,
-                                        )
-                                      }
-                                    >
-                                      Reagendar
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() =>
-                                        handleCancel(appointment.id)
-                                      }
-                                    >
-                                      Cancelar
-                                    </Button>
-                                  </>
+                              {active && upcoming && !pastDeadline && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    openRescheduleDialog(
+                                      appointment.id,
+                                      appointment.date,
+                                      appointment.time,
+                                    )
+                                  }
+                                >
+                                  Reagendar
+                                </Button>
+                              )}
+                              {active &&
+                                upcoming &&
+                                (!pastDeadline || appointment.paidOnline) && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleCancel(appointment.id)}
+                                  >
+                                    Cancelar
+                                  </Button>
                                 )}
                               {appointment.phone && (
                                 <Button size="sm" variant="ghost" asChild>
@@ -429,7 +469,7 @@ export default function PatientAppointmentsPage() {
                   onValueChange={(date) =>
                     setRescheduleData({ date, time: "" })
                   }
-                  min={mexicoDateKey(new Date())}
+                  min={clinicToday}
                 />
                 <div className="space-y-2">
                   {availableSlots.isLoading ? (

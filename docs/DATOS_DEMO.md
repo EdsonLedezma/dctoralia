@@ -1,4 +1,4 @@
-# Datos de demostración de Dopilot
+# Datos de demostración de Docallia
 
 El seed está preparado; no se ejecutó contra ninguna base de datos desde el agente. La skill `stack-web` exige que el propietario realice las operaciones de base de datos.
 

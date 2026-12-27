@@ -30,10 +30,23 @@ export type SubscriptionPlanDefinition = {
 export const SUBSCRIPTION_PLANS = {
   PRO: {
     code: "PRO",
-    label: "Pro",
+    label: "Básico",
     customerProfile: "INDEPENDENT_DOCTOR",
     workspaceMode: "SOLO_PRACTICE",
     monthlyPriceMxn: 800,
+    maxDoctors: 1,
+    maxLocations: 1,
+    includedMessagingMxn: 150,
+    messagingBilling: "BILLABLE_OVERAGE",
+    customDevelopmentEnabled: false,
+    extendedMessagingEnabled: false,
+  },
+  AGENTIC: {
+    code: "AGENTIC",
+    label: "Agentic IA",
+    customerProfile: "INDEPENDENT_DOCTOR",
+    workspaceMode: "SOLO_PRACTICE",
+    monthlyPriceMxn: 1200,
     maxDoctors: 1,
     maxLocations: 1,
     includedMessagingMxn: 150,
@@ -46,8 +59,8 @@ export const SUBSCRIPTION_PLANS = {
     label: "Enterprise",
     customerProfile: "CLINIC_OR_HOSPITAL",
     workspaceMode: "WORKSPACE",
-    monthlyPriceMxn: null,
-    maxDoctors: null,
+    monthlyPriceMxn: 2500,
+    maxDoctors: 3,
     maxLocations: null,
     includedMessagingMxn: null,
     messagingBilling: "CONTRACTED",
@@ -84,6 +97,7 @@ type SubscriptionSnapshot = Pick<
   | "messagingOverageAllowed"
   | "customDevelopmentEnabled"
   | "extendedMessagingEnabled"
+  | "doctorSeatCount"
 >;
 
 export function resolveSubscriptionEntitlements(
@@ -93,6 +107,10 @@ export function resolveSubscriptionEntitlements(
 
   return {
     ...base,
+    maxDoctors:
+      subscription.plan === "ENTERPRISE"
+        ? Math.max(3, subscription.doctorSeatCount)
+        : base.maxDoctors,
     monthlyPriceMxn: subscription.monthlyPriceMxn ?? base.monthlyPriceMxn,
     includedMessagingMxn:
       subscription.includedMessagingMxn ?? base.includedMessagingMxn,

@@ -14,6 +14,11 @@ import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import { scheduleAppointmentReminders } from "~/server/domain/messaging/appointment-reminders";
 import { scheduleFollowUpReminder } from "~/server/domain/messaging/follow-up-reminders";
 
+import {
+  clinicPatientData,
+  patientProfileData,
+} from "~/server/domain/patients/create-profile";
+
 const medicalHistorySharingPolicyVersion = "medical-history-sharing-v1";
 
 function actorFromSession(sessionUser: {
@@ -76,21 +81,15 @@ export const usePatients = createTRPCRouter({
 
         const newPatient = await ctx.db.$transaction(async (tx) => {
           const patient = await tx.patient.create({
-            data: {
-              userId: input.userId,
-              phone: input.phone,
-              birthDate: input.birthDate,
-              gender: input.gender,
-              address: input.address,
-            },
+            data: patientProfileData(input),
           });
           if (workspace) {
             await tx.clinicPatient.create({
-              data: {
+              data: clinicPatientData({
                 clinicId: workspace.clinicId,
                 patientId: patient.id,
                 addedByUserId: ctx.session.user.id,
-              },
+              }),
             });
           }
           return patient;
@@ -441,6 +440,7 @@ export const usePatients = createTRPCRouter({
             },
             { patients: { some: { id: patient.id } } },
             { appointments: { some: { patientId: patient.id } } },
+            { waitlistEntries: { some: { patientId: patient.id } } },
           ],
         },
         select: { id: true, name: true },
@@ -469,7 +469,11 @@ export const usePatients = createTRPCRouter({
         channels: (["SMS", "WHATSAPP"] as const).map((channel) => ({
           channel,
           purposes: (
-            ["APPOINTMENT_REMINDER", "FOLLOW_UP_REMINDER"] as const
+            [
+              "APPOINTMENT_REMINDER",
+              "FOLLOW_UP_REMINDER",
+              "WAITLIST_OFFER",
+            ] as const
           ).map((purpose) => {
             const consent = consentByKey.get(
               `${clinic.id}:${channel}:${purpose}`,
@@ -482,7 +486,7 @@ export const usePatients = createTRPCRouter({
           }),
         })),
       })),
-      "Preferencias de recordatorios",
+      "Preferencias de avisos",
     );
   }),
 
@@ -491,7 +495,11 @@ export const usePatients = createTRPCRouter({
       z.object({
         clinicId: z.string().cuid(),
         channel: z.enum(["SMS", "WHATSAPP"]),
-        purpose: z.enum(["APPOINTMENT_REMINDER", "FOLLOW_UP_REMINDER"]),
+        purpose: z.enum([
+          "APPOINTMENT_REMINDER",
+          "FOLLOW_UP_REMINDER",
+          "WAITLIST_OFFER",
+        ]),
         enabled: z.boolean(),
       }),
     )
@@ -523,6 +531,7 @@ export const usePatients = createTRPCRouter({
                 },
                 { patients: { some: { id: patient.id } } },
                 { appointments: { some: { patientId: patient.id } } },
+                { waitlistEntries: { some: { patientId: patient.id } } },
               ],
             },
             select: { id: true },
@@ -579,27 +588,40 @@ export const usePatients = createTRPCRouter({
           });
           if (!input.enabled) {
             const correlationIds =
-              input.purpose === "APPOINTMENT_REMINDER"
+              input.purpose === "WAITLIST_OFFER"
                 ? (
-                    await tx.appointment.findMany({
+                    await tx.waitlistOffer.findMany({
                       where: {
-                        patientId: patient.id,
-                        clinicId: input.clinicId,
-                        status: { in: ["PENDING", "CONFIRMED"] },
+                        entry: {
+                          patientId: patient.id,
+                          clinicId: input.clinicId,
+                        },
+                        status: "PENDING",
                       },
                       select: { id: true },
                     })
                   ).map(({ id }) => id)
-                : (
-                    await tx.followUpTask.findMany({
-                      where: {
-                        patientId: patient.id,
-                        clinicId: input.clinicId,
-                        status: { in: ["OPEN", "IN_PROGRESS"] },
-                      },
-                      select: { id: true },
-                    })
-                  ).map(({ id }) => id);
+                : input.purpose === "APPOINTMENT_REMINDER"
+                  ? (
+                      await tx.appointment.findMany({
+                        where: {
+                          patientId: patient.id,
+                          clinicId: input.clinicId,
+                          status: { in: ["PENDING", "CONFIRMED"] },
+                        },
+                        select: { id: true },
+                      })
+                    ).map(({ id }) => id)
+                  : (
+                      await tx.followUpTask.findMany({
+                        where: {
+                          patientId: patient.id,
+                          clinicId: input.clinicId,
+                          status: { in: ["OPEN", "IN_PROGRESS"] },
+                        },
+                        select: { id: true },
+                      })
+                    ).map(({ id }) => id);
             if (correlationIds.length) {
               await tx.messageOutbox.updateMany({
                 where: {
@@ -609,7 +631,9 @@ export const usePatients = createTRPCRouter({
                     startsWith:
                       input.purpose === "APPOINTMENT_REMINDER"
                         ? "appointment-reminder:"
-                        : "follow-up-reminder:",
+                        : input.purpose === "WAITLIST_OFFER"
+                          ? "waitlist-offer:"
+                          : "follow-up-reminder:",
                   },
                   status: { in: ["PENDING", "FAILED"] },
                 },

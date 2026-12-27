@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useTheme } from "~/components/providers/theme-provider";
 import { Button } from "~/components/ui/button";
 
 /** One quiet control; the icon reflects the appearance currently being used. */

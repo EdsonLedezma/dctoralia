@@ -48,12 +48,20 @@ declare module "pdfkit" {
         lineGap?: number;
         paragraphGap?: number;
         continued?: boolean;
+        link?: string;
+        underline?: boolean;
       },
     ): this;
     heightOfString(
       text: string,
       options?: { width?: number; lineGap?: number },
     ): number;
+    image(
+      source: Buffer,
+      x: number,
+      y: number,
+      options?: { fit?: [number, number]; width?: number; link?: string },
+    ): this;
     moveDown(lines?: number): this;
     addPage(): this;
     save(): this;
@@ -62,19 +70,4 @@ declare module "pdfkit" {
     switchToPage(index: number): this;
     end(): void;
   }
-}
-declare module "svg-to-pdfkit" {
-  import type PDFDocument from "pdfkit";
-  export default function SVGtoPDF(
-    document: PDFDocument,
-    svg: string,
-    x: number,
-    y: number,
-    options?: {
-      width?: number;
-      height?: number;
-      preserveAspectRatio?: string;
-      assumePt?: boolean;
-    },
-  ): void;
 }

@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ProductShell } from "~/components/shell/product-shell";
+import { DocumentDownloadButton } from "~/components/clinical/document-download-button";
 
 type Appointment = Exclude<
   RouterOutputs["appointments"]["listMine"]["result"],
@@ -389,6 +390,12 @@ export default function MedicalHistoryPage() {
                             Motivo de anulación: {prescription.voidReason}
                           </p>
                         )}
+                        <div className="mt-3">
+                          <DocumentDownloadButton
+                            id={prescription.id}
+                            kind="prescriptions"
+                          />
+                        </div>
                       </article>
                     ))
                   ) : (

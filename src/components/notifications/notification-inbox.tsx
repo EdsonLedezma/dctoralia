@@ -300,9 +300,11 @@ export function NotificationInbox({
                               }}
                               className="text-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
                             >
-                              {notification.followUpTaskId
-                                ? "Ver seguimiento"
-                                : "Ver cita"}{" "}
+                              {notification.type === "WAITLIST_OFFER"
+                                ? "Ver oferta"
+                                : notification.followUpTaskId
+                                  ? "Ver seguimiento"
+                                  : "Ver cita"}{" "}
                               <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
                           )}

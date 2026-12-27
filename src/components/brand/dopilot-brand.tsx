@@ -1,7 +1,7 @@
+import Image from "next/image";
 import { cn } from "~/lib/utils";
 
-/** Official vector geometry, painted with the surrounding surface's ink color.
- * Alpha masks follow the app theme, including manual overrides of system theme. */
+/** Displays the supplied transparent PNG artwork without recoloring it. */
 export function DopilotBrand({
   markOnly = false,
   className,
@@ -9,28 +9,31 @@ export function DopilotBrand({
   markOnly?: boolean;
   className?: string;
 }) {
-  const asset = markOnly ? "/dopilot-icono.svg" : "/dopilot-logo.svg";
+  const asset = "/docallia-mark.png";
   return (
     <span
       role="img"
-      aria-label="Dopilot"
+      aria-label="Docallia"
       data-brand-asset={asset}
       className={cn(
-        "inline-block shrink-0 bg-current align-middle",
+        "relative inline-flex shrink-0 items-center align-middle",
         markOnly ? "size-9" : "h-10 w-[102px]",
         className,
       )}
-      style={{
-        maskImage: `url(${asset})`,
-        WebkitMaskImage: `url(${asset})`,
-        maskSize: "contain",
-        WebkitMaskSize: "contain",
-        maskPosition: "center",
-        WebkitMaskPosition: "center",
-        maskRepeat: "no-repeat",
-        WebkitMaskRepeat: "no-repeat",
-        maskMode: "alpha",
-      }}
-    />
+    >
+      <Image
+        alt=""
+        aria-hidden="true"
+        className={cn("object-contain", markOnly ? "size-full" : "size-7")}
+        src={asset}
+        width={1024}
+        height={1024}
+      />
+      {!markOnly && (
+        <span className="text-foreground ml-1.5 text-[17px] leading-none font-semibold tracking-[-0.07em]">
+          Docallia
+        </span>
+      )}
+    </span>
   );
 }

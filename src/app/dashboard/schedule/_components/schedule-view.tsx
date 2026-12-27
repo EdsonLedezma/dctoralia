@@ -52,6 +52,8 @@ import {
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
 
+import { ScheduleRules } from "./schedule-rules";
+
 const DAYS_OF_WEEK = [
   { value: 0, label: "Domingo" },
   { value: 1, label: "Lunes" },
@@ -69,6 +71,7 @@ export function ScheduleView() {
   const locations =
     locationsQuery.data?.result?.filter((item) => item.isActive) ?? [];
   const updateSchedule = api.schedule.update.useMutation();
+  const { data: videoEnabled } = api.services.videoEnabled.useQuery();
   const [formData, setFormData] = useState({
     locationId: "",
     dayOfWeek: "",
@@ -98,7 +101,7 @@ export function ScheduleView() {
     }
     try {
       const payload = {
-        locationId: formData.locationId,
+        locationId: formData.locationId || null,
         dayOfWeek: parseInt(formData.dayOfWeek),
         startTime: formData.startTime,
         endTime: formData.endTime,
@@ -123,7 +126,7 @@ export function ScheduleView() {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Error al crear el horario. Verifica que no exista ya un horario para este día.",
+          : "No pudimos guardar el horario.",
       );
     }
   };
@@ -258,18 +261,25 @@ export function ScheduleView() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="schedule-location">
-                      Consultorio asignado
+                      Consultorio (opcional)
                     </Label>
                     <Select
-                      value={formData.locationId}
+                      value={formData.locationId || "unassigned"}
                       onValueChange={(locationId) =>
-                        setFormData((previous) => ({ ...previous, locationId }))
+                        setFormData((previous) => ({
+                          ...previous,
+                          locationId:
+                            locationId === "unassigned" ? "" : locationId,
+                        }))
                       }
                     >
                       <SelectTrigger id="schedule-location" className="w-full">
                         <SelectValue placeholder="Elige dónde atenderás" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="unassigned">
+                          Sin consultorio asignado
+                        </SelectItem>
                         {locations.map((location) => (
                           <SelectItem key={location.id} value={location.id}>
                             {location.name}
@@ -278,8 +288,10 @@ export function ScheduleView() {
                       </SelectContent>
                     </Select>
                     <p className="text-muted-foreground text-xs">
-                      El paciente verá esta dirección; no podrá cambiarla.
-                      Administra las ubicaciones en Consultorio.
+                      Para citas presenciales, un bloque sin sede se ofrece si
+                      hay un solo consultorio activo con dirección.
+                      {videoEnabled &&
+                        " Las citas por video pueden usar este bloque sin dirección."}
                     </p>
                   </div>
                   <fieldset className="space-y-2">
@@ -301,7 +313,6 @@ export function ScheduleView() {
                               formData.dayOfWeek === String(day.value)
                             }
                             disabled={
-                              Boolean(editingId) ||
                               createSchedule.isPending ||
                               updateSchedule.isPending
                             }
@@ -374,7 +385,6 @@ export function ScheduleView() {
                       type="submit"
                       disabled={
                         !formData.dayOfWeek ||
-                        !formData.locationId ||
                         !formData.startTime ||
                         !formData.endTime ||
                         createSchedule.isPending ||
@@ -448,13 +458,15 @@ export function ScheduleView() {
                                     {locations.find(
                                       (item) => item.id === schedule.locationId,
                                     )?.name ??
-                                      (locations.length === 1 &&
+                                      (!schedule.locationId &&
+                                      locations.length === 1 &&
                                       locations[0]?.address?.trim() ? (
                                         locations[0].name
                                       ) : (
                                         <span className="text-muted-foreground text-xs">
-                                          Sin sede · los pacientes no verán este
-                                          horario. Edítalo para asignarla.
+                                          {videoEnabled
+                                            ? "Sin sede presencial"
+                                            : "Sin sede disponible para reservas"}
                                         </span>
                                       ))}
                                   </TableCell>
@@ -477,7 +489,7 @@ export function ScheduleView() {
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          aria-label={`Acciones para ${group.day}`}
+                                          aria-label={`Acciones para ${group.day}, ${schedule.startTime} a ${schedule.endTime}`}
                                         >
                                           <MoreHorizontal className="h-4 w-4" />
                                         </Button>
@@ -572,6 +584,7 @@ export function ScheduleView() {
                 </CardContent>
               </Card>
             )}
+            <ScheduleRules />
           </div>
         </div>
         <AlertDialog

@@ -54,7 +54,7 @@ export function LoginForm() {
             ? "/dashboard"
             : role === "PATIENT"
               ? "/patient/dashboard"
-              : "/"),
+              : "/dashboard/admin/verificaciones"),
       );
     } catch {
       setError("No pudimos iniciar sesión. Inténtalo de nuevo.");

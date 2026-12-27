@@ -241,6 +241,8 @@ export const patientPortalRouter = createTRPCRouter({
       return trpcSuccess(
         {
           supportPhone: doctor.bookingSettings?.supportPhone ?? doctor.phone,
+          cancellationNoticeHours:
+            doctor.bookingSettings?.cancellationNoticeHours ?? 0,
           publicBookingEnabled:
             doctor.bookingSettings?.publicBookingEnabled ?? true,
           sendConfirmation: doctor.bookingSettings?.sendConfirmation ?? true,
@@ -277,6 +279,7 @@ export const patientPortalRouter = createTRPCRouter({
       z
         .object({
           supportPhone: z.string().trim().min(10).max(25),
+          cancellationNoticeHours: z.number().int().min(0).max(168).optional(),
           publicBookingEnabled: z.boolean(),
           sendConfirmation: z.boolean(),
           inviteAfterConsultation: z.boolean(),

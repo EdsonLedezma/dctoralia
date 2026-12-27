@@ -3,8 +3,12 @@ export type DailyAppointment = {
   time: string;
   date: string;
   duration: number;
+  timezone?: string;
   status: string;
+  modality?: "PRESENCIAL" | "VIDEO";
   rawStatus: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+  onlinePaid?: boolean;
+  refundPending?: boolean;
   checkedInAt?: Date | null;
   consultationStartedAt?: Date | null;
   reason?: string | null;

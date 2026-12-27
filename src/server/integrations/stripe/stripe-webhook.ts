@@ -28,7 +28,7 @@ export async function processStripeWebhook(
       ? incoming.customer
       : incoming.customer.id;
   const clinicId = incoming.metadata.clinicId;
-  if (!clinicId) return; // Not a Dopilot subscription.
+  if (!clinicId) return; // Not a Docallia subscription.
   const local = await db.clinicSubscription.findUnique({
     where: { clinicId },
     select: { providerCustomerId: true },
@@ -41,23 +41,47 @@ export async function processStripeWebhook(
     const subscription = await stripeClient().subscriptions.retrieve(
       incoming.id,
     );
-    const item = subscription.items.data[0];
+    const items = subscription.items.data;
     const prices = billingPrices();
-    const plan = (Object.keys(prices) as SubscriptionPlan[]).find(
-      (key) => prices[key] && prices[key] === item?.price.id,
+    const baseItem = items.find((candidate) =>
+      (["PRO", "AGENTIC", "ENTERPRISE", "CUSTOM"] as const).some(
+        (key) => prices[key] && prices[key] === candidate.price.id,
+      ),
     );
+    const plan = (["PRO", "AGENTIC", "ENTERPRISE", "CUSTOM"] as const).find(
+      (key) => prices[key] && prices[key] === baseItem?.price.id,
+    ) as SubscriptionPlan | undefined;
+    const extraDoctorItem = items.find(
+      (candidate) => candidate.price.id === prices.ENTERPRISE_DOCTOR,
+    );
+    const item = baseItem;
+    const doctorSeatCount =
+      plan === "ENTERPRISE" ? 3 + (extraDoctorItem?.quantity ?? 0) : 1;
     if (
       !plan ||
       !item ||
-      subscription.items.data.length !== 1 ||
-      item.quantity !== 1
+      item.quantity !== 1 ||
+      (plan === "ENTERPRISE"
+        ? items.length !== (extraDoctorItem ? 2 : 1) ||
+          (extraDoctorItem !== undefined &&
+            (typeof extraDoctorItem.quantity !== "number" ||
+              extraDoctorItem.quantity < 1 ||
+              extraDoctorItem.quantity > 97))
+        : items.length !== 1 || extraDoctorItem !== undefined)
     )
       throw new Error("BILLING_UNRECOGNIZED_PRICE");
     if (
       item.price.currency !== "mxn" ||
       item.price.recurring?.interval !== "month" ||
       item.price.recurring.interval_count !== 1 ||
-      (plan === "PRO" && item.price.unit_amount !== 80_000)
+      (plan === "PRO" && item.price.unit_amount !== 80_000) ||
+      (plan === "AGENTIC" && item.price.unit_amount !== 120_000) ||
+      (plan === "ENTERPRISE" && item.price.unit_amount !== 250_000) ||
+      (extraDoctorItem &&
+        (extraDoctorItem.price.currency !== "mxn" ||
+          extraDoctorItem.price.recurring?.interval !== "month" ||
+          extraDoctorItem.price.recurring.interval_count !== 1 ||
+          extraDoctorItem.price.unit_amount !== 40_000))
     )
       throw new Error("BILLING_INVALID_PRICE");
     if (
@@ -93,11 +117,16 @@ export async function processStripeWebhook(
           provider: "stripe",
           providerSubscriptionId: subscription.id,
           plan,
+          doctorSeatCount,
           status,
           monthlyPriceMxn:
             item.price.unit_amount !== null &&
-            item.price.unit_amount % 100 === 0
-              ? item.price.unit_amount / 100
+            item.price.unit_amount % 100 === 0 &&
+            (extraDoctorItem?.price.unit_amount ?? 0) % 100 === 0
+              ? (item.price.unit_amount +
+                  (extraDoctorItem?.price.unit_amount ?? 0) *
+                    (extraDoctorItem?.quantity ?? 0)) /
+                100
               : null,
           includedMessagingMxn:
             plan === "PRO" || current.plan !== plan
@@ -105,6 +134,7 @@ export async function processStripeWebhook(
               : current.includedMessagingMxn,
           customDevelopmentEnabled: definition.customDevelopmentEnabled,
           extendedMessagingEnabled: definition.extendedMessagingEnabled,
+          voiceAgentEnabled: plan === "AGENTIC",
           currentPeriodStart: periodStart,
           currentPeriodEnd: periodEnd,
           cancelAtPeriodEnd: subscription.cancel_at_period_end,

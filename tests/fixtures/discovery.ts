@@ -21,6 +21,7 @@ export const service = {
   description: "Datos ficticios",
   price: 850,
   duration: 45,
+  modality: "PRESENCIAL" as const,
   isActive: true,
 };
 export function directoryDoctor(
@@ -77,6 +78,7 @@ export const doctorProfile = {
       isActive: true,
     },
   ],
+  timezone: "America/Mexico_City",
   reviews: [
     {
       id: "demo-review",

@@ -1,0 +1,964 @@
+[
+  { "code": "A01", "description": "Fiebres Tifoidea Y Paratifoidea" },
+  { "code": "A02", "description": "Otras Infecciones Debidas Salmonella" },
+  { "code": "A03", "description": "Shigelosis" },
+  {
+    "code": "A04",
+    "description": "Otras Infecciones Intestinales Bacterianas"
+  },
+  {
+    "code": "A05",
+    "description": "Otras Intoxicaciones Alimentarias Bacterianas No Clasificadas En Otra Parte"
+  },
+  { "code": "A06", "description": "Amebiasis" },
+  {
+    "code": "A07",
+    "description": "Otras Enfermedades Intestinales Debidas A Protozoarios"
+  },
+  {
+    "code": "A08",
+    "description": "Infecciones Intestinales Debidas A Virus Y Otros Organismos Especificados"
+  },
+  {
+    "code": "A09",
+    "description": "Otras gastroenteritis y colitis de origen infeccioso y no especificado"
+  },
+  {
+    "code": "A15",
+    "description": "Tuberculosis Respiratoria Confirmada Bacteriologica E Histologicamente"
+  },
+  {
+    "code": "A16",
+    "description": "Tuberculosis Respiratoria No Confirmada Bacteriologica E Histologicamente"
+  },
+  { "code": "A46", "description": "Erisipela" },
+  {
+    "code": "A49",
+    "description": "Infeccion Bacteriana De Sitio No Especificado"
+  },
+  { "code": "A51", "description": "Sifilis Precoz" },
+  { "code": "A54", "description": "Infeccion Gonococica" },
+  {
+    "code": "A56",
+    "description": "Otras Enfermedades De Transmision Sexual Debidadas A Clamidias"
+  },
+  { "code": "A59", "description": "Tricomoniasis" },
+  {
+    "code": "A60",
+    "description": "Infecion Anogenital Debida A Virus Del Herpes [Herpes Simple ]"
+  },
+  {
+    "code": "A63",
+    "description": "Otras Enfermedades De Transmision Predominantemente Sexual No Clasificadas En Otra Parte"
+  },
+  {
+    "code": "A64",
+    "description": "Enfermedad De Transmision Sexual No Especificada"
+  },
+  {
+    "code": "A90",
+    "description": "Otras Fiebres Virales Transmitidas Por Mosquitos"
+  },
+  {
+    "code": "A91",
+    "description": "Otras Fiebres Virales Transmitidas Por Mosquitos"
+  },
+  { "code": "B00", "description": "Infecciones Herpeticas [ Herpes Simple ]" },
+  { "code": "B01", "description": "Varicela" },
+  { "code": "B02", "description": "Herpes Zoster" },
+  { "code": "B02.9", "description": "Herpes zoster sin complicaciones" },
+  { "code": "B07", "description": "Verrugas Viricas" },
+  {
+    "code": "B08",
+    "description": "Otras Infecciones Viricas Caracterizadas Por Lesiones De La Piel Y De Las Membranas Mucosas No Clasificadas En Otra Parte"
+  },
+  {
+    "code": "B09",
+    "description": "Infeccion Viral No Especificada Caracterizada Por Lesiones De La Piel Y De Las Membranas Mucosas"
+  },
+  { "code": "B15", "description": "Hepatitis Aguda Tipo A" },
+  { "code": "B16", "description": "Hepatitis Aguda Tipo B" },
+  { "code": "B17", "description": "Otras Hepatitis Virales Agudas" },
+  { "code": "B18", "description": "Hepatitis Viral Cronica" },
+  {
+    "code": "B20",
+    "description": "Enfermedad por virus de la inmunodeficiencia humana [VIH] resultante en enfermedades infecciosas y parasitarias"
+  },
+  {
+    "code": "B24",
+    "description": "Enfermedad Por Virus De La Inmunodeficiencia Humana [ Vih ] Sin Otra Especificacion"
+  },
+  { "code": "B30", "description": "Conjuntivitis Viral" },
+  { "code": "B34", "description": "Infeccion Viral De Sitio No Especificado" },
+  { "code": "B34.9", "description": "Infeccion viral no especificada" },
+  { "code": "B35", "description": "Dermatofitosis" },
+  { "code": "B35.1", "description": "Tina de las unas" },
+  { "code": "B35.9", "description": "Dermatofitosis no especificada" },
+  { "code": "B36", "description": "Otras Micosis Superficiales" },
+  { "code": "B37", "description": "Candidiasis" },
+  { "code": "B37.3", "description": "Candidiasis de la vulva y de la vagina" },
+  { "code": "B49", "description": "Micosis No Especificada" },
+  { "code": "B77", "description": "Ascariasis" },
+  { "code": "B80", "description": "Enterobiasis" },
+  {
+    "code": "B82",
+    "description": "Parasitosis Intestinal Sin Otra Especificacion"
+  },
+  { "code": "B85", "description": "Pediculosis Y Phthiriasis" },
+  { "code": "B86", "description": "Escabiosis" },
+  { "code": "C18", "description": "Tumor Maligno Del Colon" },
+  {
+    "code": "C34",
+    "description": "Tumor Maligno De Los Bronquios Y Del Pulmon"
+  },
+  { "code": "C44", "description": "Otros Tumores Maligno De La Piel" },
+  { "code": "C50", "description": "Tumor Maligno De La Mama" },
+  { "code": "C53", "description": "Tumor Maligno Del Cuello Del Utero" },
+  { "code": "C61", "description": "Tumor Maligno De La Prostata" },
+  { "code": "C73", "description": "Tumor Maligno De La Glandula Tiroides" },
+  { "code": "D17", "description": "Tumores Benignos Lipomatosos" },
+  { "code": "D22", "description": "Nevo Melanocitico" },
+  { "code": "D23", "description": "Otros Tumores Benignos De La Piel" },
+  { "code": "D24", "description": "Tumor Benigno De La Mama" },
+  { "code": "D25", "description": "Leiomioma Del Utero" },
+  { "code": "D50", "description": "Anemias Por Deficiencia De Hierro" },
+  { "code": "D51", "description": "Anemia Por Deficiencia De Vitamina B12" },
+  { "code": "D52", "description": "Anemia Por Deficiencia De Folatos" },
+  { "code": "D56", "description": "Talasemia" },
+  { "code": "D64", "description": "Otras Anemias" },
+  { "code": "D69", "description": "Purpura Y Otras Afecciones Hemorragicas" },
+  { "code": "D72", "description": "Otros Trastornos De Los Leucocitos" },
+  { "code": "E03", "description": "Otros Hipotiroidismos" },
+  { "code": "E03.9", "description": "Hipotiroidismo no especificado" },
+  { "code": "E04", "description": "Otros Bocios No Toxicos" },
+  { "code": "E05", "description": "Tirotoxicosis [ Hipertiroidismo ]" },
+  { "code": "E05.9", "description": "Tirotoxicosis no especificada" },
+  { "code": "E06", "description": "Tiroiditis" },
+  { "code": "E10", "description": "Diabetes Mellitus Insulinodependiente" },
+  {
+    "code": "E10.9",
+    "description": "Diabetes mellitus insulinodependiente sin mencion de complicacion"
+  },
+  { "code": "E11", "description": "Diabetes Mellitus No Insulinodependiente" },
+  {
+    "code": "E11.6",
+    "description": "Diabetes mellitus no insulinodependiente con otras complicaciones especificadas"
+  },
+  {
+    "code": "E11.9",
+    "description": "Diabetes mellitus no insulinodependiente sin mencion de complicacion"
+  },
+  { "code": "E14", "description": "Diabetes Mellitus No Especificada" },
+  {
+    "code": "E14.9",
+    "description": "Diabetes mellitus no especificada sin mencion de complicacion"
+  },
+  {
+    "code": "E16",
+    "description": "Otros Trastornos De La Secrecion Interna Del Pancreas"
+  },
+  { "code": "E22", "description": "Hiperfuncion De La Glandula Hipofisis" },
+  { "code": "E28", "description": "Disfuncion Ovarica" },
+  { "code": "E55", "description": "Deficiencia De Vitamina D" },
+  {
+    "code": "E61",
+    "description": "Deficiencia De Otros Elementos Nutricionales"
+  },
+  { "code": "E66", "description": "Obesidad" },
+  { "code": "E66.9", "description": "Obesidad no especificada" },
+  {
+    "code": "E78",
+    "description": "Trastornosdel Metabolismo De Las Lipoproteinas Y Otras Lipidemias"
+  },
+  { "code": "E78.0", "description": "Hipercolesterolemia pura" },
+  { "code": "E78.1", "description": "Hipergliceridemia pura" },
+  { "code": "E78.2", "description": "Hiperlipidemia mixta" },
+  { "code": "E78.5", "description": "Hiperlipidemia no especificada" },
+  {
+    "code": "E79",
+    "description": "Trastornos Del Metabolismo De Las Purinas Y De Las Pirimidinas"
+  },
+  { "code": "E86", "description": "Deplecion Del Volumen" },
+  {
+    "code": "E87",
+    "description": "Otros Trastornos De Los Liquidos De Los Electrolitos Y Del Equilibrio Acido-Basico"
+  },
+  {
+    "code": "F10",
+    "description": "Trastornos Mentales Y Del Comportamiento Debidos Al Uso De Alcohol"
+  },
+  {
+    "code": "F17",
+    "description": "Trastornos Mentales Y Del Comportamiento Debidos Al Uso De Tabaco"
+  },
+  { "code": "F31", "description": "Trastorno Afectivo Bipolar" },
+  { "code": "F32", "description": "Episodio Depresivo" },
+  { "code": "F32.9", "description": "Episodio depresivo no especificado" },
+  { "code": "F33", "description": "Trastorno Depresivo Recurrente" },
+  { "code": "F40", "description": "Trastornos Fobicos De Ansiedad" },
+  { "code": "F41", "description": "Otros Trastornos De Ansiedad" },
+  { "code": "F41.9", "description": "Trastorno de ansiedad no especificado" },
+  { "code": "F42", "description": "Trastorno Obsesivo-Compulsivo" },
+  {
+    "code": "F43",
+    "description": "Reacción al estrés grave y trastornos de adaptación"
+  },
+  { "code": "F45", "description": "Trastornos somatomorfos" },
+  { "code": "F50", "description": "Trastornos de la ingestión de alimentos" },
+  { "code": "F51", "description": "Trastornos no orgánicos del sueño" },
+  { "code": "F90", "description": "Trastornos hipercinéticos" },
+  { "code": "G40", "description": "Epilepsia" },
+  { "code": "G43", "description": "Migraña" },
+  { "code": "G43.9", "description": "Migrana no especificada" },
+  { "code": "G44", "description": "Otros síndromes de cefalea" },
+  {
+    "code": "G45",
+    "description": "Ataques de isquemia cerebral transitoria y síndromes afines"
+  },
+  { "code": "G47", "description": "Trastornos del sueño" },
+  {
+    "code": "G47.0",
+    "description": "Trastornos del inicio y del mantenimiento del sueno [insomnios]"
+  },
+  { "code": "G51", "description": "Trastornos del nervio facial" },
+  { "code": "G56", "description": "Mononeuropatías del miembro superior" },
+  { "code": "G57", "description": "Mononeuropatías del miembro inferior" },
+  { "code": "G62", "description": "Otras Polineuropatias" },
+  { "code": "H00", "description": "Orzuelo Y Calacio" },
+  { "code": "H01", "description": "Otras Inflamaciones Del Parpado" },
+  { "code": "H04", "description": "Trastornos Del Aparato Lagrimal" },
+  { "code": "H10", "description": "Conjuntivitis" },
+  { "code": "H10.3", "description": "Conjuntivitis aguda no especificada" },
+  { "code": "H10.9", "description": "Conjuntivitis no especificada" },
+  { "code": "H11", "description": "Otros Trastornos De La Conjuntiva" },
+  { "code": "H16", "description": "Queratitis" },
+  { "code": "H25", "description": "Catarata Senil" },
+  { "code": "H26", "description": "Otras Cataratas" },
+  { "code": "H40", "description": "Glaucoma" },
+  {
+    "code": "H52",
+    "description": "Trastornos De La Acomodacion Y De La Refraccion"
+  },
+  { "code": "H53", "description": "Alteraciones De La Vision" },
+  { "code": "H60", "description": "Otitis Externa" },
+  { "code": "H61", "description": "Otros Trastornos Del Oido Externo" },
+  { "code": "H61.2", "description": "Cerumen impactado" },
+  { "code": "H65", "description": "Otitis Media No Supurativa" },
+  {
+    "code": "H66",
+    "description": "Otitis Media Supurativa Y La No Especificada"
+  },
+  { "code": "H66.9", "description": "Otitis media no especificada" },
+  {
+    "code": "H69",
+    "description": "Otros Trastornos De La Trompa De Eustaquio"
+  },
+  { "code": "H81", "description": "Trastornos De La Funcion Vestibular" },
+  { "code": "H90", "description": "Hipoacusia Conductiva Y Neurosensorial" },
+  { "code": "H91", "description": "Otras Hipoacusias" },
+  { "code": "H92", "description": "Otalgia Y Secrecion Del Oido" },
+  {
+    "code": "H93",
+    "description": "Otros Trastornos Del Oido No Clasificados En Otra Parte"
+  },
+  { "code": "I10", "description": "Hipertension Esencial (Primaria)" },
+  { "code": "I11", "description": "Enfermedad Cardiaca Hipertensiva" },
+  { "code": "I15", "description": "Hipertension Secundaria" },
+  { "code": "I20", "description": "Angina De Pecho" },
+  { "code": "I25", "description": "Enfermedad Isquemica Cronica Del Corazon" },
+  { "code": "I48", "description": "Fibrilacion Y Aleteo Auricular" },
+  { "code": "I49", "description": "Otras Arritmias Cardiacas" },
+  { "code": "I50", "description": "Insuficiencia Cardiaca" },
+  { "code": "I63", "description": "Infarto Cerebral" },
+  {
+    "code": "I64",
+    "description": "Accidente Vascular Encefalico Agudo No Especificado Como Hemorragico O Isquemico"
+  },
+  { "code": "I73", "description": "Otras Enfermedades Vasculares Perifericas" },
+  { "code": "I80", "description": "Flebitis Y Tromboflebitis" },
+  {
+    "code": "I83",
+    "description": "Venas Varicosas De Los Miembros Inferiores"
+  },
+  { "code": "I84", "description": "Hemorroides" },
+  { "code": "I87", "description": "Otros Trastornos De Las Venas" },
+  { "code": "J00", "description": "Rinofaringitis Aguda [resfriado comun]" },
+  { "code": "J01", "description": "Sinusitis Aguda" },
+  { "code": "J01.9", "description": "Sinusitis aguda no especificada" },
+  { "code": "J02", "description": "Faringitis Aguda" },
+  { "code": "J02.9", "description": "Faringitis aguda no especificada" },
+  { "code": "J03", "description": "Amigdalitis Aguda" },
+  { "code": "J03.9", "description": "Amigdalitis aguda no especificada" },
+  { "code": "J04", "description": "Laringitis Y Traqueitis Agudas" },
+  { "code": "J04.0", "description": "Laringitis aguda" },
+  {
+    "code": "J06",
+    "description": "Infecciones Agudas De Las Vias Respiratorias Superiores De Sitios Multiples O No Especificados"
+  },
+  {
+    "code": "J06.9",
+    "description": "Infeccion aguda de las vias respiratorias superiores no especificada"
+  },
+  {
+    "code": "J10",
+    "description": "Influenza Debida A Otro Virus De La Influenza Identificado"
+  },
+  { "code": "J11", "description": "Influenza Debida A Virus No Identificado" },
+  {
+    "code": "J12",
+    "description": "Neumonia Viral No Clasificada En Otra Parte"
+  },
+  { "code": "J18", "description": "Neumonia Organismo No Especificado" },
+  { "code": "J18.9", "description": "Neumonia no especificada" },
+  { "code": "J20", "description": "Bronquitis Aguda" },
+  { "code": "J20.9", "description": "Bronquitis aguda no especificada" },
+  { "code": "J21", "description": "Bronquiolitis Aguda" },
+  { "code": "J21.9", "description": "Bronquiolitis aguda no especificada" },
+  {
+    "code": "J22",
+    "description": "Infeccion Aguda No Especificada De Las Vias Respiratorias Inferiores"
+  },
+  { "code": "J30", "description": "Rinitis Alergica Y Vasomotora" },
+  { "code": "J30.4", "description": "Rinitis alergica no especificada" },
+  {
+    "code": "J31",
+    "description": "Rinitis Rinofaringitis Y Faringitis Cronica"
+  },
+  { "code": "J32", "description": "Sinusitis Cronica" },
+  { "code": "J32.9", "description": "Sinusitis cronica no especificada" },
+  {
+    "code": "J34",
+    "description": "Otros Trastornos De La Nariz Y De Los Senos Paranasales"
+  },
+  {
+    "code": "J35",
+    "description": "Enfermedades Cronicas De Las Amigdalas Y De Las Adenoides"
+  },
+  {
+    "code": "J40",
+    "description": "Bronquitis No Especificada Como Aguda O Cronica"
+  },
+  { "code": "J42", "description": "Bronquitis Cronica No Especificada" },
+  {
+    "code": "J44",
+    "description": "Otras Enfermedades Pulmonares Obstructivas Cronicas"
+  },
+  { "code": "J45", "description": "Asma" },
+  { "code": "J45.9", "description": "Asma no especificado" },
+  { "code": "J46", "description": "Estado Asmatico" },
+  { "code": "K02", "description": "Caries Dental" },
+  {
+    "code": "K04",
+    "description": "Enfermedades De La Pulpa Y De Los Tejidos Periapicales"
+  },
+  { "code": "K05", "description": "Gingivitis Y Enfermedades Periodontales" },
+  {
+    "code": "K08",
+    "description": "Otros Trastornos De Los Dientes Y De Sus Estructuras De Sosten"
+  },
+  { "code": "K12", "description": "Estomatitis Y Lesiones Afines" },
+  { "code": "K21", "description": "Enfermedad Del Reflujo Gastroesofagico" },
+  {
+    "code": "K21.0",
+    "description": "Enfermedad del reflujo gastroesofagico con esofagitis"
+  },
+  {
+    "code": "K21.9",
+    "description": "Enfermedad del reflujo gastroesofagico sin esofagitis"
+  },
+  { "code": "K25", "description": "Ulcera Gastrica" },
+  { "code": "K26", "description": "Ulcera Duodenal" },
+  { "code": "K29", "description": "Gastritis Y Duodenitis" },
+  { "code": "K29.7", "description": "Gastritis no especificada" },
+  { "code": "K30", "description": "Dispepsia Funcional" },
+  { "code": "K35", "description": "Apendicitis Aguda" },
+  { "code": "K40", "description": "Hernia Inguinal" },
+  { "code": "K42", "description": "Hernia Umbilical" },
+  { "code": "K43", "description": "Hernia Ventral" },
+  { "code": "K44", "description": "Hernia Diafragmatica" },
+  {
+    "code": "K52",
+    "description": "Otras Colitis Y Gastroenteritis No Infecciosas"
+  },
+  {
+    "code": "K52.9",
+    "description": "Colitis y gastroenteritis no infecciosas no especificadas"
+  },
+  { "code": "K57", "description": "Enfermedad Diverticular Del Intestino" },
+  { "code": "K58", "description": "Sindrome Del Colon Irritable" },
+  {
+    "code": "K58.0",
+    "description": "Sindrome del colon irritable con diarrea"
+  },
+  {
+    "code": "K58.9",
+    "description": "Sindrome del colon irritable sin diarrea"
+  },
+  {
+    "code": "K59",
+    "description": "Otros Trastornos Funcionales Del Intestino"
+  },
+  { "code": "K59.0", "description": "Constipacion" },
+  {
+    "code": "K60",
+    "description": "Fisura Y Fistula De Las Regiones Anal Y Rectal"
+  },
+  { "code": "K61", "description": "Absceso De Las Regiones Anal Y Rectal" },
+  { "code": "K62", "description": "Otras Enfermedades Del Ano Y Del Recto" },
+  { "code": "K64", "description": "Hemorroides y trombosis venosa perianal" },
+  { "code": "K64.9", "description": "Hemorroides sin otra especificación" },
+  { "code": "K70", "description": "Enfermedad Alcoholica Del Higado" },
+  { "code": "K76", "description": "Otras Enfermedades Del Higado" },
+  {
+    "code": "K76.0",
+    "description": "Degeneracion grasa del higado no clasificada en otra parte"
+  },
+  { "code": "K80", "description": "Colelitiasis" },
+  {
+    "code": "K80.2",
+    "description": "Calculo de la vesicula biliar sin colecistitis"
+  },
+  { "code": "K81", "description": "Colecistitis" },
+  { "code": "K82", "description": "Otras Enfermedades De La Vesicula Biliar" },
+  { "code": "L01", "description": "Impetigo" },
+  { "code": "L02", "description": "Absceso Cutaneo Furunculo Y Antrax" },
+  {
+    "code": "L02.9",
+    "description": "Absceso cutaneo furunculo y antrax de sitio no especificado"
+  },
+  { "code": "L03", "description": "Celulitis" },
+  { "code": "L04", "description": "Linfadenitis Aguda" },
+  {
+    "code": "L08",
+    "description": "Otras Infecciones Locales De La Piel Y Del Tejido Subcutaneo"
+  },
+  { "code": "L20", "description": "Dermatitis Atopica" },
+  { "code": "L20.9", "description": "Dermatitis atopica no especificada" },
+  { "code": "L21", "description": "Dermatitis Seborreica" },
+  { "code": "L22", "description": "Dermatitis Del Pañal" },
+  { "code": "L23", "description": "Dermatitis Alergica De Contacto" },
+  {
+    "code": "L23.9",
+    "description": "Dermatitis alergica de contacto de causa no especificada"
+  },
+  { "code": "L24", "description": "Dermatitis De Contacto Por Irritantes" },
+  {
+    "code": "L25",
+    "description": "Dermatitis De Contacto Forma No Especificada"
+  },
+  { "code": "L28", "description": "Liquen Simple Cronico Y Prurigo" },
+  { "code": "L29", "description": "Prurito" },
+  { "code": "L30", "description": "Otras Dermatitis" },
+  { "code": "L40", "description": "Psoriasis" },
+  { "code": "L50", "description": "Urticaria" },
+  { "code": "L50.9", "description": "Urticaria no especificada" },
+  { "code": "L60", "description": "Trastornos De Las Uñas" },
+  { "code": "L63", "description": "Alopecia Areata" },
+  { "code": "L64", "description": "Alopecia Androgena" },
+  { "code": "L65", "description": "Otra Perdida No Cicatricial Del Pelo" },
+  { "code": "L70", "description": "Acne" },
+  { "code": "L70.9", "description": "Acne no especificado" },
+  {
+    "code": "L72",
+    "description": "Quiste Folicular De La Piel Y Del Tejido Subcutaneo"
+  },
+  { "code": "L73", "description": "Otros Trastornos Foliculares" },
+  { "code": "L81", "description": "Otros Trastornos De La Pigmentacion" },
+  { "code": "L82", "description": "Queratosis Seborreica" },
+  { "code": "L84", "description": "Callos Y Callosidades" },
+  { "code": "L85", "description": "Otros Tipos De Engrosamiento Epidermico" },
+  {
+    "code": "L98",
+    "description": "Otros Trastornos De La Piel Y Del Tejido Subcutaneo No Clasificados En Otra Parte"
+  },
+  { "code": "M05", "description": "Artritis Reumatoide Seropositiva" },
+  { "code": "M06", "description": "Otras Artritis Reumatoides" },
+  { "code": "M10", "description": "Gota" },
+  { "code": "M13", "description": "Otras Artritis" },
+  { "code": "M15", "description": "Poliartrosis" },
+  { "code": "M16", "description": "Coxartrosis [Artrosis De La Cadera]" },
+  { "code": "M17", "description": "Gonartrosis [Artrosis De La Rodilla]" },
+  { "code": "M19", "description": "Otras Artrosis" },
+  {
+    "code": "M20",
+    "description": "Deformidades Adquiridas De Los Dedos De La Mano Y Del Pie"
+  },
+  {
+    "code": "M21",
+    "description": "Otras Deformidades Adquiridas De Los Miembros"
+  },
+  { "code": "M22", "description": "Trastornos De La Rotula" },
+  { "code": "M23", "description": "Trastorno Interno De La Rodilla" },
+  {
+    "code": "M25",
+    "description": "Otros Trastornos Articulares No Clasificadas En Otra Parte"
+  },
+  { "code": "M25.5", "description": "Dolor en articulacion" },
+  { "code": "M32", "description": "Lupus Eritematoso Sistemico" },
+  {
+    "code": "M35",
+    "description": "Otro Compromiso Sistemico Del Tejido Conjuntivo"
+  },
+  { "code": "M41", "description": "Escoliosis" },
+  { "code": "M47", "description": "Espondilosis" },
+  { "code": "M48", "description": "Otras Espondilopatias" },
+  { "code": "M50", "description": "Trastornos De Disco Cervical" },
+  {
+    "code": "M51",
+    "description": "Otros Trastornos De Los Discos Intervertebrales"
+  },
+  {
+    "code": "M53",
+    "description": "Otras Dorsopatias No Clasificadas En Otra Parte"
+  },
+  { "code": "M54", "description": "Dorsalgia" },
+  { "code": "M54.5", "description": "Lumbago no especificado" },
+  { "code": "M54.6", "description": "Dolor en la columna dorsal" },
+  { "code": "M54.9", "description": "Dorsalgia no especificada" },
+  { "code": "M65", "description": "Sinovitis Y Tenosinovitis" },
+  {
+    "code": "M67",
+    "description": "Otros Trastornos De La Sinovia Y Del Tendon"
+  },
+  { "code": "M72", "description": "Trastornos Fibroblasticos" },
+  { "code": "M75", "description": "Lesiones Del Hombro" },
+  { "code": "M75.1", "description": "Sindrome del manguito rotatorio" },
+  {
+    "code": "M76",
+    "description": "Entesopatias Del Miembro Inferior Excluido El Pie"
+  },
+  { "code": "M77", "description": "Otras Entesopatias" },
+  {
+    "code": "M79",
+    "description": "Otros Trastornos De Los Tejidos Blandos No Clasificados En Otra Parte"
+  },
+  { "code": "M79.6", "description": "Dolor en miembro" },
+  { "code": "M81", "description": "Osteoporosis Sin Fractura Patologica" },
+  {
+    "code": "M81.9",
+    "description": "Osteoporosis no especificada sin fractura patologica"
+  },
+  { "code": "N18", "description": "Enfermedad Renal Cronica" },
+  {
+    "code": "N18.9",
+    "description": "Enfermedad renal cronica no especificada"
+  },
+  { "code": "N20", "description": "Calculo Del Rinon Y Del Ureter" },
+  { "code": "N20.0", "description": "Calculo del rinon" },
+  { "code": "N23", "description": "Colico Renal No Especificado" },
+  { "code": "N30", "description": "Cistitis" },
+  { "code": "N30.0", "description": "Cistitis aguda" },
+  { "code": "N30.9", "description": "Cistitis no especificada" },
+  { "code": "N34", "description": "Uretritis Y Sindrome Uretral" },
+  { "code": "N39", "description": "Otros Trastornos Del Sistema Urinario" },
+  {
+    "code": "N39.0",
+    "description": "Infeccion de vias urinarias sitio no especificado"
+  },
+  { "code": "N40", "description": "Hiperplasia De La Prostata" },
+  { "code": "N41", "description": "Enfermedades Inflamatorias De La Prostata" },
+  { "code": "N45", "description": "Orquitis Y Epididimitis" },
+  { "code": "N46", "description": "Esterilidad En El Varon" },
+  { "code": "N47", "description": "Prepucio Redundante Fimosis Y Parafimosis" },
+  { "code": "N48", "description": "Otros Trastornos Del Pene" },
+  {
+    "code": "N50",
+    "description": "Otros Trastornos De Los Organos Genitales Masculinos"
+  },
+  { "code": "N60", "description": "Displasia Mamaria Benigna" },
+  { "code": "N61", "description": "Trastornos Inflamatorios De La Mama" },
+  { "code": "N62", "description": "Hipertrofia De La Mama" },
+  { "code": "N63", "description": "Masa No Especificada En La Mama" },
+  { "code": "N64", "description": "Otros Trastornos De La Mama" },
+  { "code": "N70", "description": "Salpingitis Y Ooforitis" },
+  {
+    "code": "N71",
+    "description": "Enfermedad Inflamatoria Del Utero Excepto Del Cuello Uterino"
+  },
+  {
+    "code": "N72",
+    "description": "Enfermedad Inflamatoria Del Cuello Uterino"
+  },
+  {
+    "code": "N73",
+    "description": "Otras Enfermedades Pelvicas Inflamatorias Femeninas"
+  },
+  { "code": "N75", "description": "Enfermedades De La Glandula De Bartholin" },
+  {
+    "code": "N76",
+    "description": "Otras Afecciones Inflamatorias De La Vagina Y De La Vulva"
+  },
+  { "code": "N76.0", "description": "Vaginitis aguda" },
+  { "code": "N80", "description": "Endometriosis" },
+  { "code": "N81", "description": "Prolapso Genital Femenino" },
+  {
+    "code": "N83",
+    "description": "Trastornos No Inflamatorios Del Ovario De La Trompa De Falopio Y Del Ligamento Ancho"
+  },
+  { "code": "N84", "description": "Polipo Del Tracto Genital Femenino" },
+  {
+    "code": "N85",
+    "description": "Otros Trastornos No Inflamatorios Del Utero Excepto Del Cuello"
+  },
+  { "code": "N87", "description": "Displasia Del Cuello Uterino" },
+  {
+    "code": "N88",
+    "description": "Otros Trastornos No Inflamatorios Del Cuello Del Utero"
+  },
+  {
+    "code": "N89",
+    "description": "Otros Trastornos No Inflamatorios De La Vagina"
+  },
+  { "code": "N91", "description": "Menstruacion Ausente Escasa O Rara" },
+  {
+    "code": "N92",
+    "description": "Menstruacion Excesiva Frecuente E Irregular"
+  },
+  {
+    "code": "N92.1",
+    "description": "Menstruacion excesiva y frecuente con ciclo irregular"
+  },
+  {
+    "code": "N93",
+    "description": "Otras Hemorragias Uterinas O Vaginales Anormales"
+  },
+  {
+    "code": "N94",
+    "description": "Dolor Y Otras Afecciones Relacionadas Con Los Organos Genitales Femeninos Y Con El Ciclo Menstrual"
+  },
+  { "code": "N94.6", "description": "Dismenorrea no especificada" },
+  {
+    "code": "N95",
+    "description": "Otros Trastornos Menopausicos Y Perimenopausicos"
+  },
+  { "code": "N95.0", "description": "Hemorragia postmenopausica" },
+  { "code": "N96", "description": "Abortadora Habitual" },
+  { "code": "N97", "description": "Infertilidad Femenina" },
+  { "code": "O03", "description": "Aborto Espontaneo" },
+  { "code": "O20", "description": "Hemorragia Precoz Del Embarazo" },
+  { "code": "O21", "description": "Vomitos Excesivos Del Embarazo" },
+  {
+    "code": "O23",
+    "description": "Infecciones De Las Vias Genitourinarias En El Embarazo"
+  },
+  { "code": "O24", "description": "Diabetes Mellitus En El Embarazo" },
+  {
+    "code": "O24.9",
+    "description": "Diabetes mellitus no especificada en el embarazo"
+  },
+  {
+    "code": "O26",
+    "description": "Atención A La Madre Por Otras Complicaciones Principalmente Relacionadas Con El Embarazo"
+  },
+  { "code": "O80", "description": "Parto Unico Espontaneo" },
+  {
+    "code": "P59",
+    "description": "Ictericia Neonatal Por Otras Causas Y Por Las No Especificadas"
+  },
+  { "code": "Q65", "description": "Deformidades Congenitas De La Cadera" },
+  { "code": "R00", "description": "Anormalidades Del Latido Cardiaco" },
+  { "code": "R00.2", "description": "Palpitaciones" },
+  { "code": "R01", "description": "Soplos Y Otros Sonidos Cardiacos" },
+  {
+    "code": "R03",
+    "description": "Lectura De Presion Sanguinea Anormal Sin Diagnostico"
+  },
+  { "code": "R04", "description": "Hemorragias De Las Vias Respiratorias" },
+  { "code": "R05", "description": "Tos" },
+  { "code": "R06", "description": "Anormalidades De La Respiracion" },
+  { "code": "R06.0", "description": "Disnea" },
+  { "code": "R07", "description": "Dolor De Garganta Y En El Pecho" },
+  { "code": "R07.4", "description": "Dolor en el pecho no especificado" },
+  {
+    "code": "R09",
+    "description": "Otros Sintomas Y Signos Que Involucran Los Sistemas Circulatorio Y Respiratorio"
+  },
+  { "code": "R10", "description": "Dolor Abdominal Y Pelvico" },
+  {
+    "code": "R10.1",
+    "description": "Dolor abdominal localizado en parte superior"
+  },
+  { "code": "R10.2", "description": "Dolor pelvico y perineal" },
+  {
+    "code": "R10.4",
+    "description": "Otros dolores abdominales y los no especificados"
+  },
+  { "code": "R11", "description": "Nausea Y Vomito" },
+  { "code": "R12", "description": "Acidez" },
+  { "code": "R13", "description": "Disfagia" },
+  { "code": "R14", "description": "Flatulencia Y Afecciones Afines" },
+  { "code": "R15", "description": "Incontinencia Fecal" },
+  { "code": "R17", "description": "Ictericia No Especificada" },
+  {
+    "code": "R19",
+    "description": "Otros Sintomas Y Signos Que Involucran El Sistema Digestivo Y El Abdomen"
+  },
+  { "code": "R20", "description": "Alteraciones De La Sensibilidad Cutanea" },
+  {
+    "code": "R21",
+    "description": "Salpullido Y Otras Erupciones Cutaneas No Especificadas"
+  },
+  {
+    "code": "R22",
+    "description": "Tumefaccion Masa O Prominencia De La Piel Y Del Tejido Subcutaneo Localizado"
+  },
+  { "code": "R23", "description": "Otros Cambios En La Piel" },
+  { "code": "R25", "description": "Movimientos Involuntarios Anormales" },
+  {
+    "code": "R26",
+    "description": "Anormalidades De La Marcha Y De La Movilidad"
+  },
+  { "code": "R30", "description": "Dolor Asociado Con La Miccion" },
+  { "code": "R31", "description": "Hematuria No Especificada" },
+  { "code": "R32", "description": "Incontinencia Urinaria No Especificada" },
+  { "code": "R33", "description": "Retencion De Orina" },
+  { "code": "R35", "description": "Poliuria" },
+  {
+    "code": "R39",
+    "description": "Otros Sintomas Y Signos Que Involucran El Sistema Urinario"
+  },
+  { "code": "R42", "description": "Mareo Y Desvanecimiento" },
+  {
+    "code": "R45",
+    "description": "Sintomas Y Signos Que Involucran El Estado Emocional"
+  },
+  {
+    "code": "R47",
+    "description": "Alteraciones Del Habla No Clasificadas En Otra Parte"
+  },
+  {
+    "code": "R50",
+    "description": "Fiebre De Otro Origen Y De Origen Desconocido"
+  },
+  { "code": "R50.9", "description": "Fiebre no especificada" },
+  { "code": "R51", "description": "Cefalea" },
+  { "code": "R52", "description": "Dolor No Clasificado En Otra Parte" },
+  { "code": "R52.9", "description": "Dolor no especificado" },
+  { "code": "R53", "description": "Malestar Y Fatiga" },
+  { "code": "R55", "description": "Sincope Y Colapso" },
+  {
+    "code": "R56",
+    "description": "Convulsiones No Clasificadas En Otra Parte"
+  },
+  { "code": "R59", "description": "Adenomegalia" },
+  { "code": "R60", "description": "Edema No Clasificado En Otra Parte" },
+  { "code": "R61", "description": "Hiperhidrosis" },
+  {
+    "code": "R62",
+    "description": "Falta Del Desarrollo Fisiologico Normal Esperado"
+  },
+  {
+    "code": "R63",
+    "description": "Sintomas Y Signos Concernientes A La Alimentacion Y A La Ingestion De Liquidos"
+  },
+  { "code": "R63.0", "description": "Anorexia" },
+  { "code": "R63.2", "description": "Polifagia" },
+  { "code": "R68", "description": "Otros Sintomas Y Signos Generales" },
+  { "code": "R73", "description": "Nivel Elevado De Glucosa En Sangre" },
+  { "code": "R74", "description": "Nivel Anormal De Enzimas En Suero" },
+  {
+    "code": "R79",
+    "description": "Otros Hallazgos Anormales En La Quimica Sanguinea"
+  },
+  { "code": "R82", "description": "Otros Hallazgos Anormales En La Orina" },
+  { "code": "S00", "description": "Traumatismo Superficial De La Cabeza" },
+  { "code": "S01", "description": "Herida De La Cabeza" },
+  {
+    "code": "S09",
+    "description": "Otros Traumatismo Y Los No Especificados De La Cabeza"
+  },
+  { "code": "S20", "description": "Traumatismo Superficial Del Torax" },
+  {
+    "code": "S40",
+    "description": "Traumatismo Superficial Del Hombro Y Del Brazo"
+  },
+  { "code": "S42", "description": "Fractura Del Hombro Y Del Brazo" },
+  {
+    "code": "S43",
+    "description": "Luxacion Esguince Y Torcedura De Articulaciones Y Ligamentos De La Cintura Escapular"
+  },
+  {
+    "code": "S50",
+    "description": "Traumatismo Superficial Del Antebrazo Y Del Codo"
+  },
+  { "code": "S52", "description": "Fractura Del Antebrazo" },
+  {
+    "code": "S60",
+    "description": "Traumatismo Superficial De La Muneca Y De La Mano"
+  },
+  { "code": "S61", "description": "Herida De La Muneca Y De La Mano" },
+  {
+    "code": "S62",
+    "description": "Fractura A Nivel De La Muneca Y De La Mano"
+  },
+  {
+    "code": "S63",
+    "description": "Luxacion Esguince Y Torcedura De Articulaciones Y Ligamentos A Nivel De La Muneca Y De La Mano"
+  },
+  { "code": "S80", "description": "Traumatismo Superficial De La Pierna" },
+  { "code": "S81", "description": "Herida De La Pierna" },
+  { "code": "S82", "description": "Fractura Pierna Inclusive El Tobillo" },
+  {
+    "code": "S83",
+    "description": "Luxacion Esguince Y Torcedura De Articulaciones Y Ligamentos De La Rodilla"
+  },
+  {
+    "code": "S90",
+    "description": "Traumatismo Superficial Del Tobillo Y Del Pie"
+  },
+  { "code": "S91", "description": "Herida Del Tobillo Y Del Pie" },
+  { "code": "S92", "description": "Fractura Del Pie Excepto Del Tobillo" },
+  {
+    "code": "S93",
+    "description": "Luxacion Esguince Y Torcedura De Articulaciones Y Ligamentos Del Tobillo Y Del Pie"
+  },
+  { "code": "S93.4", "description": "Esguinces y torceduras del tobillo" },
+  {
+    "code": "T14",
+    "description": "Traumatismo De Regiones No Especificadas Del Cuerpo"
+  },
+  {
+    "code": "T30",
+    "description": "Quemadura Y Corrosion Region Del Cuerpo No Especificada"
+  },
+  {
+    "code": "T63",
+    "description": "Efecto Toxico Del Contacto Con Animales Venenosos"
+  },
+  {
+    "code": "T78",
+    "description": "Efectos Adversos No Clasificados En Otra Parte"
+  },
+  { "code": "U07", "description": "Uso de emergencia de U07" },
+  { "code": "U07.1", "description": "COVID-19, virus identificado" },
+  {
+    "code": "Z00",
+    "description": "Examen General E Investigacion De Personas Sin Quejas O Sin Diagnostico Informado"
+  },
+  { "code": "Z00.0", "description": "Examen medico general" },
+  {
+    "code": "Z01",
+    "description": "Otros Examenes Especiales e Investigacion De Personas Sin Quejas O Sin Diagnostico Informado"
+  },
+  { "code": "Z01.2", "description": "Examen odontologico" },
+  {
+    "code": "Z02",
+    "description": "Examenes Y Contactos Para Fines Administrativos"
+  },
+  {
+    "code": "Z03",
+    "description": "Observacion Y Evaluacion Medicas Por Sospecha de Enfermedades y Afecciones Descartadas"
+  },
+  { "code": "Z04", "description": "Examen Y Observacion Por Otras Razones" },
+  {
+    "code": "Z08",
+    "description": "Examen De Seguimiento Consecutivo A Tratamiento Por Tumor Maligno"
+  },
+  {
+    "code": "Z09",
+    "description": "Examen De Seguimiento Consecutivo A Tratamiento Por Otras Afecciones Diferentes A Tumores Malignos"
+  },
+  {
+    "code": "Z11",
+    "description": "Examen De Pesquisa Especial Para Enfermedades Infecciosas Y Parasitarias"
+  },
+  { "code": "Z12", "description": "Examen De Pesquisa Especial Para Tumores" },
+  {
+    "code": "Z12.3",
+    "description": "Examen de pesquisa especial para tumor de la mama"
+  },
+  {
+    "code": "Z13",
+    "description": "Examen De Pesquisa Especial Para Otras Enfermedades Y Trastornos"
+  },
+  {
+    "code": "Z20",
+    "description": "Contacto Con Y Exposicion A Enfermedades Transmisibles"
+  },
+  {
+    "code": "Z23",
+    "description": "Necesidad De Inmunizacion Contra Enfermedad Bacteriana Unica"
+  },
+  {
+    "code": "Z24",
+    "description": "Necesidad De Inmunizacion Contra Ciertas Enfermedades Virales"
+  },
+  {
+    "code": "Z25",
+    "description": "Necesidad De Inmunizacion Contra Otras Enfermedades Virales Unicas"
+  },
+  { "code": "Z29", "description": "Necesidad De Otras Medidas Profilacticas" },
+  { "code": "Z30", "description": "Atencion Para La Anticoncepcion" },
+  {
+    "code": "Z30.0",
+    "description": "Consejo y asesoramiento general sobre la anticoncepcion"
+  },
+  {
+    "code": "Z30.4",
+    "description": "Supervision del uso de drogas anticonceptivas"
+  },
+  { "code": "Z31", "description": "Atencion Para La Procreacion" },
+  { "code": "Z32", "description": "Examen Y Prueba Del Embarazo" },
+  { "code": "Z33", "description": "Estado De Embarazo Incidental" },
+  { "code": "Z34", "description": "Supervision De Embarazo Normal" },
+  { "code": "Z34.0", "description": "Supervision de primer embarazo normal" },
+  { "code": "Z35", "description": "Supervision De Embarazo De Alto Riesgo" },
+  { "code": "Z36", "description": "Pesquisas Prenatales" },
+  { "code": "Z39", "description": "Examen Y Atencion Del Postparto" },
+  { "code": "Z42", "description": "Cuidados Posteriores A Cirugia Plastica" },
+  { "code": "Z46", "description": "Prueba Y Ajuste De Otros Dispositivos" },
+  { "code": "Z48", "description": "Otros Cuidados Posteriores A La Cirugia" },
+  { "code": "Z51", "description": "Otra Atencion Medica" },
+  { "code": "Z54", "description": "Convalecencia" },
+  {
+    "code": "Z71",
+    "description": "Persona En Contacto Con Los Servicios De Salud Por Otras Consultas Y Consejos Medicos No Clasificados En Otra Parte"
+  },
+  {
+    "code": "Z71.3",
+    "description": "Consulta para instruccion y vigilancia de la dieta"
+  },
+  { "code": "Z71.9", "description": "Consulta no especificada" },
+  {
+    "code": "Z72",
+    "description": "Problemas Relacionados Con El Estilo De Vida"
+  },
+  {
+    "code": "Z73",
+    "description": "Problemas Relacionados Con Dificultades Con El Modo De Vida"
+  },
+  {
+    "code": "Z76",
+    "description": "Persona En Contacto Con Los Servicios De Salud Por Otras Circunstancias"
+  },
+  { "code": "Z80", "description": "Historia Familiar De Tumor Maligno" },
+  {
+    "code": "Z82",
+    "description": "Historia Familiar De Ciertas Discapacidades Y Enfermedades Cronicas Incapacitantes"
+  },
+  {
+    "code": "Z83",
+    "description": "Historia Familiar De Otros Trastornos Especificos"
+  },
+  { "code": "Z84", "description": "Historia Familiar De Otras Afecciones" },
+  {
+    "code": "Z87",
+    "description": "Historia Personal De Otras Enfermedades Y Afecciones"
+  },
+  {
+    "code": "Z88",
+    "description": "Historia Personal De Alergia A Drogas Medicamentos Y Sustancias Biologicas"
+  },
+  {
+    "code": "Z91",
+    "description": "Historia Personal De Factores De Riesgo No Clasificadas En Otra Parte"
+  },
+  { "code": "Z92", "description": "Historia Personal De Tratamiento Medico" },
+  { "code": "Z96", "description": "Presencia De Otros Implantes Funcionales" },
+  { "code": "Z97", "description": "Presencia De Otros Dispositivos" },
+  { "code": "Z98", "description": "Otros Estados Postquirurgicos" },
+  {
+    "code": "Z99",
+    "description": "Dependencia De Maquinas Y Dispositivos Capacitantes No Clasificadas En Otra Parte"
+  }
+]

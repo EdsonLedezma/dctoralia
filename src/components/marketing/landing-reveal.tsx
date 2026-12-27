@@ -32,7 +32,37 @@ export function LandingReveal({ children }: { children: ReactNode }) {
       );
 
       gsap.utils
-        .toArray<HTMLElement>("[data-reveal]:not([data-reveal='hero'])")
+        .toArray<HTMLElement>("[data-reveal-group]")
+        .forEach((group) => {
+          const items = group.querySelectorAll<HTMLElement>(
+            ":scope > [data-reveal-item]",
+          );
+          if (!items.length) return;
+
+          gsap.fromTo(
+            items,
+            { autoAlpha: 0, y: 12, scale: 0.985 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.42,
+              ease: "power2.out",
+              stagger: 0.065,
+              clearProps: "transform,opacity,visibility",
+              scrollTrigger: {
+                trigger: group,
+                start: "top 88%",
+                once: true,
+              },
+            },
+          );
+        });
+
+      gsap.utils
+        .toArray<HTMLElement>(
+          "[data-reveal]:not([data-reveal='hero']):not([data-reveal-item])",
+        )
         .forEach((element) => {
           gsap.fromTo(
             element,

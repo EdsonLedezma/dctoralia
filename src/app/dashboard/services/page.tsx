@@ -4,6 +4,13 @@ import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { Badge } from "~/components/ui/badge";
@@ -26,6 +33,10 @@ import { ProductShell } from "~/components/shell/product-shell";
 export default function ServicesManagementPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [modality, setModality] = useState<"PRESENCIAL" | "VIDEO">(
+    "PRESENCIAL",
+  );
+  const { data: videoEnabled } = api.services.videoEnabled.useQuery();
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -57,6 +68,7 @@ export default function ServicesManagementPage() {
           description: formData.description,
           price: parseFloat(formData.price),
           duration: parseInt(formData.duration),
+          modality: videoEnabled ? modality : undefined,
         });
         unwrapTrpcResult(response);
         toast.success("Servicio actualizado correctamente");
@@ -67,12 +79,14 @@ export default function ServicesManagementPage() {
           description: formData.description,
           price: parseFloat(formData.price),
           duration: parseInt(formData.duration),
+          modality: videoEnabled ? modality : undefined,
         });
         unwrapTrpcResult(response);
         toast.success("Servicio creado correctamente");
         setIsCreating(false);
       }
 
+      setModality("PRESENCIAL");
       // Resetear formulario
       setFormData({ name: "", description: "", price: "", duration: "" });
       void refetch();
@@ -85,6 +99,7 @@ export default function ServicesManagementPage() {
 
   const handleEdit = (service: (typeof services)[number]) => {
     setEditingId(service.id);
+    setModality(service.modality);
     setFormData({
       name: service.name,
       description: service.description,
@@ -128,6 +143,7 @@ export default function ServicesManagementPage() {
   };
 
   const handleCancel = () => {
+    setModality("PRESENCIAL");
     setIsCreating(false);
     setEditingId(null);
     setFormData({ name: "", description: "", price: "", duration: "" });
@@ -241,6 +257,29 @@ export default function ServicesManagementPage() {
                         </div>
                       </div>
                     </div>
+                    {videoEnabled && (
+                      <div className="space-y-2">
+                        <Label htmlFor="service-modality">Modalidad</Label>
+                        <Select
+                          value={modality}
+                          onValueChange={(value) =>
+                            setModality(
+                              value === "VIDEO" ? "VIDEO" : "PRESENCIAL",
+                            )
+                          }
+                        >
+                          <SelectTrigger id="service-modality">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="PRESENCIAL">
+                              Presencial
+                            </SelectItem>
+                            <SelectItem value="VIDEO">Por video</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                     <div className="flex flex-col gap-3 pt-4 sm:flex-row">
                       <Button type="submit" className="w-full sm:w-auto">
                         {editingId ? "Actualizar Servicio" : "Crear Servicio"}
@@ -315,6 +354,7 @@ export default function ServicesManagementPage() {
                             <div className="mb-2 flex items-center space-x-3">
                               <h3 className="text-xl font-semibold">
                                 {service.name}
+                                {service.modality === "VIDEO" && " · Por video"}
                               </h3>
                               <Badge
                                 variant={

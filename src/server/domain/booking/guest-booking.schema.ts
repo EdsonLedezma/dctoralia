@@ -32,6 +32,7 @@ export const contactInput = z.object({
 });
 export const bookingInput = contactInput
   .extend({
+    payDeposit: z.boolean().optional(),
     doctorId: z.string().cuid(),
     serviceId: z.string().cuid(),
     locationId: z.string().cuid().optional(),

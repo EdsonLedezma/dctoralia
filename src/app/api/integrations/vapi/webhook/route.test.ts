@@ -56,12 +56,17 @@ describe("Vapi webhook transport", () => {
     ).toBe(503);
     expect(mocks.findLine).not.toHaveBeenCalled();
   });
-  it("routes the called number to the provisioned assistant", async () => {
+  it("routes the called number only to a verified doctor's provisioned assistant", async () => {
     mocks.findLine.mockResolvedValue(line);
     const response = await POST(request({ type: "assistant-request", call }));
     expect(await response.json()).toEqual({ assistantId });
     expect(mocks.findLine).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { vapiPhoneNumberId: phoneId } }),
+      expect.objectContaining({
+        where: {
+          vapiPhoneNumberId: phoneId,
+          doctor: { licenseVerificationStatus: "VERIFIED" },
+        },
+      }),
     );
   });
   it("returns a Vapi tool error when the doctor disabled the assistant", async () => {

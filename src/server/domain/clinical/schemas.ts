@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { encounterDiagnosesInput } from "./diagnoses";
 import { clinicalObservationCatalog } from "~/lib/clinical-observations";
 
 const optionalClinicalText = z
@@ -23,6 +24,7 @@ export const createEncounterDraftInput = z.object({
   subjective: optionalClinicalText,
   objective: optionalClinicalText,
   assessment: optionalClinicalText,
+  diagnoses: encounterDiagnosesInput.optional(),
   plan: optionalClinicalText,
   patientSummary: optionalClinicalText,
 });
@@ -33,6 +35,7 @@ export const updateEncounterDraftInput = z.object({
   subjective: optionalClinicalText,
   objective: optionalClinicalText,
   assessment: optionalClinicalText,
+  diagnoses: encounterDiagnosesInput.optional(),
   plan: optionalClinicalText,
   patientSummary: optionalClinicalText,
 });
@@ -49,9 +52,9 @@ export const issuePrescriptionInput = z.object({
       z.object({
         name: z.string().trim().min(2).max(160),
         dose: z.string().trim().min(1).max(160),
-        route: z.string().trim().max(100).optional(),
+        route: z.string().trim().min(1).max(100),
         frequency: z.string().trim().min(1).max(160),
-        duration: z.string().trim().max(160).optional(),
+        duration: z.string().trim().min(1).max(160),
         notes: z.string().trim().max(1_000).optional(),
       }),
     )

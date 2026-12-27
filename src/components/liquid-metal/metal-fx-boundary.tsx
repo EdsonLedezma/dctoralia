@@ -1,6 +1,6 @@
 "use client";
 
-import { useTheme } from "next-themes";
+import { useTheme } from "~/components/providers/theme-provider";
 import type { MetalFx, MetalFxProps } from "metal-fx";
 import { useEffect, useState } from "react";
 
@@ -11,10 +11,12 @@ export function MetalFxBoundary({
   children,
   variant = "button",
   preset = "silver",
+  className,
 }: {
   children: React.ReactNode;
   variant?: MetalFxProps["variant"];
   preset?: MetalFxProps["preset"];
+  className?: string;
 }) {
   const { resolvedTheme } = useTheme();
   const [MetalFx, setMetalFx] = useState<MetalFxComponent | null>(null);
@@ -41,7 +43,8 @@ export function MetalFxBoundary({
     };
   }, []);
 
-  if (!MetalFx) return children;
+  if (!MetalFx)
+    return className ? <div className={className}>{children}</div> : children;
 
   return (
     <MetalFx
@@ -52,7 +55,7 @@ export function MetalFxBoundary({
       variant={variant}
       paused={reducedMotion}
       disableGlow={reducedMotion}
-      normalizeHostStyles={false}
+      className={className}
     >
       {children}
     </MetalFx>

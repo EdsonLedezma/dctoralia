@@ -1,0 +1,12 @@
+[
+  {
+    "cedula": "12345678",
+    "nombre": "MARÍA JOSÉ",
+    "primerApellido": "PÉREZ",
+    "segundoApellido": "LÓPEZ",
+    "profesion": "MÉDICO CIRUJANO",
+    "institucion": "UNIVERSIDAD NACIONAL AUTÓNOMA DE MÉXICO",
+    "anioRegistro": 2015,
+    "tipo": "C1"
+  }
+]

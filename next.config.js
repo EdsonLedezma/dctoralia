@@ -8,9 +8,9 @@ import typegpuPlugin from "unplugin-typegpu/webpack";
 /** @type {import("next").NextConfig} */
 const config = {
   poweredByHeader: false,
-  serverExternalPackages: ["pdfkit", "svg-to-pdfkit"],
+  serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
-    "/api/clinical/patients/*/export": ["./public/dopilot-logo.svg"],
+    "/api/clinical/patients/*/export": ["./public/docallia-mark.png"],
   },
   webpack(webpackConfig) {
     webpackConfig.plugins.push(
@@ -22,6 +22,14 @@ const config = {
       options: { minify: true },
     });
     return webpackConfig;
+  },
+  rewrites() {
+    return [
+      {
+        source: "/dashboard/admin/verificaciones",
+        destination: "/admin/verificaciones",
+      },
+    ];
   },
   async headers() {
     const securityHeaders = [
@@ -44,6 +52,22 @@ const config = {
 
     return [
       { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/consulta/:appointmentId",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              'camera=(self "https://*.daily.co"), microphone=(self "https://*.daily.co"), geolocation=(self)',
+          },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-src https://*.daily.co; frame-ancestors 'none'",
+          },
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
       {
         source: "/api/:path*",
         headers: [

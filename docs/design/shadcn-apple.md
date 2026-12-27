@@ -1,6 +1,6 @@
-# Dopilot · shadcn + Apple
+# Docallia · shadcn + Apple
 
-Contrato de diseño vigente · 11 de noviembre de 2026 · Revisión 6: identidad Dopilot, SVG oficiales y fondo de marca WebGPU.
+Contrato de diseño vigente · 11 de noviembre de 2026 · Revisión 6: identidad Docallia y símbolo PNG transparente.
 
 ## 1. Dirección
 
@@ -12,14 +12,14 @@ Este archivo reemplaza `vercel-DESIGN.md`, `MASTER.md`, `PLAN_UX_PRODUCTO_CLINIC
 
 ## 2. Fuentes consultadas y qué tomamos
 
-| Fuente | Aplicación en Dopilot |
-| --- | --- |
-| [Apple: Materials](https://developer.apple.com/design/human-interface-guidelines/materials) | Liquid Glass como capa funcional de navegación y controles; material regular para legibilidad; uso selectivo. |
-| [Apple: Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/liquid-glass) | Jerarquía, continuidad entre dispositivos, posiciones predecibles y contenido como protagonista. |
-| [@developer-hub/liquid-glass](https://www.npmjs.com/package/@developer-hub/liquid-glass) | `GlassCard` como capa óptica decorativa, encapsulada detrás del DOM semántico. Se corrigen su sombra y texto blanco predeterminados. |
-| [vgpu: TypeGPU Liquid Glass](https://vgpu.sh/examples/typegpu-liquid-glass) | Referencia real de refracción: campo SDF, gradientes, desenfoque y composición multipaso. Original descargado y verificado en `typegpu-liquid-glass/`. |
-| [vgpu: Liquid Layout](https://vgpu.sh/examples/liquid-layout) | Separación entre controles DOM y óptica GPU, continuidad espacial y limpieza de recursos. El reordenamiento y la fusión de tarjetas quedan como referencia, no como obligación de UX clínica. |
-| [TypeGPU: Build Plugin](https://docs.swmansion.com/TypeGPU/tooling/unplugin-typegpu/) | Transformación de funciones `use gpu` y sus referencias antes de generar WGSL. |
+| Fuente                                                                                            | Aplicación en Docallia                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Apple: Materials](https://developer.apple.com/design/human-interface-guidelines/materials)       | Liquid Glass como capa funcional de navegación y controles; material regular para legibilidad; uso selectivo.                                                                                 |
+| [Apple: Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/liquid-glass) | Jerarquía, continuidad entre dispositivos, posiciones predecibles y contenido como protagonista.                                                                                              |
+| [@developer-hub/liquid-glass](https://www.npmjs.com/package/@developer-hub/liquid-glass)          | `GlassCard` como capa óptica decorativa, encapsulada detrás del DOM semántico. Se corrigen su sombra y texto blanco predeterminados.                                                          |
+| [vgpu: TypeGPU Liquid Glass](https://vgpu.sh/examples/typegpu-liquid-glass)                       | Referencia real de refracción: campo SDF, gradientes, desenfoque y composición multipaso. Original descargado y verificado en `typegpu-liquid-glass/`.                                        |
+| [vgpu: Liquid Layout](https://vgpu.sh/examples/liquid-layout)                                     | Separación entre controles DOM y óptica GPU, continuidad espacial y limpieza de recursos. El reordenamiento y la fusión de tarjetas quedan como referencia, no como obligación de UX clínica. |
+| [TypeGPU: Build Plugin](https://docs.swmansion.com/TypeGPU/tooling/unplugin-typegpu/)             | Transformación de funciones `use gpu` y sus referencias antes de generar WGSL.                                                                                                                |
 
 Las páginas de vgpu publican también versiones `.md` y `source.md`, consultadas para revisar el código completo. La documentación incluida con la versión instalada de vgpu prevalece para las APIs.
 
@@ -37,31 +37,31 @@ Las páginas de vgpu publican también versiones `.md` y `source.md`, consultada
 
 La UI usa una escala acromática. Se eliminan tintes verdes, cian, fondos crema y gradientes de color decorativos. Fotografías, mapas y archivos del paciente conservan sus colores originales. Los errores se comunican mediante etiqueta, icono y mensaje; una excepción cromática futura requiere una decisión explícita.
 
-| Token semántico | Claro | Oscuro | Uso |
-| --- | --- | --- | --- |
-| `background` | `#f7f7f8` | `#101012` | Lienzo |
-| `foreground` | `#18181b` | `#fafafa` | Lectura principal |
-| `card` / `popover` | `#ffffff` | `#1c1c1f` | Contenido y paneles |
-| `primary` | `#18181b` | `#fafafa` | Tinta y énfasis; no prescribe el relleno del botón |
-| `primary-foreground` | `#ffffff` | `#18181b` | Contraparte de tinta para superficies sólidas excepcionales |
-| `secondary` / `accent` | `#f0f0f2` | `#29292d` | Selección y hover |
-| `muted` | `#f4f4f5` | `#242427` | Agrupación secundaria |
-| `muted-foreground` | `#606068` | `#b5b5bd` | Texto secundario |
-| `border` / `input` | `#dedee3` | `#414147` | Separación y controles |
-| `ring` | `#18181b` | `#fafafa` | Foco visible |
-| `destructive` | `#27272a` | `#e4e4e7` | Estado peligroso con etiqueta e icono |
-| `sidebar` | `#18181b` | `#141416` | Navegación estructural oscura |
-| `sidebar-foreground` | `#eeeeef` | `#eeeeef` | Texto sobre sidebar |
+| Token semántico        | Claro     | Oscuro    | Uso                                                         |
+| ---------------------- | --------- | --------- | ----------------------------------------------------------- |
+| `background`           | `#f7f7f8` | `#101012` | Lienzo                                                      |
+| `foreground`           | `#18181b` | `#fafafa` | Lectura principal                                           |
+| `card` / `popover`     | `#ffffff` | `#1c1c1f` | Contenido y paneles                                         |
+| `primary`              | `#18181b` | `#fafafa` | Tinta y énfasis; no prescribe el relleno del botón          |
+| `primary-foreground`   | `#ffffff` | `#18181b` | Contraparte de tinta para superficies sólidas excepcionales |
+| `secondary` / `accent` | `#f0f0f2` | `#29292d` | Selección y hover                                           |
+| `muted`                | `#f4f4f5` | `#242427` | Agrupación secundaria                                       |
+| `muted-foreground`     | `#606068` | `#b5b5bd` | Texto secundario                                            |
+| `border` / `input`     | `#dedee3` | `#414147` | Separación y controles                                      |
+| `ring`                 | `#18181b` | `#fafafa` | Foco visible                                                |
+| `destructive`          | `#27272a` | `#e4e4e7` | Estado peligroso con etiqueta e icono                       |
+| `sidebar`              | `#18181b` | `#141416` | Navegación estructural oscura                               |
+| `sidebar-foreground`   | `#eeeeef` | `#eeeeef` | Texto sobre sidebar                                         |
 
 Usar `bg-background`, `text-foreground`, `border-border`, etc. Los valores directos se permiten en la definición del material y en los originales de terceros. No corregir colores con filtros globales ni convertir fotografías a grises.
 
 ## 5. Tres materiales, con responsabilidades distintas
 
-| Material | Apariencia | Dónde |
-| --- | --- | --- |
-| Papel | Sólido, blanco, borde neutro, sombra mínima | Agenda, expediente, formularios, tablas y notas |
-| Glass regular | Fondo claro 82–94%, blur 20–28 px, borde interior luminoso, sombra corta | Navegación móvil flotante, toolbar contextual, popover breve |
-| Graphite glass | Fondo oscuro 90–96%, blur 24 px, borde blanco 8–12%, texto claro | Sidebar y selector de consultorio |
+| Material       | Apariencia                                                               | Dónde                                                        |
+| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Papel          | Sólido, blanco, borde neutro, sombra mínima                              | Agenda, expediente, formularios, tablas y notas              |
+| Glass regular  | Fondo claro 82–94%, blur 20–28 px, borde interior luminoso, sombra corta | Navegación móvil flotante, toolbar contextual, popover breve |
+| Graphite glass | Fondo oscuro 90–96%, blur 24 px, borde blanco 8–12%, texto claro         | Sidebar y selector de consultorio                            |
 
 El fondo del glass siempre existe sin soporte de `backdrop-filter`. Aumentar opacidad cuando haya texto detrás. En blanco y negro, la sensación de cristal se crea con borde, luminosidad, refracción sutil y separación espacial; no con manchas de color.
 
@@ -103,19 +103,19 @@ En móvil: hasta cuatro destinos frecuentes y “Más”. Barra flotante con saf
 
 ## 8. Componentes shadcn
 
-| Componente | Contrato |
-| --- | --- |
-| Button | Burbuja clara translúcida con texto oscuro en tema claro; burbuja grafito con texto claro en oscuro. La acción primaria gana luz, contorno y peso. Secundario más discreto; ghost para acciones terciarias. Presión inmediata y foco visible. |
-| Card | Perímetro de material con luz interior, borde tenue y volumen contenido. Base de lectura estable para datos clínicos. Sólo las tarjetas accionables cambian al hover. |
-| Input / Textarea | Etiqueta persistente, fondo sólido, error asociado al campo, ayuda breve; 16 px en móvil para evitar zoom involuntario. |
-| Select / Combobox | Búsqueda cuando la lista lo requiere, selección clara, estado vacío útil y teclado completo. |
-| Tabs / Segmented control | Pista de vidrio y thumb elevado translúcido, siguiendo la referencia clara del usuario. Sustituir la selección negra del prototipo. Usar roles y navegación del primitive. |
-| Dialog / Sheet | Primitives Radix para foco, Escape y retorno al disparador. Contenido sólido, glass sólo en chrome breve. Pie de acciones visible en móvil. |
-| Dropdown / Popover | Material regular suficientemente opaco, acciones con etiqueta, separación de peligrosas, sin brillo continuo. |
-| Table / List | Cabecera discreta, filas alineadas, separadores suaves y acciones accesibles sin hover. En móvil priorizar los campos esenciales. |
-| Badge | Etiqueta explícita y opcionalmente icono; grises con diferencias de borde/peso para distinguir estados. |
-| Toast | Confirmar el resultado real, no repetir mensajes innecesarios; la explicación de un error de formulario permanece junto al campo. |
-| Empty / Error | Explicar qué ocurre y ofrecer una acción concreta. Error con reintento y conservación de datos introducidos. |
+| Componente               | Contrato                                                                                                                                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button                   | Burbuja clara translúcida con texto oscuro en tema claro; burbuja grafito con texto claro en oscuro. La acción primaria gana luz, contorno y peso. Secundario más discreto; ghost para acciones terciarias. Presión inmediata y foco visible. |
+| Card                     | Perímetro de material con luz interior, borde tenue y volumen contenido. Base de lectura estable para datos clínicos. Sólo las tarjetas accionables cambian al hover.                                                                         |
+| Input / Textarea         | Etiqueta persistente, fondo sólido, error asociado al campo, ayuda breve; 16 px en móvil para evitar zoom involuntario.                                                                                                                       |
+| Select / Combobox        | Búsqueda cuando la lista lo requiere, selección clara, estado vacío útil y teclado completo.                                                                                                                                                  |
+| Tabs / Segmented control | Pista de vidrio y thumb elevado translúcido, siguiendo la referencia clara del usuario. Sustituir la selección negra del prototipo. Usar roles y navegación del primitive.                                                                    |
+| Dialog / Sheet           | Primitives Radix para foco, Escape y retorno al disparador. Contenido sólido, glass sólo en chrome breve. Pie de acciones visible en móvil.                                                                                                   |
+| Dropdown / Popover       | Material regular suficientemente opaco, acciones con etiqueta, separación de peligrosas, sin brillo continuo.                                                                                                                                 |
+| Table / List             | Cabecera discreta, filas alineadas, separadores suaves y acciones accesibles sin hover. En móvil priorizar los campos esenciales.                                                                                                             |
+| Badge                    | Etiqueta explícita y opcionalmente icono; grises con diferencias de borde/peso para distinguir estados.                                                                                                                                       |
+| Toast                    | Confirmar el resultado real, no repetir mensajes innecesarios; la explicación de un error de formulario permanece junto al campo.                                                                                                             |
+| Empty / Error            | Explicar qué ocurre y ofrecer una acción concreta. Error con reintento y conservación de datos introducidos.                                                                                                                                  |
 
 Construir sobre los componentes existentes. No reinstalar shadcn ni reemplazar Radix con elementos genéricos para conseguir el material.
 
@@ -143,7 +143,7 @@ Próxima consulta como prioridad, con fecha, hora, profesional y acción útil. 
 
 ### Marketing
 
-Promesa breve, demostración creíble del producto y una acción principal. WebGPU puede demostrar el material en una escena aislada. Conservar legibilidad, atribución del ejemplo y alternativa sólida. El logo TypeGPU pertenece a la demostración, no reemplaza la identidad de Dopilot.
+Promesa breve, demostración creíble del producto y una acción principal. WebGPU puede demostrar el material en una escena aislada. Conservar legibilidad, atribución del ejemplo y alternativa sólida. El logo TypeGPU pertenece a la demostración, no reemplaza la identidad de Docallia.
 
 ## 10. Movimiento
 
@@ -220,13 +220,13 @@ Queda pendiente validar todos los recorridos clínicos autenticados, el sidebar 
 
 Se conservan las cinco capturas en `docs/design/references/` para que el plan no dependa de archivos temporales. Son referencias visuales suministradas por el usuario, no documentación de APIs ni instrucciones de terceros.
 
-| Referencia | Qué conservar | Adaptación al producto |
-| --- | --- | --- |
-| Calendario oscuro (referencia visual revisada) | Trigger píldora; popover con radio amplio, volumen, borde luminoso y navegación de mes discreta; selección circular. | Español de México, días no disponibles distintos de días fuera del mes, lectura y teclado claros. Selección acromática; el azul de la captura no cambia la paleta acordada. |
-| Segmented claro (referencia visual revisada) | Pista translúcida, thumb elevado con luz interior y separación delicada; sensación de lente. | Aplicar a Día/Semana, filtros de periodo, tabs compactos y apariencia. La selección no se convierte en rectángulo negro. |
-| Sidebar oscuro (referencia visual revisada) | Panel grafito con margen, radio grande, reflejo perimetral y selección plateada translúcida. | Mantener destinos, colapso, roles, cuenta y consultorio; dar más espacio y presencia al estado activo sin añadir colores. |
-| Selector claro (referencia visual revisada) | Burbuja de control ligera, contorno exterior e interior y halo contenido. | Claro/Oscuro/Sistema con etiquetas accesibles. Los colores azul y amarillo no se incorporan por defecto; se toma la geometría y el material. |
-| Prototipo actual por corregir (referencia visual revisada) | El usuario señala la barra de periodo y sus botones. | Quitar el thumb negro, reducir el gris pesado de la pista y construir selección de burbuja. Esta imagen documenta el problema, no el resultado objetivo. |
+| Referencia                                                 | Qué conservar                                                                                                        | Adaptación al producto                                                                                                                                                      |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calendario oscuro (referencia visual revisada)             | Trigger píldora; popover con radio amplio, volumen, borde luminoso y navegación de mes discreta; selección circular. | Español de México, días no disponibles distintos de días fuera del mes, lectura y teclado claros. Selección acromática; el azul de la captura no cambia la paleta acordada. |
+| Segmented claro (referencia visual revisada)               | Pista translúcida, thumb elevado con luz interior y separación delicada; sensación de lente.                         | Aplicar a Día/Semana, filtros de periodo, tabs compactos y apariencia. La selección no se convierte en rectángulo negro.                                                    |
+| Sidebar oscuro (referencia visual revisada)                | Panel grafito con margen, radio grande, reflejo perimetral y selección plateada translúcida.                         | Mantener destinos, colapso, roles, cuenta y consultorio; dar más espacio y presencia al estado activo sin añadir colores.                                                   |
+| Selector claro (referencia visual revisada)                | Burbuja de control ligera, contorno exterior e interior y halo contenido.                                            | Claro/Oscuro/Sistema con etiquetas accesibles. Los colores azul y amarillo no se incorporan por defecto; se toma la geometría y el material.                                |
+| Prototipo actual por corregir (referencia visual revisada) | El usuario señala la barra de periodo y sus botones.                                                                 | Quitar el thumb negro, reducir el gris pesado de la pista y construir selección de burbuja. Esta imagen documenta el problema, no el resultado objetivo.                    |
 
 La landing debe seguir la misma familia. Sus CTA “Crear cuenta”, “Comenzar gratis” y las acciones del cierre usan burbuja clara, no el `bg-primary` negro heredado. La prominencia se consigue con tamaño, luz de borde, separación y texto, manteniendo una sola acción dominante.
 
@@ -236,13 +236,13 @@ La landing debe seguir la misma familia. Sus CTA “Crear cuenta”, “Comenzar
 
 El blur no garantiza contraste por sí solo. Primero asegurar una base luminosa estable, luego ajustar desenfoque y perímetro. Estos valores son puntos de partida para la implementación; deben medirse sobre capturas reales antes de aprobarse.
 
-| Contexto detrás del control | Material claro inicial | Blur inicial | Tratamiento |
-| --- | --- | --- | --- |
-| Fondo liso blanco/gris | Base blanca 65–82% | 8–14 px | La burbuja se reconoce por reflejo superior, borde doble y sombra suave; no inventar ruido detrás. |
-| Contenido, texto o filas en scroll | Base blanca 88–96% | 20–28 px | Proteger lectura del control y atenuar las formas del fondo; activar borde de scroll sólo cuando haya solapamiento. |
-| Imagen, mapa o escena GPU | Base blanca 90–97% | 24–32 px | Luminancia estable, contorno definido y sombra de separación; probar fondos claros, oscuros y contrastados. |
-| Tema oscuro | Grafito 80–94%; 94–98% sobre contenido denso | 18–28 px | Reflejo blanco tenue, texto claro, hover menor que la selección. No invertir toda la página con filtros. |
-| Transparencia reducida / contraste aumentado | Superficie opaca | 0 px | Misma geometría, foco y selección; el estado no depende de la refracción. |
+| Contexto detrás del control                  | Material claro inicial                       | Blur inicial | Tratamiento                                                                                                         |
+| -------------------------------------------- | -------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Fondo liso blanco/gris                       | Base blanca 65–82%                           | 8–14 px      | La burbuja se reconoce por reflejo superior, borde doble y sombra suave; no inventar ruido detrás.                  |
+| Contenido, texto o filas en scroll           | Base blanca 88–96%                           | 20–28 px     | Proteger lectura del control y atenuar las formas del fondo; activar borde de scroll sólo cuando haya solapamiento. |
+| Imagen, mapa o escena GPU                    | Base blanca 90–97%                           | 24–32 px     | Luminancia estable, contorno definido y sombra de separación; probar fondos claros, oscuros y contrastados.         |
+| Tema oscuro                                  | Grafito 80–94%; 94–98% sobre contenido denso | 18–28 px     | Reflejo blanco tenue, texto claro, hover menor que la selección. No invertir toda la página con filtros.            |
+| Transparencia reducida / contraste aumentado | Superficie opaca                             | 0 px         | Misma geometría, foco y selección; el estado no depende de la refracción.                                           |
 
 El contexto será explícito en una API compartida, por ejemplo `backdrop="plain|content|media"`, junto a intención y tema. El nombre final se decide al implementar. Los componentes no hacen capturas del DOM ni muestrean píxeles de datos clínicos para decidir el contraste. Cuando la toolbar pase de fondo liso a solaparse con contenido, usar un estado de scroll compartido y eventos discretos; no recalcular filtros continuamente por movimiento del puntero.
 
@@ -263,45 +263,45 @@ Inventario obtenido de `src/app/**/page.tsx`: **27 rutas, de las cuales 26 prese
 
 ### Sitio, acceso y laboratorio: 6 rutas
 
-| ID | Ruta / archivo | Vistas y estados que se deben migrar | Resultado esperado | Ola |
-| --- | --- | --- | --- | --- |
-| R01 | `/` · `src/app/page.tsx` | Header, hero, CTA, features, sección de automatización, cierre, footer, escena GPU. | Botones burbuja claros; material contextual en header/CTA; jerarquía y escena equilibradas. | 2 |
-| R02 | `/login` · `src/app/login/page.tsx` | Formulario, mostrar contraseña, credenciales incorrectas, envío, retorno al destino autorizado. | Card con acabado de material, campos sólidos y acción burbuja; errores junto al formulario. | 2 |
-| R03 | `/register` · `src/app/register/page.tsx` | Selector Doctor/Paciente, ambos formularios, validación por campo, registro en curso, error y éxito. | Segmentado de lente y anatomía de formulario compartida; no perder datos al corregir errores. | 2 |
-| R04 | `/doctor/[id]` · `src/app/doctor/[id]/page.tsx` | Identidad, servicios, precios, reseñas, horario/contacto, carga y perfil no disponible. | Perfil público legible con reserva visible y cards seleccionables consistentes. | 3 |
-| R05 | `/book-appointment/[doctorId]` · `src/app/book-appointment/[doctorId]/page.tsx` | Pasos actuales Consulta, Disponibilidad y captura previa; resumen, autenticación requerida, envío, conflicto y solicitud enviada. | DatePicker/horas/servicios unificados; revisar “Tu brief” por lenguaje comprensible; conservar parámetros de servicio/fecha/hora. | 3 |
-| R06 | `/design-system` · `src/app/design-system/_components/design-preview.tsx` | Claro/oscuro, toolbar, formulario demo, cards y escena GPU. | Referencia comprobable de botones, pickers y sidebar en ambos temas y tres tipos de fondo. | 1 |
+| ID  | Ruta / archivo                                                                  | Vistas y estados que se deben migrar                                                                                              | Resultado esperado                                                                                                                | Ola |
+| --- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --- |
+| R01 | `/` · `src/app/page.tsx`                                                        | Header, hero, CTA, features, sección de automatización, cierre, footer, escena GPU.                                               | Botones burbuja claros; material contextual en header/CTA; jerarquía y escena equilibradas.                                       | 2   |
+| R02 | `/login` · `src/app/login/page.tsx`                                             | Formulario, mostrar contraseña, credenciales incorrectas, envío, retorno al destino autorizado.                                   | Card con acabado de material, campos sólidos y acción burbuja; errores junto al formulario.                                       | 2   |
+| R03 | `/register` · `src/app/register/page.tsx`                                       | Selector Doctor/Paciente, ambos formularios, validación por campo, registro en curso, error y éxito.                              | Segmentado de lente y anatomía de formulario compartida; no perder datos al corregir errores.                                     | 2   |
+| R04 | `/doctor/[id]` · `src/app/doctor/[id]/page.tsx`                                 | Identidad, servicios, precios, reseñas, horario/contacto, carga y perfil no disponible.                                           | Perfil público legible con reserva visible y cards seleccionables consistentes.                                                   | 3   |
+| R05 | `/book-appointment/[doctorId]` · `src/app/book-appointment/[doctorId]/page.tsx` | Pasos actuales Consulta, Disponibilidad y captura previa; resumen, autenticación requerida, envío, conflicto y solicitud enviada. | DatePicker/horas/servicios unificados; revisar “Tu brief” por lenguaje comprensible; conservar parámetros de servicio/fecha/hora. | 3   |
+| R06 | `/design-system` · `src/app/design-system/_components/design-preview.tsx`       | Claro/oscuro, toolbar, formulario demo, cards y escena GPU.                                                                       | Referencia comprobable de botones, pickers y sidebar en ambos temas y tres tipos de fondo.                                        | 1   |
 
 ### Área del médico: 12 rutas
 
-| ID | Ruta / archivo | Vistas y estados que se deben migrar | Resultado esperado | Ola |
-| --- | --- | --- | --- | --- |
-| R07 | `/dashboard` · `src/app/dashboard/page.tsx` | Saludo/fecha, indicadores, actividad, agenda de hoy, seguimientos, próximas citas y accesos. | Agenda y pendientes primero; métricas históricas después; cero tarjetas verdes/negras heredadas sin contrato. | 4 |
-| R08 | `/dashboard/appointments` · `src/app/dashboard/appointments/page.tsx` | Día, semana, navegación de fecha, filtros, cita, llegada/inicio, confirmación/completado, reagendar y cancelar. | Toolbars y segmentado glass, selección de fecha/horario común, acciones accesibles en touch. | 4 |
-| R09 | `/dashboard/appointments/new` · `src/app/dashboard/appointments/new/page.tsx` | Diálogo/escritorio y sheet/móvil; paciente/servicio/ubicación, fecha/hora, datos y confirmación; falta de configuración y conflicto. | Un wizard claro; footer fijo y resumen; mismo material de selección en cada paso. | 4 |
-| R10 | `/dashboard/patients` · `src/app/dashboard/patients/page.tsx` | Directorio, búsqueda, fila/card, sin pacientes y sin coincidencias. | Lista de trabajo limpia y alta de paciente visible; estado de búsqueda conservado. | 4 |
-| R11 | `/dashboard/patients/new` · `src/app/dashboard/patients/new/page.tsx` | Información personal, nacimiento, emergencia, datos médicos, seguro, guardar y errores. | Agrupar por tarea, DatePicker apto para nacimiento y acciones consistentes. | 4 |
-| R12 | `/dashboard/patients/[patientId]` · `src/app/dashboard/patients/[patientId]/page.tsx` | Identidad, documentos, episodios, borrador, firma, enmienda, recetas/anulación, cronología, tareas, resultados, observaciones y exportación. | Jerarquía clínica clara con lectura estable; controles de material común y separación por tareas. Desglose en §19. | 5 |
-| R13 | `/dashboard/follow-ups` · `src/app/dashboard/follow-ups/page.tsx` | Búsqueda, filtro activo/completado, tareas, responsables, vencimiento, acciones y actividad. | Bandeja accionable, estado explícito y filtros de lente; sin anteponer analítica al trabajo pendiente. | 5 |
-| R14 | `/dashboard/services` · `src/app/dashboard/services/page.tsx` | Listado, alta, edición, activación/desactivación, precio, duración y vacío. | Cards de servicio y editor coherentes con los que se usan al reservar. | 6 |
-| R15 | `/dashboard/schedule` · `src/app/dashboard/schedule/page.tsx` | Días recurrentes, intervalos, hora inicio/fin, alta, activación y confirmación de eliminación. | Selección de día/hora común, solapamientos y errores legibles, acciones touch. | 6 |
-| R16 | `/dashboard/workspace` · `src/app/dashboard/workspace/_components/workspace-view.tsx` | Sin consultorio/crear, miembros, invitar/retirar, invitaciones/revocar, sedes/crear/editar/archivar, facturación, mensajería y voz. | Organización por tareas y permisos; formularios y estados de integración dentro del sistema. Desglose en §19. | 6 |
-| R17 | `/dashboard/profile` · `src/app/dashboard/profile/page.tsx` | Lectura, edición, avatar/progreso/error, datos profesionales y ubicación de consulta. | Identidad y formulario diferenciados; feedback de guardado y avatar sin saltos. | 6 |
-| R18 | `/dashboard/notifications` · `src/components/notifications/notification-inbox.tsx` | Filtros, leído/no leído, marcar, eliminar, abrir destino, error y vacío. | Una misma bandeja compartida con paciente, adaptada por rol. | 6 |
+| ID  | Ruta / archivo                                                                        | Vistas y estados que se deben migrar                                                                                                         | Resultado esperado                                                                                                 | Ola |
+| --- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --- |
+| R07 | `/dashboard` · `src/app/dashboard/page.tsx`                                           | Saludo/fecha, indicadores, actividad, agenda de hoy, seguimientos, próximas citas y accesos.                                                 | Agenda y pendientes primero; métricas históricas después; cero tarjetas verdes/negras heredadas sin contrato.      | 4   |
+| R08 | `/dashboard/appointments` · `src/app/dashboard/appointments/page.tsx`                 | Día, semana, navegación de fecha, filtros, cita, llegada/inicio, confirmación/completado, reagendar y cancelar.                              | Toolbars y segmentado glass, selección de fecha/horario común, acciones accesibles en touch.                       | 4   |
+| R09 | `/dashboard/appointments/new` · `src/app/dashboard/appointments/new/page.tsx`         | Diálogo/escritorio y sheet/móvil; paciente/servicio/ubicación, fecha/hora, datos y confirmación; falta de configuración y conflicto.         | Un wizard claro; footer fijo y resumen; mismo material de selección en cada paso.                                  | 4   |
+| R10 | `/dashboard/patients` · `src/app/dashboard/patients/page.tsx`                         | Directorio, búsqueda, fila/card, sin pacientes y sin coincidencias.                                                                          | Lista de trabajo limpia y alta de paciente visible; estado de búsqueda conservado.                                 | 4   |
+| R11 | `/dashboard/patients/new` · `src/app/dashboard/patients/new/page.tsx`                 | Información personal, nacimiento, emergencia, datos médicos, seguro, guardar y errores.                                                      | Agrupar por tarea, DatePicker apto para nacimiento y acciones consistentes.                                        | 4   |
+| R12 | `/dashboard/patients/[patientId]` · `src/app/dashboard/patients/[patientId]/page.tsx` | Identidad, documentos, episodios, borrador, firma, enmienda, recetas/anulación, cronología, tareas, resultados, observaciones y exportación. | Jerarquía clínica clara con lectura estable; controles de material común y separación por tareas. Desglose en §19. | 5   |
+| R13 | `/dashboard/follow-ups` · `src/app/dashboard/follow-ups/page.tsx`                     | Búsqueda, filtro activo/completado, tareas, responsables, vencimiento, acciones y actividad.                                                 | Bandeja accionable, estado explícito y filtros de lente; sin anteponer analítica al trabajo pendiente.             | 5   |
+| R14 | `/dashboard/services` · `src/app/dashboard/services/page.tsx`                         | Listado, alta, edición, activación/desactivación, precio, duración y vacío.                                                                  | Cards de servicio y editor coherentes con los que se usan al reservar.                                             | 6   |
+| R15 | `/dashboard/schedule` · `src/app/dashboard/schedule/page.tsx`                         | Días recurrentes, intervalos, hora inicio/fin, alta, activación y confirmación de eliminación.                                               | Selección de día/hora común, solapamientos y errores legibles, acciones touch.                                     | 6   |
+| R16 | `/dashboard/workspace` · `src/app/dashboard/workspace/_components/workspace-view.tsx` | Sin consultorio/crear, miembros, invitar/retirar, invitaciones/revocar, sedes/crear/editar/archivar, facturación, mensajería y voz.          | Organización por tareas y permisos; formularios y estados de integración dentro del sistema. Desglose en §19.      | 6   |
+| R17 | `/dashboard/profile` · `src/app/dashboard/profile/page.tsx`                           | Lectura, edición, avatar/progreso/error, datos profesionales y ubicación de consulta.                                                        | Identidad y formulario diferenciados; feedback de guardado y avatar sin saltos.                                    | 6   |
+| R18 | `/dashboard/notifications` · `src/components/notifications/notification-inbox.tsx`    | Filtros, leído/no leído, marcar, eliminar, abrir destino, error y vacío.                                                                     | Una misma bandeja compartida con paciente, adaptada por rol.                                                       | 6   |
 
 ### Área del paciente: 9 rutas
 
-| ID | Ruta / archivo | Vistas y estados que se deben migrar | Resultado esperado | Ola |
-| --- | --- | --- | --- | --- |
-| R19 | `/patient/dashboard` · `src/app/patient/dashboard/_components/dashboard-view.tsx` | Próxima consulta, historial reciente, doctores, receta vigente y medicamentos declarados. | Próxima acción visible, cards neutras y una navegación consistente con el médico. | 7 |
-| R20 | `/patient/doctors` · `src/app/patient/doctors/page.tsx` | Buscar, especialidad, ciudad, ordenar, resultados, selección, mapa, sheets de filtros/mapa, sin resultados y error de teselas. | Cards y filtros de material; mapa conserva legibilidad, atribución y controles táctiles. | 3 |
-| R21 | `/patient/appointments` · `src/app/patient/appointments/page.tsx` | Lista, búsqueda, estados, reagendar, cancelar, enlaces a detalle y vacío. | La misma cita y DatePicker que en doctor, con acciones según rol. | 7 |
-| R22 | `/patient/appointments/[id]` · `src/app/patient/appointments/[id]/page.tsx` | Detalle, profesional, servicio, ubicación, estado y cita no disponible. | Resumen prioritario y próxima acción clara; comportamiento de acceso intacto. | 7 |
-| R23 | `/patient/appointments/book` · `src/app/patient/appointments/book/page.tsx` | Redirección existente a `/patient/doctors`; su loading devuelve `null`. | Validar redirección y retorno. No crear un segundo formulario de reserva ni contabilizarla como pantalla independiente. | 3 |
-| R24 | `/patient/medical-history` · `src/app/patient/medical-history/page.tsx` | Tabs Historial, Información personal, Alergias, Medicamentos y Vacunas; consultas firmadas, recetas, consentimiento, crónicos y cirugías. | Tabs de lente y lectura sólida; diferenciar información declarada de la compartida por el médico. | 7 |
-| R25 | `/patient/profile` · `src/app/patient/profile/page.tsx` | Lectura/edición, avatar, nacimiento, emergencia, datos y preferencias/consentimientos de comunicación. | Editor coherente con perfil médico y controles claros para permisos y cambios pendientes. | 7 |
-| R26 | `/patient/notifications` · `src/components/notifications/notification-inbox.tsx` | La misma bandeja que R18 con destinos/autorización del paciente. | Reutilización real de la UI y foco conservado tras acciones. | 6/7 |
-| R27 | `/patient/doctor/[doctorId]/review` · `src/app/patient/doctor/[doctorId]/review/page.tsx` | Seleccionar cita elegible, puntuación, comentario, envío, éxito y sin citas elegibles. | Rating accesible por teclado/touch y confirmación clara; no sugerir reseñar citas no elegibles. | 7 |
+| ID  | Ruta / archivo                                                                            | Vistas y estados que se deben migrar                                                                                                      | Resultado esperado                                                                                                      | Ola |
+| --- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --- |
+| R19 | `/patient/dashboard` · `src/app/patient/dashboard/_components/dashboard-view.tsx`         | Próxima consulta, historial reciente, doctores, receta vigente y medicamentos declarados.                                                 | Próxima acción visible, cards neutras y una navegación consistente con el médico.                                       | 7   |
+| R20 | `/patient/doctors` · `src/app/patient/doctors/page.tsx`                                   | Buscar, especialidad, ciudad, ordenar, resultados, selección, mapa, sheets de filtros/mapa, sin resultados y error de teselas.            | Cards y filtros de material; mapa conserva legibilidad, atribución y controles táctiles.                                | 3   |
+| R21 | `/patient/appointments` · `src/app/patient/appointments/page.tsx`                         | Lista, búsqueda, estados, reagendar, cancelar, enlaces a detalle y vacío.                                                                 | La misma cita y DatePicker que en doctor, con acciones según rol.                                                       | 7   |
+| R22 | `/patient/appointments/[id]` · `src/app/patient/appointments/[id]/page.tsx`               | Detalle, profesional, servicio, ubicación, estado y cita no disponible.                                                                   | Resumen prioritario y próxima acción clara; comportamiento de acceso intacto.                                           | 7   |
+| R23 | `/patient/appointments/book` · `src/app/patient/appointments/book/page.tsx`               | Redirección existente a `/patient/doctors`; su loading devuelve `null`.                                                                   | Validar redirección y retorno. No crear un segundo formulario de reserva ni contabilizarla como pantalla independiente. | 3   |
+| R24 | `/patient/medical-history` · `src/app/patient/medical-history/page.tsx`                   | Tabs Historial, Información personal, Alergias, Medicamentos y Vacunas; consultas firmadas, recetas, consentimiento, crónicos y cirugías. | Tabs de lente y lectura sólida; diferenciar información declarada de la compartida por el médico.                       | 7   |
+| R25 | `/patient/profile` · `src/app/patient/profile/page.tsx`                                   | Lectura/edición, avatar, nacimiento, emergencia, datos y preferencias/consentimientos de comunicación.                                    | Editor coherente con perfil médico y controles claros para permisos y cambios pendientes.                               | 7   |
+| R26 | `/patient/notifications` · `src/components/notifications/notification-inbox.tsx`          | La misma bandeja que R18 con destinos/autorización del paciente.                                                                          | Reutilización real de la UI y foco conservado tras acciones.                                                            | 6/7 |
+| R27 | `/patient/doctor/[doctorId]/review` · `src/app/patient/doctor/[doctorId]/review/page.tsx` | Seleccionar cita elegible, puntuación, comentario, envío, éxito y sin citas elegibles.                                                    | Rating accesible por teclado/touch y confirmación clara; no sugerir reseñar citas no elegibles.                         | 7   |
 
 Las rutas `src/app/api/**` no son pantallas. Sus respuestas alimentan estados de UI y mantienen sus permisos. `/patient/doctors` está bajo layout autenticado: el rediseño no lo convierte por accidente en un directorio público. La reserva pública permite explorar, pero actualmente exige sesión de paciente al enviar.
 
@@ -326,21 +326,21 @@ Las rutas `src/app/api/**` no son pantallas. Sus respuestas alimentan estados de
 
 ### Expediente R12: dividir la entrega para poder revisarla
 
-| Vista | Alcance visual e interacción |
-| --- | --- |
-| Identidad y contexto | Paciente, consultorio, antecedentes relevantes, acceso denegado/no disponible. |
-| Documentos | Elegir archivo, subiendo, progreso, error, listado, descarga autorizada y sin documentos. |
-| Episodios | Seleccionar/crear episodio y asociar la consulta correcta. |
-| Consulta | Crear borrador, editar borrador, guardar en curso/error y resumen que se comparte con el paciente. |
-| Firma | Confirmación con contexto; el resultado firmado debe ser claramente distinto del borrador. |
-| Enmienda | Lectura de versión, motivo, corrección y confirmación; conservar procedencia y auditoría. |
-| Recetas | Elegir consulta firmada, capturar medicamento/dosis/vía/frecuencia/duración, emitir y leer. |
-| Anular receta | Motivo, confirmación, resultado anulado y posible error. |
-| Cronología | Consultas, enmiendas, tareas, documentos y mediciones, con fecha y procedencia reconocibles. |
-| Seguimiento | Crear/asignar tarea, prioridad, vencimiento, iniciar/completar y estado del aviso por canal. |
-| Instrumentos/resultados | Elegir instrumento/versión, registrar medición, serie temporal y sin resultados comparables. |
-| Observaciones clínicas | `observation-panel.tsx`: últimas lecturas, tendencia, registrar, corregir y anular con motivo. |
-| Exportación | Alcance, confirmación, generando, error y descarga JSON. No presentar un archivo parcial como expediente completo. |
+| Vista                   | Alcance visual e interacción                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Identidad y contexto    | Paciente, consultorio, antecedentes relevantes, acceso denegado/no disponible.                                     |
+| Documentos              | Elegir archivo, subiendo, progreso, error, listado, descarga autorizada y sin documentos.                          |
+| Episodios               | Seleccionar/crear episodio y asociar la consulta correcta.                                                         |
+| Consulta                | Crear borrador, editar borrador, guardar en curso/error y resumen que se comparte con el paciente.                 |
+| Firma                   | Confirmación con contexto; el resultado firmado debe ser claramente distinto del borrador.                         |
+| Enmienda                | Lectura de versión, motivo, corrección y confirmación; conservar procedencia y auditoría.                          |
+| Recetas                 | Elegir consulta firmada, capturar medicamento/dosis/vía/frecuencia/duración, emitir y leer.                        |
+| Anular receta           | Motivo, confirmación, resultado anulado y posible error.                                                           |
+| Cronología              | Consultas, enmiendas, tareas, documentos y mediciones, con fecha y procedencia reconocibles.                       |
+| Seguimiento             | Crear/asignar tarea, prioridad, vencimiento, iniciar/completar y estado del aviso por canal.                       |
+| Instrumentos/resultados | Elegir instrumento/versión, registrar medición, serie temporal y sin resultados comparables.                       |
+| Observaciones clínicas  | `observation-panel.tsx`: últimas lecturas, tendencia, registrar, corregir y anular con motivo.                     |
+| Exportación             | Alcance, confirmación, generando, error y descarga JSON. No presentar un archivo parcial como expediente completo. |
 
 Son vistas del mismo recorrido, no nuevas rutas obligatorias. El archivo actual tiene más de 2,000 líneas; extraer piezas a `_components` por tarea durante esta ola facilita revisar la UI sin cambiar contratos de datos.
 
@@ -356,34 +356,34 @@ Son vistas del mismo recorrido, no nuevas rutas obligatorias. El archivo actual 
 
 ### Estados de infraestructura y vistas faltantes
 
-| Vista | Situación comprobada | Acción del plan |
-| --- | --- | --- |
-| Loading por ruta | Hay nueve `loading.tsx`; el de la redirección R23 devuelve `null`. Hay skeletons locales adicionales. | Revisar las nueve y cubrir con skeletons coherentes los recorridos que hoy dependen de un blank o de un spinner genérico. No duplicar el shell durante carga. |
-| Error recuperable | No hay archivos `error.tsx` propios encontrados en `src/app`. | Añadir boundaries donde aporten recuperación: raíz y áreas médico/paciente; botón reintentar y salida segura. |
-| 404 / recurso no disponible | No hay `not-found.tsx` propio; algunas páginas presentan estados locales. | Diseñar 404 global y estados de doctor/paciente/cita no disponibles sin filtrar datos protegidos. |
-| Sesión vencida / rol incorrecto | Los layouts redirigen y hay wrappers cliente. | Revisar transición, retorno autorizado y conservación del contexto de reserva; no cambiar autorización por estilo. |
-| Red desconectada / disponibilidad obsoleta | Errores locales en varios flujos; no se encontró una pantalla offline dedicada. | Estado de conectividad y reintento; conservar formularios, impedir confirmar horarios obsoletos. Esto no promete soporte offline ni PWA. |
-| Aceptación de invitación | Existe operación de invitación/aceptación en servidor, pero no hay una `page.tsx` de aceptación en el inventario. | Registrar como brecha de producto: definir destino desde el enlace, válida/expirada/revocada/correo distinto y éxito. Implementación aparte de la migración visual; no inventar que ya existe. |
-| Componentes de prueba/alternativos | `AuthTest`, `ProfileManager`, `RegistrationForm` y el post de ejemplo no aparecen importados como componentes en las rutas inspeccionadas. | Verificar referencias completas antes de retirarlos o migrarlos. No contarlos como vistas de producción ni gastar la ola visual en duplicados sin uso. |
+| Vista                                      | Situación comprobada                                                                                                                       | Acción del plan                                                                                                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading por ruta                           | Hay nueve `loading.tsx`; el de la redirección R23 devuelve `null`. Hay skeletons locales adicionales.                                      | Revisar las nueve y cubrir con skeletons coherentes los recorridos que hoy dependen de un blank o de un spinner genérico. No duplicar el shell durante carga.                                  |
+| Error recuperable                          | No hay archivos `error.tsx` propios encontrados en `src/app`.                                                                              | Añadir boundaries donde aporten recuperación: raíz y áreas médico/paciente; botón reintentar y salida segura.                                                                                  |
+| 404 / recurso no disponible                | No hay `not-found.tsx` propio; algunas páginas presentan estados locales.                                                                  | Diseñar 404 global y estados de doctor/paciente/cita no disponibles sin filtrar datos protegidos.                                                                                              |
+| Sesión vencida / rol incorrecto            | Los layouts redirigen y hay wrappers cliente.                                                                                              | Revisar transición, retorno autorizado y conservación del contexto de reserva; no cambiar autorización por estilo.                                                                             |
+| Red desconectada / disponibilidad obsoleta | Errores locales en varios flujos; no se encontró una pantalla offline dedicada.                                                            | Estado de conectividad y reintento; conservar formularios, impedir confirmar horarios obsoletos. Esto no promete soporte offline ni PWA.                                                       |
+| Aceptación de invitación                   | Existe operación de invitación/aceptación en servidor, pero no hay una `page.tsx` de aceptación en el inventario.                          | Registrar como brecha de producto: definir destino desde el enlace, válida/expirada/revocada/correo distinto y éxito. Implementación aparte de la migración visual; no inventar que ya existe. |
+| Componentes de prueba/alternativos         | `AuthTest`, `ProfileManager`, `RegistrationForm` y el post de ejemplo no aparecen importados como componentes en las rutas inspeccionadas. | Verificar referencias completas antes de retirarlos o migrarlos. No contarlos como vistas de producción ni gastar la ola visual en duplicados sin uso.                                         |
 
 ## 20. Componentes compartidos: construir una vez y migrar usos
 
 Todos los nombres nuevos de esta tabla son propuestas de implementación; no afirman que esos componentes ya existan.
 
-| ID | Pieza / archivos de partida | Trabajo necesario | Consumidores principales |
-| --- | --- | --- | --- |
-| C01 | Materiales · `globals.css`, `liquid-glass/glass-surface.tsx` | Unificar presets de fondo/blur/perímetro; evitar el gris pesado del prototipo; controles siguen en DOM. | Todo el sistema |
-| C02 | Button · `ui/button.tsx` | Variantes de burbuja, secundaria, ghost, peligro y loading; mapear todos los overrides negros de las páginas. | Landing, acceso, reserva, CRUD y diálogos |
-| C03 | Segmentado / apariencia · `ui/tabs.tsx`, providers | Thumb de lente reutilizable y proveedor global Claro/Oscuro/Sistema; estados persistentes. | Agenda, historial, registro, filtros, shell |
-| C04 | Card · `ui/card.tsx` | Acabado de referencia y variantes informativa/accionable/selección/formulario; preservar lectura. | Marketing, servicios, pacientes, expediente |
-| C05 | DatePicker · `ui/calendar.tsx`, `ui/popover.tsx`, `ui/sheet.tsx` | Componer trigger + calendario + entrada validada; modos nacimiento/reserva/filtro y comportamiento móvil. | Agenda, alta de paciente, perfiles, reagendas, reserva y formularios demo |
-| C06 | Hora · `ui/time-slot-picker.tsx`, selects de horario | Selector compacto con lista agrupada y sheet móvil con confirmación; se descarta la cuadrícula de botones. Intervalos recurrentes y disponibilidad son contratos distintos. | Nueva cita, reagendas, reserva pública y horarios |
-| C07 | Select/Combobox · `ui/select.tsx`, `ui/searchable-select.tsx`, `ui/command.tsx` | Trigger, lista, búsqueda, estado seleccionado, teclado, vacío/error y portales con tema. | Paciente, servicio, ubicación, filtros y planes |
-| C08 | Formularios · input, textarea, label, checkbox, radio y validation-errors | Alturas, foco, ayuda/error persistente, disabled/read-only y grupos largos. | Acceso, perfiles, alta, consulta y ajustes |
-| C09 | Capas · dialog, alert-dialog, sheet, dropdown-menu y popover | Geometría de referencia, scrim, scroll, foco, móvil/teclado y tema heredado en portal. | Todas las operaciones secundarias |
-| C10 | Datos · table, badge, avatar, skeleton, listas | Densidad, status icon+texto, fila/card móvil, carga, vacío y error. | Agenda, pacientes, consultorio, historial y avisos |
-| C11 | Shell · `shell/product-shell.tsx` | Sidebar de la referencia, selección plateada, navegación móvil burbuja, búsqueda y cuenta. | Médico y paciente |
-| C12 | Feedback · alert, sonner y headers | Toast sobrio, estados en contexto y títulos coherentes, sin trasladar todos los errores a un toast. | Todas las rutas |
+| ID  | Pieza / archivos de partida                                                     | Trabajo necesario                                                                                                                                                           | Consumidores principales                                                  |
+| --- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| C01 | Materiales · `globals.css`, `liquid-glass/glass-surface.tsx`                    | Unificar presets de fondo/blur/perímetro; evitar el gris pesado del prototipo; controles siguen en DOM.                                                                     | Todo el sistema                                                           |
+| C02 | Button · `ui/button.tsx`                                                        | Variantes de burbuja, secundaria, ghost, peligro y loading; mapear todos los overrides negros de las páginas.                                                               | Landing, acceso, reserva, CRUD y diálogos                                 |
+| C03 | Segmentado / apariencia · `ui/tabs.tsx`, providers                              | Thumb de lente reutilizable y proveedor global Claro/Oscuro/Sistema; estados persistentes.                                                                                  | Agenda, historial, registro, filtros, shell                               |
+| C04 | Card · `ui/card.tsx`                                                            | Acabado de referencia y variantes informativa/accionable/selección/formulario; preservar lectura.                                                                           | Marketing, servicios, pacientes, expediente                               |
+| C05 | DatePicker · `ui/calendar.tsx`, `ui/popover.tsx`, `ui/sheet.tsx`                | Componer trigger + calendario + entrada validada; modos nacimiento/reserva/filtro y comportamiento móvil.                                                                   | Agenda, alta de paciente, perfiles, reagendas, reserva y formularios demo |
+| C06 | Hora · `ui/time-slot-picker.tsx`, selects de horario                            | Selector compacto con lista agrupada y sheet móvil con confirmación; se descarta la cuadrícula de botones. Intervalos recurrentes y disponibilidad son contratos distintos. | Nueva cita, reagendas, reserva pública y horarios                         |
+| C07 | Select/Combobox · `ui/select.tsx`, `ui/searchable-select.tsx`, `ui/command.tsx` | Trigger, lista, búsqueda, estado seleccionado, teclado, vacío/error y portales con tema.                                                                                    | Paciente, servicio, ubicación, filtros y planes                           |
+| C08 | Formularios · input, textarea, label, checkbox, radio y validation-errors       | Alturas, foco, ayuda/error persistente, disabled/read-only y grupos largos.                                                                                                 | Acceso, perfiles, alta, consulta y ajustes                                |
+| C09 | Capas · dialog, alert-dialog, sheet, dropdown-menu y popover                    | Geometría de referencia, scrim, scroll, foco, móvil/teclado y tema heredado en portal.                                                                                      | Todas las operaciones secundarias                                         |
+| C10 | Datos · table, badge, avatar, skeleton, listas                                  | Densidad, status icon+texto, fila/card móvil, carga, vacío y error.                                                                                                         | Agenda, pacientes, consultorio, historial y avisos                        |
+| C11 | Shell · `shell/product-shell.tsx`                                               | Sidebar de la referencia, selección plateada, navegación móvil burbuja, búsqueda y cuenta.                                                                                  | Médico y paciente                                                         |
+| C12 | Feedback · alert, sonner y headers                                              | Toast sobrio, estados en contexto y títulos coherentes, sin trasladar todos los errores a un toast.                                                                         | Todas las rutas                                                           |
 
 También revisar `ui/map.tsx` y `patient/doctors/_components/doctors-map.tsx`: controles y popups siguen el tema, pero teselas/fotos y atribución conservan sus requisitos. No ejecutar `shadcn init`, no instalar otra familia de iconos ni agregar motores para conseguir un radio o una sombra.
 
@@ -391,17 +391,17 @@ También revisar `ui/map.tsx` y `patient/doctors/_components/doctors-map.tsx`: c
 
 Cada ola termina con un resultado visible y verificable. Una ruta sólo se marca terminada después de migrar sus vistas internas y estados aplicables. La ola 0 está **parcialmente completada**: inventario, referencias y contrato listos; falta el baseline visual por recorrido. La ola 1 tiene una **primera entrega implementada** (§23); la landing ya recibe el CTA de burbuja, la ola 2 está en implementación (§24) la ola 3 tiene implementación visual (§25) y las olas 4–8 siguen pendientes; la validación autenticada real continúa abierta.
 
-| Ola | Dependencias | Alcance | Entregable revisable y criterio de salida |
-| --- | --- | --- | --- |
-| 0 · Contrato y baseline | Ninguna | Este plan, referencias, capturas actuales y lista de overrides. | Matriz R01–R27 y C01–C12 confirmada; registrar estados/tema/viewport de las capturas. No etiquetar el prototipo actual como objetivo aprobado. |
-| 1 · Materiales y laboratorio | 0 | C01–C10/C12, tema global y R06. | Galería de botones burbuja, cards, DatePicker, horas, select, segmentos, menús y diálogos sobre fondo liso/contenido/media, en claro/oscuro. Salida: comparación con las cuatro referencias objetivo, teclado y contraste medidos. |
-| 2 · Shell, landing y acceso | 1 | C11, R01–R03. | Sidebar de referencia y barra móvil; landing sin CTA negro; registro y login consistentes. Salida: acceso por rol y retorno al destino conservados. |
-| 3 · Descubrir y reservar | 1–2 | R04, R05, R20, R23. | Lista/mapa → perfil → servicio → fecha/hora → solicitud. Salida: parámetros conservados, login requerido correcto, conflicto de horario recuperable y confirmación legible. |
-| 4 · Operación del médico | 1–2 | R07–R11. | Resumen centrado en hoy, agenda día/semana, alta y reagenda, pacientes y alta de paciente. Salida: flujo paciente → cita → llegada/inicio/completado verificable sin depender de hover. |
-| 5 · Expediente y continuidad | 4 | R12–R13, observaciones y desglose clínico de §19. | Subentregas: identidad/documentos/episodios; consulta/firma/enmienda; recetas; mediciones/tendencias; tareas/exportación. Salida: cada estado clínico se distingue y conserva permisos/datos. |
-| 6 · Configuración y comunicación | 1–2; patrones de 4 | R14–R18 y base de R26. | Servicios, horarios, consultorio y todos sus ajustes, perfil médico, bandeja compartida. Salida: límites/roles claros, estados externos honestos y formularios accesibles. |
-| 7 · Experiencia del paciente | 3; componentes de 5–6 | R19, R21–R22, R24–R27. | Inicio, citas/detalle, historial de cinco contextos, perfil, avisos y reseña. Salida: reservar → consultar cita → reagendar → leer información compartida → reseñar mantiene continuidad visual. |
-| 8 · Cobertura completa | 2–7 | Errores, loading, 404, sesión/red, consistencia y brechas de §19. | Recorrido de las 27 rutas y checklist de subviews; ninguna página pendiente se oculta detrás de “ya usa el Button compartido”. Registrar aparte la aceptación de invitación si requiere nueva funcionalidad. |
+| Ola                              | Dependencias          | Alcance                                                           | Entregable revisable y criterio de salida                                                                                                                                                                                          |
+| -------------------------------- | --------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 · Contrato y baseline          | Ninguna               | Este plan, referencias, capturas actuales y lista de overrides.   | Matriz R01–R27 y C01–C12 confirmada; registrar estados/tema/viewport de las capturas. No etiquetar el prototipo actual como objetivo aprobado.                                                                                     |
+| 1 · Materiales y laboratorio     | 0                     | C01–C10/C12, tema global y R06.                                   | Galería de botones burbuja, cards, DatePicker, horas, select, segmentos, menús y diálogos sobre fondo liso/contenido/media, en claro/oscuro. Salida: comparación con las cuatro referencias objetivo, teclado y contraste medidos. |
+| 2 · Shell, landing y acceso      | 1                     | C11, R01–R03.                                                     | Sidebar de referencia y barra móvil; landing sin CTA negro; registro y login consistentes. Salida: acceso por rol y retorno al destino conservados.                                                                                |
+| 3 · Descubrir y reservar         | 1–2                   | R04, R05, R20, R23.                                               | Lista/mapa → perfil → servicio → fecha/hora → solicitud. Salida: parámetros conservados, login requerido correcto, conflicto de horario recuperable y confirmación legible.                                                        |
+| 4 · Operación del médico         | 1–2                   | R07–R11.                                                          | Resumen centrado en hoy, agenda día/semana, alta y reagenda, pacientes y alta de paciente. Salida: flujo paciente → cita → llegada/inicio/completado verificable sin depender de hover.                                            |
+| 5 · Expediente y continuidad     | 4                     | R12–R13, observaciones y desglose clínico de §19.                 | Subentregas: identidad/documentos/episodios; consulta/firma/enmienda; recetas; mediciones/tendencias; tareas/exportación. Salida: cada estado clínico se distingue y conserva permisos/datos.                                      |
+| 6 · Configuración y comunicación | 1–2; patrones de 4    | R14–R18 y base de R26.                                            | Servicios, horarios, consultorio y todos sus ajustes, perfil médico, bandeja compartida. Salida: límites/roles claros, estados externos honestos y formularios accesibles.                                                         |
+| 7 · Experiencia del paciente     | 3; componentes de 5–6 | R19, R21–R22, R24–R27.                                            | Inicio, citas/detalle, historial de cinco contextos, perfil, avisos y reseña. Salida: reservar → consultar cita → reagendar → leer información compartida → reseñar mantiene continuidad visual.                                   |
+| 8 · Cobertura completa           | 2–7                   | Errores, loading, 404, sesión/red, consistencia y brechas de §19. | Recorrido de las 27 rutas y checklist de subviews; ninguna página pendiente se oculta detrás de “ya usa el Button compartido”. Registrar aparte la aceptación de invitación si requiere nueva funcionalidad.                       |
 
 Orden recomendado de trabajo: **0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8**. El cambio de componentes base precede al cambio masivo de páginas. No hacer reemplazos globales de `bg-black` sin revisar si el elemento es botón, texto, scrim, superficie oscura o un estado semántico.
 
@@ -423,22 +423,21 @@ La primera entrega implementa la base de C01–C07 en `/design-system` (§23): b
 
 **Estado de la primera entrega (actualización en §24):** materiales y controles disponibles en `/design-system`; CTA de burbuja aplicado a la landing. Las demás rutas todavía requieren migración y verificación individual. El inventario R01–R27 sigue siendo el alcance completo.
 
-
 ## 23. Primera entrega implementada · 29 de octubre de 2026
 
 Esta entrega establece la anatomía compartida antes de migrar las vistas clínicas. No marca las 27 rutas como terminadas ni cierra toda la ola 1.
 
-| Alcance | Resultado visible | Límite de esta entrega |
-| --- | --- | --- |
-| C01 / materiales | Presets `plain`, `content` y `media`: blur de 12 / 24 / 30 px, opacidad, borde, luz y sombra adaptados al tema. Muestras sobre fondo liso, agenda detrás y escena GPU. | El preset se declara según el contexto; no hay detección automática de fondos. Las capas anidadas evitan acumular blur. |
-| C02 / botones | CTA claro de burbuja, secundaria, ghost, peligro, foco, loading y disabled. Objetivo mínimo de 44 px en controles nuevos. Landing utiliza enlaces con apariencia de Button, sin anidar botones en enlaces. | Falta revisar overrides locales de las demás rutas. |
-| C03 / selección y tema | Segmentado con lente móvil, flechas de teclado y movimiento reducido; tabs con selección clara; Claro / Oscuro / Sistema persistentes en el proveedor global. | Aplicar el selector y revisar estilos locales en el shell y acceso en la ola 2. |
-| C04 / cards | Superficie estable para lectura, radio de 24 px, borde y brillo tenue. | Variantes accionables, de selección y formularios largos se completan con sus recorridos. |
-| C05 / fechas | `DatePicker` controlado por fecha local `yyyy-mm-dd`, entrada `dd/mm/aaaa` validada, límites, modo nacimiento con mes/año y sheet en móvil. Recuperación del foco y calendario inline sincronizado con la fecha de muestra. | Sustituir campos existentes según su contrato y validar reservas/reagendas contra disponibilidad real. |
-| C06 / horas | Burbujas agrupadas, selección circular/contorneada y texto accesible. | No modifica la lógica de intervalos recurrentes ni disponibilidad del servidor. |
-| C07 / listas | Select y búsqueda de opciones con el mismo material, tema heredado, foco, teclado y resultado seleccionado. | Los estados de red/error y listas extensas se validan al migrar sus consumidores. |
-| R06 / laboratorio | Agenda de muestra, nueva cita demo, calendario, horas, servicios, búsqueda de profesionales, nacimiento y muestras de material. | Todos los datos son ficticios; confirmar la demo no crea citas. |
-| R01 / landing, parcial | Botones principales de burbuja clara y apariencia global. | No es una auditoría completa de la landing ni de su recorrido de acceso. |
+| Alcance                | Resultado visible                                                                                                                                                                                                           | Límite de esta entrega                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| C01 / materiales       | Presets `plain`, `content` y `media`: blur de 12 / 24 / 30 px, opacidad, borde, luz y sombra adaptados al tema. Muestras sobre fondo liso, agenda detrás y escena GPU.                                                      | El preset se declara según el contexto; no hay detección automática de fondos. Las capas anidadas evitan acumular blur. |
+| C02 / botones          | CTA claro de burbuja, secundaria, ghost, peligro, foco, loading y disabled. Objetivo mínimo de 44 px en controles nuevos. Landing utiliza enlaces con apariencia de Button, sin anidar botones en enlaces.                  | Falta revisar overrides locales de las demás rutas.                                                                     |
+| C03 / selección y tema | Segmentado con lente móvil, flechas de teclado y movimiento reducido; tabs con selección clara; Claro / Oscuro / Sistema persistentes en el proveedor global.                                                               | Aplicar el selector y revisar estilos locales en el shell y acceso en la ola 2.                                         |
+| C04 / cards            | Superficie estable para lectura, radio de 24 px, borde y brillo tenue.                                                                                                                                                      | Variantes accionables, de selección y formularios largos se completan con sus recorridos.                               |
+| C05 / fechas           | `DatePicker` controlado por fecha local `yyyy-mm-dd`, entrada `dd/mm/aaaa` validada, límites, modo nacimiento con mes/año y sheet en móvil. Recuperación del foco y calendario inline sincronizado con la fecha de muestra. | Sustituir campos existentes según su contrato y validar reservas/reagendas contra disponibilidad real.                  |
+| C06 / horas            | Burbujas agrupadas, selección circular/contorneada y texto accesible.                                                                                                                                                       | No modifica la lógica de intervalos recurrentes ni disponibilidad del servidor.                                         |
+| C07 / listas           | Select y búsqueda de opciones con el mismo material, tema heredado, foco, teclado y resultado seleccionado.                                                                                                                 | Los estados de red/error y listas extensas se validan al migrar sus consumidores.                                       |
+| R06 / laboratorio      | Agenda de muestra, nueva cita demo, calendario, horas, servicios, búsqueda de profesionales, nacimiento y muestras de material.                                                                                             | Todos los datos son ficticios; confirmar la demo no crea citas.                                                         |
+| R01 / landing, parcial | Botones principales de burbuja clara y apariencia global.                                                                                                                                                                   | No es una auditoría completa de la landing ni de su recorrido de acceso.                                                |
 
 Se corrigió un conflicto real de foco entre el diálogo y sus pickers: coexistían dos versiones de `@radix-ui/react-focus-scope` (1.1.7 y 1.1.16). `Dialog` y `Select` ahora usan las primitivas de `radix-ui`, igual que `Popover` y `Sheet`, para compartir el manejo de capas. La búsqueda ya no necesita un portal dentro del contenedor con scroll del diálogo.
 
@@ -456,7 +455,6 @@ El contraste de texto principal de los tres presets se comprueba con composició
 
 Siguiente entrega: C11 y R01–R03 completos — sidebar, navegación móvil, login y registro — conservando rol, consultorio y retorno al destino. Después continúa la reserva pública según la ola 3.
 
-
 ## 24. Revisión 3 · Cristal neutro, picker de horas y shell/acceso
 
 ### Correcciones explícitas del usuario
@@ -467,14 +465,14 @@ Siguiente entrega: C11 y R01–R03 completos — sidebar, navegación móvil, lo
 
 ### Implementación de esta revisión
 
-| Área | Implementado | Pendiente de verificar como recorrido completo |
-| --- | --- | --- |
-| Material claro / C01–C03 | Perímetro y reflejos convexos neutros más visibles; selección elevada; accesibilidad de contraste/transparencia conserva la superficie sólida. | Capturas y contraste en los fondos de las rutas clínicas aún pendientes. |
-| Horas / C06 | `TimeSlotPicker` conserva `slots`, `selectedTime` y `onSelectTime`; lista accesible en escritorio, sheet con borrador/confirmación en móvil, agrupación, vacío y rechazo de valores que desaparezcan de `slots`. | Reserva real, conflictos del servidor e intervalos recurrentes de la ola 3/6. |
-| Shell / C11 | Sidebar flotante grafito con radio amplio y selección luminosa; objetivos de 44 px, colapso persistente, consultorio, avisos, cuenta, apariencia global y barra móvil con selección. La búsqueda ahora vive fuera del sidebar oculto y puede abrirse en móvil. | Sesiones reales de ambos roles, permisos y cambio de consultorio contra el servidor, además de revisar contenido de cada ruta. |
-| Acceso / R02 | Formulario legible en ambos temas, contraseña visible/oculta, pending, error con credenciales conservadas y retorno interno permitido según rol. | Inicio de sesión real en entorno autorizado. |
-| Registro / R03 | Misma composición que login; doctor/paciente conserva borradores separados, validadores existentes, errores asociados al campo, especialidad/cédula, requisitos de contraseña sin códigos técnicos y éxito después de respuesta real. Retorno conservado entre registro y login. | Creación de cuenta real y casos del servidor contra entorno autorizado; las pruebas de UI usan respuestas simuladas. |
-| Laboratorio / R06 | Nuevo subrecorrido `/design-system/shell` usa la misma presentación del shell con datos ficticios y callbacks locales; no concede una sesión ni permite saltar autorización. | No sustituye el recorrido autenticado. Los enlaces continúan apuntando a rutas protegidas reales. |
+| Área                     | Implementado                                                                                                                                                                                                                                                                     | Pendiente de verificar como recorrido completo                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Material claro / C01–C03 | Perímetro y reflejos convexos neutros más visibles; selección elevada; accesibilidad de contraste/transparencia conserva la superficie sólida.                                                                                                                                   | Capturas y contraste en los fondos de las rutas clínicas aún pendientes.                                                       |
+| Horas / C06              | `TimeSlotPicker` conserva `slots`, `selectedTime` y `onSelectTime`; lista accesible en escritorio, sheet con borrador/confirmación en móvil, agrupación, vacío y rechazo de valores que desaparezcan de `slots`.                                                                 | Reserva real, conflictos del servidor e intervalos recurrentes de la ola 3/6.                                                  |
+| Shell / C11              | Sidebar flotante grafito con radio amplio y selección luminosa; objetivos de 44 px, colapso persistente, consultorio, avisos, cuenta, apariencia global y barra móvil con selección. La búsqueda ahora vive fuera del sidebar oculto y puede abrirse en móvil.                   | Sesiones reales de ambos roles, permisos y cambio de consultorio contra el servidor, además de revisar contenido de cada ruta. |
+| Acceso / R02             | Formulario legible en ambos temas, contraseña visible/oculta, pending, error con credenciales conservadas y retorno interno permitido según rol.                                                                                                                                 | Inicio de sesión real en entorno autorizado.                                                                                   |
+| Registro / R03           | Misma composición que login; doctor/paciente conserva borradores separados, validadores existentes, errores asociados al campo, especialidad/cédula, requisitos de contraseña sin códigos técnicos y éxito después de respuesta real. Retorno conservado entre registro y login. | Creación de cuenta real y casos del servidor contra entorno autorizado; las pruebas de UI usan respuestas simuladas.           |
+| Laboratorio / R06        | Nuevo subrecorrido `/design-system/shell` usa la misma presentación del shell con datos ficticios y callbacks locales; no concede una sesión ni permite saltar autorización.                                                                                                     | No sustituye el recorrido autenticado. Los enlaces continúan apuntando a rutas protegidas reales.                              |
 
 `ProductShell` conserva sesión, limpieza de caché al cambiar usuario, queries, mutation de consultorio y logout. `ProductShellView` recibe datos y acciones para que la misma interfaz pueda revisarse sin datos clínicos. Las páginas de acceso son composición delgada; sus formularios están localizados en `_components` y comparten estructura y contraseña. Los parámetros de retorno sólo admiten destinos internos del producto: no URLs externas, rutas de API ni bucles de login/registro. Esto complementa, y no reemplaza, la autorización del servidor.
 
@@ -492,32 +490,29 @@ Validación de esta revisión:
 
 Capturas de esta revisión (datos ficticios y formularios sin enviar):
 
-| Área | Capturas |
-| --- | --- |
+| Área                 | Capturas                                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Controles / horarios | Claro (referencia visual revisada), picker compacto (referencia visual revisada), lista de horas (referencia visual revisada), horas en móvil (referencia visual revisada) |
-| Shell | Doctor (referencia visual revisada), paciente (referencia visual revisada), oscuro (referencia visual revisada), móvil (referencia visual revisada) |
-| Login | Claro (referencia visual revisada), oscuro (referencia visual revisada), móvil (referencia visual revisada) |
-| Registro | Doctor (referencia visual revisada), paciente (referencia visual revisada) |
-
-
-
+| Shell                | Doctor (referencia visual revisada), paciente (referencia visual revisada), oscuro (referencia visual revisada), móvil (referencia visual revisada)                        |
+| Login                | Claro (referencia visual revisada), oscuro (referencia visual revisada), móvil (referencia visual revisada)                                                                |
+| Registro             | Doctor (referencia visual revisada), paciente (referencia visual revisada)                                                                                                 |
 
 ## 25. Revisión 4 · Descubrir profesional y reservar
 
 Se continúa con R04, R05 y R20; R23 conserva su redirección. El cristal permanece neutro y selectivo. No se retoma el azul rechazado ni la cuadrícula de botones de horas.
 
-| Área | Cambio implementado | Límite / siguiente validación |
-| --- | --- | --- |
-| R20 / directorio | Encabezado, búsqueda, cards y filtros en ambos temas; especialidades con etiquetas legibles; se eliminan idiomas vacíos, iconos decorativos repetidos y botones anidados dentro de enlaces. | La ruta real mantiene el layout autenticado de paciente. No se convierte en directorio público. |
-| Búsqueda y orden | Consulta, especialidad, ciudad y orden en la URL con History API integrada en Next; se conservan al recargar y en el enlace de vuelta. Búsqueda tolerante a acentos y códigos con guiones. Orden de disponibilidad compara fecha y hora, no sólo hora. | Se conserva el límite de 100 resultados del endpoint existente; no se implementa una búsqueda nacional ni paginación del servidor. |
-| Mapa | Se carga al abrirlo, en panel lateral o inferior según viewport; sólo recibe ubicaciones de los resultados filtrados. Controles, popup y fallback siguen el tema; coordenadas y atribución mantienen sus contratos. | Sin proveedor disponible se ofrecen ubicaciones externas; no se simulan teselas. Falta validación real del proveedor/teselas en dispositivos objetivo. |
-| R04 / perfil público | Hero y secciones de lectura con cards, tema global, servicios/precio/duración, reseñas y horarios. Reservar un servicio conserva su ID y el retorno al directorio. El visitante anónimo vuelve al inicio, no a una ruta privada. | Datos públicos y permisos permanecen en el servidor. |
-| R05 / reserva pública | Navegación pública antes de sesión; shell correspondiente al rol cuando hay sesión. Tres pasos: consulta, fecha/hora y confirmación/datos. Precio y duración antes del envío. | La solicitud real requiere perfil de paciente; no se amplía autorización desde UI. |
-| C05 / fechas | `DatePicker.availableDates` restringe tanto selección como entrada escrita a días disponibles dentro del rango permitido. Se conserva la fecha de calendario local como string hasta el contrato de envío existente. | La disponibilidad del servidor decide; el calendario no inventa días ni garantiza un horario hasta enviar. |
-| C06 / horas | La reserva pública utiliza el picker compacto compartido; se descartan también aquí las filas de botones de días y horas. Vacío, carga y error tienen mensajes y reintentos. | Intervalos recurrentes y otras pantallas se migran en sus olas. |
-| Sesión y continuidad | Servicio, fecha, hora y directorio de origen sobreviven a login/registro mediante retorno interno permitido. Los datos clínicos se solicitan después de iniciar sesión como paciente. | No se guardan síntomas/alergias/medicación en URL ni almacenamiento local para atravesar login. |
-| Conflictos | Antes de enviar se exige servicio válido y disponibilidad actual. Respuesta 409/horario ocupado vuelve a fecha/hora y actualiza disponibilidad; conserva el motivo y datos ya escritos. Bloqueo de doble envío y de Atrás durante envío. | Pruebas con respuestas simuladas; falta envío real en entorno autorizado. El servidor sigue siendo la autoridad final. |
-| R23 / redirección | Se mantiene `/patient/appointments/book` → `/patient/doctors`; no se crea otra reserva ni se elimina el layout privado. | La petición anónima sigue redirigiendo a login. Validación autenticada real pendiente. |
+| Área                  | Cambio implementado                                                                                                                                                                                                                                    | Límite / siguiente validación                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R20 / directorio      | Encabezado, búsqueda, cards y filtros en ambos temas; especialidades con etiquetas legibles; se eliminan idiomas vacíos, iconos decorativos repetidos y botones anidados dentro de enlaces.                                                            | La ruta real mantiene el layout autenticado de paciente. No se convierte en directorio público.                                                        |
+| Búsqueda y orden      | Consulta, especialidad, ciudad y orden en la URL con History API integrada en Next; se conservan al recargar y en el enlace de vuelta. Búsqueda tolerante a acentos y códigos con guiones. Orden de disponibilidad compara fecha y hora, no sólo hora. | Se conserva el límite de 100 resultados del endpoint existente; no se implementa una búsqueda nacional ni paginación del servidor.                     |
+| Mapa                  | Se carga al abrirlo, en panel lateral o inferior según viewport; sólo recibe ubicaciones de los resultados filtrados. Controles, popup y fallback siguen el tema; coordenadas y atribución mantienen sus contratos.                                    | Sin proveedor disponible se ofrecen ubicaciones externas; no se simulan teselas. Falta validación real del proveedor/teselas en dispositivos objetivo. |
+| R04 / perfil público  | Hero y secciones de lectura con cards, tema global, servicios/precio/duración, reseñas y horarios. Reservar un servicio conserva su ID y el retorno al directorio. El visitante anónimo vuelve al inicio, no a una ruta privada.                       | Datos públicos y permisos permanecen en el servidor.                                                                                                   |
+| R05 / reserva pública | Navegación pública antes de sesión; shell correspondiente al rol cuando hay sesión. Tres pasos: consulta, fecha/hora y confirmación/datos. Precio y duración antes del envío.                                                                          | La solicitud real requiere perfil de paciente; no se amplía autorización desde UI.                                                                     |
+| C05 / fechas          | `DatePicker.availableDates` restringe tanto selección como entrada escrita a días disponibles dentro del rango permitido. Se conserva la fecha de calendario local como string hasta el contrato de envío existente.                                   | La disponibilidad del servidor decide; el calendario no inventa días ni garantiza un horario hasta enviar.                                             |
+| C06 / horas           | La reserva pública utiliza el picker compacto compartido; se descartan también aquí las filas de botones de días y horas. Vacío, carga y error tienen mensajes y reintentos.                                                                           | Intervalos recurrentes y otras pantallas se migran en sus olas.                                                                                        |
+| Sesión y continuidad  | Servicio, fecha, hora y directorio de origen sobreviven a login/registro mediante retorno interno permitido. Los datos clínicos se solicitan después de iniciar sesión como paciente.                                                                  | No se guardan síntomas/alergias/medicación en URL ni almacenamiento local para atravesar login.                                                        |
+| Conflictos            | Antes de enviar se exige servicio válido y disponibilidad actual. Respuesta 409/horario ocupado vuelve a fecha/hora y actualiza disponibilidad; conserva el motivo y datos ya escritos. Bloqueo de doble envío y de Atrás durante envío.               | Pruebas con respuestas simuladas; falta envío real en entorno autorizado. El servidor sigue siendo la autoridad final.                                 |
+| R23 / redirección     | Se mantiene `/patient/appointments/book` → `/patient/doctors`; no se crea otra reserva ni se elimina el layout privado.                                                                                                                                | La petición anónima sigue redirigiendo a login. Validación autenticada real pendiente.                                                                 |
 
 Las páginas se mantienen como composición; los detalles propios están en `_components`. Cards, filtros/modelo del directorio y mapa viven en `components/doctors` porque son usados por la ruta real y el laboratorio. `/design-system/discovery` muestra esos mismos componentes con datos ficticios y estados de resultados/vacío/error/carga. No consulta doctores reales ni crea una sesión; sus enlaces conservan destinos reales.
 
@@ -536,12 +531,12 @@ Validación de cierre:
 
 Capturas del build con datos ficticios:
 
-| Área | Evidencia |
-| --- | --- |
-| Directorio | Claro (referencia visual revisada), oscuro (referencia visual revisada), móvil (referencia visual revisada), mapa móvil (referencia visual revisada) |
-| Perfil | Perfil profesional (referencia visual revisada) |
-| Reserva pública | Servicio (referencia visual revisada), fecha y hora (referencia visual revisada), continuar por login (referencia visual revisada) |
-| Reserva móvil | Datos de consulta y foco visible (referencia visual revisada), conflicto recuperable (referencia visual revisada), solicitud enviada (referencia visual revisada) |
+| Área            | Evidencia                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Directorio      | Claro (referencia visual revisada), oscuro (referencia visual revisada), móvil (referencia visual revisada), mapa móvil (referencia visual revisada)              |
+| Perfil          | Perfil profesional (referencia visual revisada)                                                                                                                   |
+| Reserva pública | Servicio (referencia visual revisada), fecha y hora (referencia visual revisada), continuar por login (referencia visual revisada)                                |
+| Reserva móvil   | Datos de consulta y foco visible (referencia visual revisada), conflicto recuperable (referencia visual revisada), solicitud enviada (referencia visual revisada) |
 
 Siguiente alcance visual: operación diaria del médico (R07–R11), conservando las verificaciones reales pendientes de las olas anteriores.
 
@@ -549,14 +544,14 @@ Siguiente alcance visual: operación diaria del médico (R07–R11), conservando
 
 La dirección confirmada por el usuario es migrar **todas las rutas y vistas**, sin conservar islas de la UI anterior. No se reintroduce azul. El acabado de cristal se aplica a navegación, controles y chrome; los datos clínicos conservan una base de lectura estable. Después de la migración visual se realizará una revisión separada de preparación para los primeros doctores y sus pacientes: terminar diseño no acredita que todos los datos se guarden ni que el producto esté listo para operar.
 
-| Ruta | Implementación de esta entrega |
-| --- | --- |
-| R07 / resumen | Agenda de hoy y seguimientos antes de métricas históricas. Cards con material común, estados neutros con texto, CTA de burbuja, ambos temas y reintentos. El saludo ya no presume que sea de mañana. |
-| R08 / agenda | Tokens neutros, cards y controles de 44 px, selector compartido Día/Semana con lente y teclado, DatePicker para saltar a una fecha, filtros con nombre accesible y recuperación del error de carga. Semana en columnas cuando hay espacio y lista por día en móvil. |
-| R08 / reprogramación | DatePicker y TimeSlotPicker compartidos sustituyen el campo nativo y la cuadrícula de horas. Sólo se puede guardar una hora de la disponibilidad vigente; al fallar se conserva fecha/contexto, se actualiza disponibilidad y se solicita otra hora. Error visible dentro del diálogo. |
-| R09 / nueva cita | Asistente de tres pasos con cristal neutro, fecha y horas comunes, búsqueda de paciente/servicio, ubicación y resumen conservados. Eliminada la confirmación verde con brillo continuo. Rechaza selecciones obsoletas y envíos duplicados; conflicto 409 vuelve al horario conservando los detalles. No permite cerrar mientras envía. |
-| R10 / pacientes | Lista adaptable en lugar de tabla ancha, identidad/contacto y acceso al expediente en una fila completa. Búsqueda tolerante a acentos por nombre, correo, teléfono y domicilio; vacío, sin coincidencias, carga y error con reintento separados. |
-| R11 / alta | Identificación/contacto, DatePicker de nacimiento y contraseña inicial explícita: se elimina la contraseña predecible derivada del nacimiento. Se comprueban ambas respuestas antes de navegar. Si el acceso se creó y falla el perfil, el reintento en la misma vista reutiliza ese acceso y bloquea sus campos de identidad. Acciones al final del formulario para no tapar campos. |
+| Ruta                 | Implementación de esta entrega                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R07 / resumen        | Agenda de hoy y seguimientos antes de métricas históricas. Cards con material común, estados neutros con texto, CTA de burbuja, ambos temas y reintentos. El saludo ya no presume que sea de mañana.                                                                                                                                                                                  |
+| R08 / agenda         | Tokens neutros, cards y controles de 44 px, selector compartido Día/Semana con lente y teclado, DatePicker para saltar a una fecha, filtros con nombre accesible y recuperación del error de carga. Semana en columnas cuando hay espacio y lista por día en móvil.                                                                                                                   |
+| R08 / reprogramación | DatePicker y TimeSlotPicker compartidos sustituyen el campo nativo y la cuadrícula de horas. Sólo se puede guardar una hora de la disponibilidad vigente; al fallar se conserva fecha/contexto, se actualiza disponibilidad y se solicita otra hora. Error visible dentro del diálogo.                                                                                                |
+| R09 / nueva cita     | Asistente de tres pasos con cristal neutro, fecha y horas comunes, búsqueda de paciente/servicio, ubicación y resumen conservados. Eliminada la confirmación verde con brillo continuo. Rechaza selecciones obsoletas y envíos duplicados; conflicto 409 vuelve al horario conservando los detalles. No permite cerrar mientras envía.                                                |
+| R10 / pacientes      | Lista adaptable en lugar de tabla ancha, identidad/contacto y acceso al expediente en una fila completa. Búsqueda tolerante a acentos por nombre, correo, teléfono y domicilio; vacío, sin coincidencias, carga y error con reintento separados.                                                                                                                                      |
+| R11 / alta           | Identificación/contacto, DatePicker de nacimiento y contraseña inicial explícita: se elimina la contraseña predecible derivada del nacimiento. Se comprueban ambas respuestas antes de navegar. Si el acceso se creó y falla el perfil, el reintento en la misma vista reutiliza ese acceso y bloquea sus campos de identidad. Acciones al final del formulario para no tapar campos. |
 
 La comprobación sobre el build detectó dos problemas adicionales que no aparecían de manera consistente en desarrollo. El paso Continuar y la confirmación ahora tienen identidades distintas, se cancela la acción nativa del clic al avanzar y el envío exige estar en el paso final; así se evita que un clic para avanzar termine enviando al reutilizar el botón. En CSS se escribe el prefijo de backdrop antes de la propiedad estándar: el optimizador estaba conservando sólo `-webkit-backdrop-filter`, que Chromium no aplicaba. Se comprueban los valores reales de blur en la versión de producción, además de las preferencias que reducen transparencia.
 
@@ -597,30 +592,26 @@ Esta entrega cubre la UI del inicio del paciente. No acredita todavía guardado/
 
 Capturas del build final con datos ficticios:
 
-| Área | Evidencia |
-| --- | --- |
-| Resumen doctor | Claro (referencia visual revisada), oscuro (referencia visual revisada) |
-| Agenda | Semana (referencia visual revisada), reprogramación con picker (referencia visual revisada), nueva cita móvil (referencia visual revisada) |
-| Pacientes del doctor | Directorio móvil (referencia visual revisada), alta (referencia visual revisada), alta móvil y acciones (referencia visual revisada) |
-| Inicio paciente | Claro sin banner (referencia visual revisada), oscuro (referencia visual revisada), móvil sin desbordamiento (referencia visual revisada) |
+| Área                 | Evidencia                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Resumen doctor       | Claro (referencia visual revisada), oscuro (referencia visual revisada)                                                                    |
+| Agenda               | Semana (referencia visual revisada), reprogramación con picker (referencia visual revisada), nueva cita móvil (referencia visual revisada) |
+| Pacientes del doctor | Directorio móvil (referencia visual revisada), alta (referencia visual revisada), alta móvil y acciones (referencia visual revisada)       |
+| Inicio paciente      | Claro sin banner (referencia visual revisada), oscuro (referencia visual revisada), móvil sin desbordamiento (referencia visual revisada)  |
 
 Siguiente bloque: expediente y seguimiento (R12–R13); después configuración/avisos y el resto del portal paciente. La revisión completa de landing y las verificaciones reales anteriores siguen abiertas. El objetivo de eliminar toda la UI antigua permanece vigente hasta recorrer el inventario completo.
 
+## 29. Revisión 6 · Docallia y landing
 
-## 29. Revisión 6 · Dopilot y landing
+La marca vigente es **Docallia**. `public/docallia-mark.png` contiene el símbolo PNG transparente proporcionado por el propietario. `DopilotBrand` lo muestra sin recolorear y compone el nombre con texto HTML; los metadatos, el favicon, los encabezados públicos, acceso, shell, laboratorio y textos del producto usan la identidad Docallia. Los símbolos funcionales de navegación conservan su significado.
 
-La marca vigente es **Dopilot**. Usar únicamente `public/dopilot-logo.svg` para el logo completo y `public/dopilot-icono.svg` para el símbolo. No reemplazar esos archivos por dibujos parecidos, iconos de pulso/estetoscopio ni renders del logo TypeGPU. Los símbolos funcionales de navegación conservan su significado.
+El símbolo central animado de la landing se retiró por petición del propietario. La marca se utiliza como PNG sin filtros, máscaras ni efectos Liquid Metal. Los documentos clínicos usan el mismo PNG para conservar una sola fuente de marca.
 
-`DopilotBrand` utiliza la geometría alfa de los SVG oficiales con el color de tinta de cada superficie. Así responde al tema manual Claro/Oscuro/Sistema, independientemente del tema del sistema operativo. El sidebar grafito conserva tinta clara para que la marca siempre sea legible sobre su fondo oscuro. Metadatos, favicon, encabezados públicos, acceso, shell, laboratorio y textos del producto usan la nueva identidad.
-
-Se elimina la card de demostración GPU de la landing, su logo ajeno y el enlace técnico. La parte superior incorpora el símbolo oficial como fondo decorativo WebGPU mediante vgpu 0.6.0: una textura temporal procede directamente del SVG, y un efecto WGSL aplica relieve, brillo y refracción sutil con tinta acromática adaptada al tema. No se crea ningún PNG ni se modifica la geometría oficial. La librería óptica existente sigue en la capa GlassSurface del encabezado de la sección; los textos están fuera de la distorsión. El ejemplo TypeGPU original se conserva sin modificaciones en su carpeta y en el laboratorio técnico, con sus atribuciones.
-
-La escena de marca se detiene y libera recursos al salir del viewport, ocultar la pestaña, cambiar preferencias o desmontar. La silueta SVG sigue disponible cuando no se ejecuta la escena. En la landing hay un solo control de apariencia: botón discreto en la esquina superior derecha, con Claro/Oscuro/Sistema en su menú. El footer no tiene selector.
+La landing se reorganiza como una secuencia editorial de bloques abiertos, separadores finos, tipografía amplia y fondos ambientales en movimiento. Las funciones, el recorrido de atención, pacientes, automatización y licencias ya no se presentan en cards repetidas. El movimiento respeta la preferencia de movimiento reducido. En la landing hay un solo control de apariencia: botón discreto en la esquina superior derecha, con Claro/Oscuro/Sistema en su menú. El footer no tiene selector.
 
 Por petición del usuario se eliminan las capturas y PNG de referencia/QA del repositorio, además del favicon antiguo y la imagen de dashboard de muestra sin uso. Los registros históricos anteriores describen revisiones ya realizadas; sus imágenes se han retirado, no son enlaces pendientes de restaurar. Las nuevas capturas y trazas se escriben exclusivamente en carpetas temporales externas al proyecto (`dopilot-ui-previews` y `dopilot-playwright-results`). No volver a copiar capturas a `docs/design/previews`, `docs/design/references` ni otra carpeta de Git. Esas rutas quedan ignoradas como protección adicional.
 
 La migración de las demás rutas y la revisión de preparación clínica descritas en §26 continúan abiertas.
-
 
 Validación de esta revisión: `pnpm check` sin errores (14 advertencias previas), 84 pruebas unitarias correctas, build de producción correcto y **34/34 pruebas de navegador correctas contra ese build**. Las nuevas pruebas verifican el logo oficial con frames WebGPU, ambos temas manuales, ausencia de la card TypeGPU, un único selector arriba, logo en acceso y móvil de 375 px, y liberación de dispositivos por preferencias y salida del viewport. Las capturas resultantes permanecen fuera del repositorio. La búsqueda de la marca anterior en los archivos de producto/documentación y el inventario de PNG del workspace (excluyendo dependencias, Git y caché de Next) no devuelven resultados. Los originales verificados mantienen sus hashes. No se modificaron datos ni configuraciones de infraestructura externas para realizar el cambio de marca.
 
@@ -658,7 +649,7 @@ Esta revisión sustituye la escala grande anterior de los controles compartidos:
 
 Los KPI usan información pequeña, sin cards individuales ni sombras, con el componente MetricStrip compartido en Resumen y Agenda. Seguimiento y el análisis desplegable usan valores de 18 px y menor espaciado. Los filtros de Agenda se agrupan, con selecciones planas y menús acotados; no usan burbujas de acción primaria. Notificaciones se presenta como una lista de filas separadas, sin padding exterior duplicado ni una card enorme por aviso; conserva acciones, estado de lectura y carga progresiva.
 
-Horarios muestra la semana de lunes a domingo, incluidos días sin configurar. Crear un horario abre un diálogo compacto: una plantilla opcional, selector de día breve y campos nativos de hora. El formulario completo ya no ocupa la página; la ruta compone ScheduleView desde su _components. Los datos y operaciones existentes se conservan.
+Horarios muestra la semana de lunes a domingo, incluidos días sin configurar. Crear un horario abre un diálogo compacto: una plantilla opcional, selector de día breve y campos nativos de hora. El formulario completo ya no ocupa la página; la ruta compone ScheduleView desde su \_components. Los datos y operaciones existentes se conservan.
 
 La burbuja del tema vuelve a la esquina superior derecha de escritorio, sin header. Cerrar sesión desde sidebar o móvil siempre abre confirmación: «¿Deseas salir de la aplicación?». Cancelar no ejecuta la salida.
 

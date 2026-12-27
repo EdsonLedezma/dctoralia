@@ -41,7 +41,13 @@ export async function ensureAppointmentEncounter(
       "NOT_FOUND",
       "La cita no corresponde a este paciente y consultorio.",
     );
-  const existing = await db.clinicalEncounter.findFirst({ where });
+  const include = {
+    diagnoses: {
+      select: { code: true, description: true, isPrimary: true },
+      orderBy: [{ isPrimary: "desc" }, { code: "asc" }],
+    },
+  } satisfies Prisma.ClinicalEncounterInclude;
+  const existing = await db.clinicalEncounter.findFirst({ where, include });
   if (existing) {
     if (existing.authoredByUserId !== actor.userId)
       throw new ClinicalWorkflowError(
@@ -73,6 +79,7 @@ export async function ensureAppointmentEncounter(
   try {
     return await db.$transaction(async (tx) => {
       const draft = await tx.clinicalEncounter.create({
+        include,
         data: {
           ...where,
           authoredByUserId: actor.userId,
@@ -99,6 +106,7 @@ export async function ensureAppointmentEncounter(
     ) {
       const concurrent = await db.clinicalEncounter.findFirst({
         where: { ...where, authoredByUserId: actor.userId },
+        include,
       });
       if (concurrent) return concurrent;
     }

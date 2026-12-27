@@ -32,13 +32,15 @@ const input = {
     {
       name: "Medicamento ficticio",
       dose: "Dosis de prueba",
+      route: "Vía de prueba",
       frequency: "Frecuencia de prueba",
+      duration: "Duración de prueba",
     },
   ],
 };
 
 describe("recetas clínicas", () => {
-  it("requiere un medicamento con dosis y frecuencia", () => {
+  it("requiere dosis, vía, frecuencia y duración para emitir la receta", () => {
     expect(
       issuePrescriptionInput.safeParse({
         encounterId: "clx1234567890123456789012",
@@ -49,6 +51,12 @@ describe("recetas clínicas", () => {
       issuePrescriptionInput.safeParse({
         encounterId: "clx1234567890123456789012",
         medications: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      issuePrescriptionInput.safeParse({
+        encounterId: "clx1234567890123456789012",
+        medications: [{ ...input.medications[0], route: "", duration: "" }],
       }).success,
     ).toBe(false);
     expect(

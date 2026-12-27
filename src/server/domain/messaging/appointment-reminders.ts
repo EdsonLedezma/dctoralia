@@ -1,5 +1,19 @@
-import type { MessageChannel, Prisma } from "@prisma/client";
+import { videoMessageReference } from "../telemedicine/messaging";
+import { videoEnabled } from "../telemedicine/modality";
+import type { AppointmentStatus, MessageChannel, Prisma } from "@prisma/client";
 import { env } from "~/env";
+import {
+  localTimeToUtc,
+  resolveTimeZone,
+  zonedParts,
+  type LocalParts,
+} from "../availability/clinic-time";
+
+export {
+  localTimeToUtc,
+  resolveTimeZone,
+  zonedParts,
+} from "../availability/clinic-time";
 
 type ReminderTx = Pick<
   Prisma.TransactionClient,
@@ -10,68 +24,19 @@ type AppointmentForReminder = {
   id: string;
   clinicId: string | null;
   patientId: string;
+  modality?: "PRESENCIAL" | "VIDEO";
+  status?: AppointmentStatus;
   date: Date;
   time: string;
   patient: { phone: string; user: { name: string | null } };
   doctor: { user: { name: string | null } };
 };
 
-type LocalParts = {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-};
-
-export function zonedParts(date: Date, timeZone: string): LocalParts {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return {
-    year: get("year"),
-    month: get("month"),
-    day: get("day"),
-    hour: get("hour"),
-    minute: get("minute"),
-  };
-}
-
-export function localTimeToUtc(parts: LocalParts, timeZone: string): Date {
-  const target = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-  );
-  let candidate = target;
-  // Correct the UTC guess against the requested IANA timezone, including DST.
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const actual = zonedParts(new Date(candidate), timeZone);
-    const represented = Date.UTC(
-      actual.year,
-      actual.month - 1,
-      actual.day,
-      actual.hour,
-      actual.minute,
-    );
-    const difference = target - represented;
-    if (difference === 0) break;
-    candidate += difference;
-  }
-  return new Date(candidate);
-}
-
-function appointmentInstant(date: Date, time: string, timeZone: string): Date {
+export function appointmentInstant(
+  date: Date,
+  time: string,
+  timeZone: string,
+): Date {
   const [hour, minute] = time.split(":").map(Number);
   return localTimeToUtc(
     {
@@ -128,18 +93,6 @@ function dateLabel(date: Date): string {
   }).format(date);
 }
 
-export function resolveTimeZone(value: string | null | undefined): string {
-  if (value) {
-    try {
-      new Intl.DateTimeFormat("en", { timeZone: value });
-      return value;
-    } catch {
-      // Fall through to the product's Mexico default for invalid legacy values.
-    }
-  }
-  return "America/Mexico_City";
-}
-
 export function recipientPhone(value: string): string | null {
   const normalized = value.replace(/[\s()-]/g, "");
   if (/^\d{10}$/.test(normalized)) return `+52${normalized}`;
@@ -166,7 +119,20 @@ export async function scheduleAppointmentReminders(
   appointment: AppointmentForReminder,
   now = new Date(),
 ) {
-  if (!appointment.clinicId || !env.SENT_APPOINTMENT_REMINDER_TEMPLATE) return;
+  if (!appointment.clinicId) return;
+  const video = appointment.modality === "VIDEO";
+  if (
+    video &&
+    (appointment.status !== "CONFIRMED" ||
+      !videoEnabled() ||
+      !env.APP_URL ||
+      !env.AUTH_SECRET)
+  )
+    return;
+  const template = video
+    ? env.SENT_VIDEO_REMINDER_TEMPLATE
+    : env.SENT_APPOINTMENT_REMINDER_TEMPLATE;
+  if (!template) return;
   const phone = recipientPhone(appointment.patient.phone);
   if (!phone) return;
 
@@ -206,6 +172,12 @@ export async function scheduleAppointmentReminders(
     doctor_name: appointment.doctor.user.name || "tu doctor",
     appointment_date: dateLabel(appointment.date),
     appointment_time: appointment.time,
+    ...(video
+      ? videoMessageReference({
+          ...appointment,
+          clinicId: appointment.clinicId,
+        })
+      : {}),
   };
 
   for (const channel of channels) {
@@ -257,7 +229,7 @@ export async function scheduleAppointmentReminders(
           clinicId: appointment.clinicId,
           channel,
           recipient: phone,
-          template: env.SENT_APPOINTMENT_REMINDER_TEMPLATE,
+          template,
           payload,
           correlationId: appointment.id,
           idempotencyKey,
