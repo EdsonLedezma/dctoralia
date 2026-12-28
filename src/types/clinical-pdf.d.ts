@@ -60,7 +60,12 @@ declare module "pdfkit" {
       source: Buffer,
       x: number,
       y: number,
-      options?: { fit?: [number, number]; width?: number; link?: string },
+      options?: {
+        fit?: [number, number];
+        width?: number;
+        height?: number;
+        link?: string;
+      },
     ): this;
     moveDown(lines?: number): this;
     addPage(): this;
