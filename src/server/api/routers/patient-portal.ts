@@ -16,7 +16,7 @@ import {
   claimInvitation,
   openInvitationAttempt,
 } from "~/server/domain/patient-portal/claim";
-import { preparePortalInvitation } from "~/server/domain/patient-portal/consultation-completed";
+import { enforceRateLimit } from "~/server/security/rate-limit";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
 const tokenInput = z.string().min(40).max(100);
 const accountConflict = () =>
@@ -99,6 +99,8 @@ export const patientPortalRouter = createTRPCRouter({
           token: tokenInput,
           email: z.string().trim().toLowerCase().email().max(128),
           password: z.string().min(1).max(128),
+          /** WhatsApp of the person, required for a new account. */
+          phone: z.string().trim().max(40).optional(),
           /** The person says they already have an account: never create one. */
           existingAccount: z.boolean().default(false),
           acceptedTerms: z.literal(true),
@@ -112,6 +114,27 @@ export const patientPortalRouter = createTRPCRouter({
           "WEAK_PASSWORD",
           "La contraseña debe tener al menos 10 caracteres.",
           400,
+        );
+      const phone = normalizeVoicePhone(input.phone ?? "");
+      if (!input.existingAccount && !phone)
+        return trpcFailure(
+          "PHONE_REQUIRED",
+          "Escribe tu WhatsApp con lada. Lo usaremos para recuperar tu contraseña.",
+          400,
+        );
+      // Same budget as the login: a new link must not buy more guesses.
+      const limited = await enforceRateLimit(
+        new Request("https://docallia.internal/api/trpc", {
+          headers: ctx.headers,
+        }),
+        "credentials",
+        [`email:${input.email}`],
+      );
+      if (limited)
+        return trpcFailure(
+          "RATE_LIMITED",
+          "Espera unos minutos antes de intentarlo otra vez.",
+          limited.status,
         );
       try {
         const attempt = await openInvitationAttempt(ctx.db, input.token);
@@ -133,9 +156,9 @@ export const patientPortalRouter = createTRPCRouter({
           });
         } else {
           const passwordHash = await hash(input.password);
-          if (input.existingAccount) return accountConflict();
+          if (input.existingAccount || !phone) return accountConflict();
           await claimInvitation(ctx.db, attempt.invitation, {
-            activate: { email: input.email, passwordHash },
+            activate: { email: input.email, phone, passwordHash },
           });
         }
         return trpcSuccess(
@@ -282,72 +305,6 @@ export const patientPortalRouter = createTRPCRouter({
           select: { id: true },
         });
         return trpcSuccess(settings, "Preferencias guardadas.");
-      } catch {
-        return trpcFailure(
-          "PORTAL_UNAVAILABLE",
-          "No fue posible completar la operación. Intenta nuevamente.",
-          500,
-        );
-      }
-    }),
-  resendInvitation: protectedProcedure
-    .input(z.object({ patientId: z.string().cuid() }).strict())
-    .mutation(async ({ ctx, input }) => {
-      try {
-        const workspace = await ctx.getWorkspace();
-        if (
-          !workspace ||
-          workspace.membershipRole === "RECEPTIONIST" ||
-          ctx.session.user.role !== "DOCTOR"
-        )
-          return trpcFailure(
-            "FORBIDDEN",
-            "Solo el doctor puede invitar al portal.",
-            403,
-          );
-        const encounter = await ctx.db.clinicalEncounter.findFirst({
-          where: {
-            patientId: input.patientId,
-            clinicId: workspace.clinicId,
-            doctor: { userId: ctx.session.user.id },
-            status: "SIGNED",
-          },
-          orderBy: { signedAt: "desc" },
-          select: {
-            id: true,
-            doctorId: true,
-            clinicId: true,
-            patientId: true,
-            appointmentId: true,
-          },
-        });
-        if (!encounter)
-          return trpcFailure(
-            "CONSULTATION_REQUIRED",
-            "Primero finaliza una consulta de este paciente.",
-            409,
-          );
-        const recent = await ctx.db.patientPortalInvitation.findUnique({
-          where: { encounterId: encounter.id },
-          select: { updatedAt: true },
-        });
-        if (recent && recent.updatedAt.getTime() > Date.now() - 60_000)
-          return trpcFailure(
-            "RATE_LIMITED",
-            "Espera un minuto antes de reenviar la invitación.",
-            429,
-          );
-        const result = await ctx.db.$transaction(
-          (tx) => preparePortalInvitation(tx, encounter, true),
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
-        return result.queued
-          ? trpcSuccess(null, "Invitación en cola de envío.")
-          : trpcFailure(
-              "INVITATION_NOT_SENT",
-              "No se envió: revisa consentimiento, teléfono, configuración o si el paciente ya tiene cuenta.",
-              409,
-            );
       } catch {
         return trpcFailure(
           "PORTAL_UNAVAILABLE",

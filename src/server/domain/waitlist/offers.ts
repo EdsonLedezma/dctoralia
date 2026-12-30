@@ -17,6 +17,7 @@ import {
   recipientPhone,
   scheduleAppointmentReminders,
 } from "../messaging/appointment-reminders";
+import { bookableDoctorScope } from "../patients/relationship";
 import { enqueueMessage } from "../messaging/outbox";
 import { matchesPreferences } from "./preferences";
 
@@ -135,6 +136,26 @@ const entryInclude = {
   },
 } satisfies Prisma.WaitlistEntryInclude;
 
+/** The account that answers for a ficha: the linked one, or its own user. */
+const entryOwnerId = ({
+  accountLink,
+  userId,
+}: Prisma.WaitlistEntryGetPayload<{
+  include: typeof entryInclude;
+}>["patient"]) => (accountLink?.active ? accountLink.userId : userId);
+
+const canBookDoctor = async (
+  tx: Prisma.TransactionClient,
+  doctorId: string,
+  ownerId: string,
+) =>
+  Boolean(
+    await tx.doctor.findFirst({
+      where: { id: doctorId, ...bookableDoctorScope(ownerId) },
+      select: { id: true },
+    }),
+  );
+
 async function canMessage(
   tx: Prisma.TransactionClient,
   entry: {
@@ -198,9 +219,7 @@ async function notifyOffer(
       clinicId: entry.clinicId,
       doctorId: entry.doctorId,
       patientId: entry.patientId,
-      recipientUserId: entry.patient.accountLink?.active
-        ? entry.patient.accountLink.userId
-        : entry.patient.userId,
+      recipientUserId: entryOwnerId(entry.patient),
       type: "WAITLIST_OFFER",
       idempotencyKey: waitlistMessagePrefix + offer.id,
       title: "Se liberó un horario",
@@ -244,12 +263,7 @@ export async function advanceWaitlistRelease(
       where: { id },
       include: {
         clinic: { select: { timezone: true } },
-        doctor: {
-          select: {
-            clinicId: true,
-            licenseVerificationStatus: true,
-          },
-        },
+        doctor: { select: { clinicId: true } },
         offers: { where: { status: "PENDING" }, take: 1 },
       },
     });
@@ -260,11 +274,7 @@ export async function advanceWaitlistRelease(
       await finishOffer(tx, pending, "EXPIRED", now);
     }
     await tx.waitlistRelease.update({ where: { id }, data: { readyAt: null } });
-    if (
-      release.endsAt <= now ||
-      release.doctor.clinicId !== release.clinicId ||
-      release.doctor.licenseVerificationStatus !== "VERIFIED"
-    )
+    if (release.endsAt <= now || release.doctor.clinicId !== release.clinicId)
       return false;
 
     const { clinicId, doctorId } = release;
@@ -358,6 +368,8 @@ export async function advanceWaitlistRelease(
         ? servicesById.get(entry.serviceId)
         : undefined;
       if (entry.serviceId && !selected) continue;
+      if (!(await canBookDoctor(tx, doctorId, entryOwnerId(entry.patient))))
+        continue;
       let match;
       for (const service of selected ? [selected] : services) {
         const slot = matchingSlot(
@@ -490,11 +502,7 @@ export async function acceptWaitlistOffer(
     const { clinicId, doctorId, patientId } = offer.entry;
     const [doctor, service] = await Promise.all([
       tx.doctor.findFirst({
-        where: {
-          id: doctorId,
-          clinicId,
-          licenseVerificationStatus: "VERIFIED",
-        },
+        where: { id: doctorId, clinicId, ...bookableDoctorScope(userId) },
         select: { id: true },
       }),
       tx.service.findFirst({

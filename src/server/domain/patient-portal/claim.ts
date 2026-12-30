@@ -52,7 +52,7 @@ export async function claimInvitation(
   invitation: Invitation,
   owner:
     | { accountUserId: string }
-    | { activate: { email: string; passwordHash: string } },
+    | { activate: { email: string; phone: string; passwordHash: string } },
 ) {
   const { patientId, doctorId, clinicId } = invitation;
   await serializableWithRetry(db, async (tx) => {
@@ -72,7 +72,7 @@ export async function claimInvitation(
         ? owner.accountUserId
         : invitation.patient.userId;
     if ("activate" in owner) {
-      const { email, passwordHash } = owner.activate;
+      const { email, phone, passwordHash } = owner.activate;
       // Old imports stored the contact email on the guest user. It never
       // identified an account, so it must not block the person who owns it.
       const holder = await tx.user.findFirst({
@@ -94,7 +94,9 @@ export async function claimInvitation(
         data: {
           email,
           password: passwordHash,
-          phone: invitation.recipientPhone,
+          // Password recovery goes to this number: it is the one the person
+          // typed, never the one the clinic had for them.
+          phone,
           isGuest: false,
           termsVersion: LEGAL_VERSION,
           termsAcceptedAt: new Date(),

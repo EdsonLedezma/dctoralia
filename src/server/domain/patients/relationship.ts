@@ -45,31 +45,6 @@ export function bookableDoctorScope(
     : verified;
 }
 
-/**
- * True when the ficha is the person's own account and other clinics use it too:
- * one doctor must not change contact data that the others rely on.
- */
-export async function managedByPatient(
-  db: Pick<Prisma.TransactionClient, "patient">,
-  { patientId, clinicId }: { patientId: string; clinicId: string },
-) {
-  const elsewhere = { some: { clinicId: { not: clinicId } } };
-  return Boolean(
-    await db.patient.findFirst({
-      where: {
-        id: patientId,
-        user: { isGuest: false },
-        OR: [
-          { clinicMemberships: elsewhere },
-          { doctorPatients: elsewhere },
-          { appointments: elsewhere },
-        ],
-      },
-      select: { id: true },
-    }),
-  );
-}
-
 /** Records that a doctor takes this person as a patient. Safe to repeat. */
 export async function linkDoctorPatient(
   tx: Prisma.TransactionClient,

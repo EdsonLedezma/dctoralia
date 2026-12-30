@@ -123,9 +123,13 @@ const slot = (target: Practice, time: string) => ({
   date,
   time,
 });
+/** A new number each time: the daily message quota outlives one test run. */
+const testPhone = () =>
+  `+52614${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
+const guestPhone = testPhone();
 const guest = {
   name: "José Pérez",
-  phone: "614 999 8877",
+  phone: guestPhone.slice(3),
   email: "Jose@Correo.mx",
   contactConsent: true,
   intake: { symptoms: "Dolor de cabeza" },
@@ -163,6 +167,68 @@ describe.skipIf(!enabled)("reservas en PostgreSQL", () => {
     ).toMatchObject({ status: 400, error: "CONSENT_REQUIRED" });
   });
 
+  it("agendar de nuevo no reactiva los avisos que la persona dio de baja", async () => {
+    const target = await practice("baja");
+    const visitor = await caller();
+    const first = await visitor.guestBooking.publicCreate({
+      ...guest,
+      ...slot(target, "09:00"),
+    });
+    const { patientId } = await patientOf(first.result!.id);
+    await db.patientMessageConsent.updateMany({
+      where: { patientId },
+      data: { revokedAt: new Date() },
+    });
+    const active = (id: string) =>
+      db.patientMessageConsent.count({
+        where: { patientId: id, revokedAt: null },
+      });
+    const second = await visitor.guestBooking.publicCreate({
+      ...guest,
+      ...slot(target, "10:00"),
+    });
+    expect(second).toMatchObject({ result: { messageQueued: false } });
+    expect((await patientOf(second.result!.id)).patientId).toBe(patientId);
+    expect(await active(patientId)).toBe(0);
+
+    const owner = await account("baja");
+    await db.doctorPatient.create({
+      data: {
+        doctorId: target.doctorId,
+        clinicId: target.clinicId,
+        patientId: owner.patientId,
+      },
+    });
+    await db.patientMessageConsent.create({
+      data: {
+        patientId: owner.patientId,
+        clinicId: target.clinicId,
+        channel: "WHATSAPP",
+        purpose: "APPOINTMENT_CONFIRMATION",
+        consentedAt: new Date(),
+        revokedAt: new Date(),
+      },
+    });
+    const staff = await caller(target.actor);
+    expect(
+      await staff.guestBooking.staffCreate({
+        ...slot(target, "11:00"),
+        name: "Paciente baja",
+        phone: "6145550000",
+        contactConsent: true,
+        existingPatientId: owner.patientId,
+      }),
+    ).toMatchObject({ result: { messageQueued: false } });
+    expect(
+      await db.patientMessageConsent.findFirst({
+        where: {
+          patientId: owner.patientId,
+          purpose: "APPOINTMENT_CONFIRMATION",
+        },
+      }),
+    ).toMatchObject({ revokedAt: expect.any(Date) });
+  });
+
   it("guarda el correo en la ficha, avisa una vez y no crea un paciente del doctor", async () => {
     const visitor = await caller();
     const response = await visitor.guestBooking.publicCreate({
@@ -177,7 +243,7 @@ describe.skipIf(!enabled)("reservas en PostgreSQL", () => {
     const { patient } = await patientOf(appointmentId);
     expect(patient).toMatchObject({
       contactEmail: "jose@correo.mx",
-      phone: "+526149998877",
+      phone: guestPhone,
       user: { email: null, isGuest: true },
       doctorPatients: [],
     });
@@ -202,6 +268,23 @@ describe.skipIf(!enabled)("reservas en PostgreSQL", () => {
         where: { correlationId: appointmentId, template: "confirmed" },
       }),
     ).toBe(1);
+  });
+
+  it("limita los avisos diarios a un mismo teléfono sin impedir las reservas", async () => {
+    const visitor = await caller();
+    const third = await practice("tope");
+    const phone = testPhone();
+    const queued: (boolean | undefined)[] = [];
+    for (let index = 0; index < 7; index++) {
+      const response = await visitor.guestBooking.publicCreate({
+        ...guest,
+        // El formato distinto no abre otro cupo.
+        phone: index % 2 ? phone : phone.slice(3),
+        ...slot(third, `${9 + index}:00`.padStart(5, "0")),
+      });
+      queued.push(response.result?.messageQueued);
+    }
+    expect(queued).toEqual([true, true, true, true, true, false, false]);
   });
 
   it("reutiliza la ficha sólo en el mismo consultorio y con los tres datos", async () => {
@@ -272,7 +355,7 @@ describe.skipIf(!enabled)("reservas en PostgreSQL", () => {
     expect(
       (await patient.guestBooking.bookingContact({ doctorId: two.doctorId }))
         .result,
-    ).toEqual({ name: "José Pérez", phone: "+526149998877" });
+    ).toEqual({ name: "José Pérez", phone: guestPhone });
     const book = async (target: Practice, time: string) =>
       (
         await patientOf(
@@ -374,9 +457,10 @@ describe.skipIf(!enabled)("reservas en PostgreSQL", () => {
     const target = await practice("agenda");
     const other = await practice("ajena");
     const doctor = await caller(target.actor);
+    const phone = testPhone();
     const contact = {
       name: "Laura Ruiz",
-      phone: "6147770001",
+      phone: phone.slice(3),
       email: "laura@correo.mx",
       contactConsent: true,
     };
@@ -395,7 +479,7 @@ describe.skipIf(!enabled)("reservas en PostgreSQL", () => {
     expect((await doctor.guestBooking.contacts({})).result).toEqual([
       {
         id: patientId,
-        phone: "+526147770001",
+        phone,
         contactEmail: "laura@correo.mx",
         isPatient: true,
         user: { name: "Laura Ruiz", email: null },

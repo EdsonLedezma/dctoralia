@@ -52,7 +52,11 @@ import {
   portalStatus,
   portalStatusSelect,
 } from "~/server/domain/patients/portal-status";
-import { doctorAgendaPatientScope } from "~/server/domain/patients/relationship";
+import {
+  bookableDoctorScope,
+  doctorAgendaPatientScope,
+} from "~/server/domain/patients/relationship";
+import { accountBookingPatient } from "~/server/domain/booking/booking-patient";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 
 const timeSchema = z
@@ -553,7 +557,7 @@ export const useAppointment = createTRPCRouter({
                   where: {
                     id: input.doctorId,
                     ...(actor.role === "PATIENT"
-                      ? { licenseVerificationStatus: "VERIFIED" }
+                      ? { AND: bookableDoctorScope(actor.id) }
                       : {}),
                   },
                 })
@@ -571,7 +575,15 @@ export const useAppointment = createTRPCRouter({
 
         const patient =
           actor.role === "PATIENT"
-            ? await ctx.db.patient.findUnique({ where: { userId: actor.id } })
+            ? doctor.clinicId
+              ? await accountBookingPatient(ctx.db, actor.id, {
+                  doctorId: doctor.id,
+                  clinicId: doctor.clinicId,
+                })
+              : await ctx.db.patient.findUnique({
+                  where: { userId: actor.id },
+                  select: { id: true },
+                })
             : await ctx.db.patient.findFirst({
                 where: {
                   OR: [{ id: input.patientId }, { userId: input.patientId }],
@@ -632,7 +644,7 @@ export const useAppointment = createTRPCRouter({
             if (
               actor.role === "PATIENT" &&
               !(await tx.doctor.findUnique({
-                where: { id: doctor.id, licenseVerificationStatus: "VERIFIED" },
+                where: { id: doctor.id, AND: bookableDoctorScope(actor.id) },
                 select: { id: true },
               }))
             )

@@ -9,6 +9,24 @@ const state = vi.hoisted(() => ({
     expires: string;
   },
   env: {} as Record<string, string | undefined>,
+  /** Requests per limiter bucket, as Upstash would share them. */
+  buckets: new Map<string, number>(),
+}));
+vi.mock("~/server/security/rate-limit", () => ({
+  enforceRateLimit: async (
+    _request: Request,
+    policy: string,
+    identifiers: string[] = [],
+  ) => {
+    let limited = false;
+    for (const identifier of identifiers) {
+      const key = `${policy}:${identifier}`;
+      const used = (state.buckets.get(key) ?? 0) + 1;
+      state.buckets.set(key, used);
+      if (policy === "credentials" && used > 20) limited = true;
+    }
+    return limited ? new Response(null, { status: 429 }) : null;
+  },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("~/server/auth", () => ({ auth: async () => state.session }));
@@ -26,6 +44,9 @@ vi.mock("~/env", async (importOriginal) => {
 
 const testDbUrl = process.env.DOPILOT_FLOW_TEST_DATABASE_URL;
 const day = 24 * 60 * 60_000;
+
+// Real password hashing and a shared database: slow when every file runs at once.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe.skipIf(!testDbUrl)("acceso del paciente en PostgreSQL", () => {
   let db: typeof import("~/server/db").db;
@@ -159,12 +180,14 @@ describe.skipIf(!testDbUrl)("acceso del paciente en PostgreSQL", () => {
     address: string,
     password: string,
     existingAccount = false,
+    phone: string | undefined = "55 7777 6666",
   ) =>
     (await as(null)).patientPortal.claim({
       token: value,
       email: address,
       password,
       existingAccount,
+      ...(existingAccount ? {} : { phone }),
       acceptedTerms: true,
     });
 
@@ -198,7 +221,7 @@ describe.skipIf(!testDbUrl)("acceso del paciente en PostgreSQL", () => {
       email: contactEmail,
       username: null,
       isGuest: false,
-      phone: "+525599998888",
+      phone: "+525577776666",
     });
     expect(await verify(user.password!, "unaClaveLarga")).toBe(true);
     expect((await claim(value, email(), "unaClaveLarga")).error).toBe(
@@ -288,6 +311,181 @@ describe.skipIf(!testDbUrl)("acceso del paciente en PostgreSQL", () => {
     expect((await caller.patientPortal.linkToMyAccount(input)).error).toBe(
       "INVALID_INVITATION",
     );
+  });
+
+  it("la recuperación llega solo al teléfono que escribió el paciente", async () => {
+    const clinic = await clinicWithDoctor();
+    const doctor = await as(clinic.userId, "DOCTOR");
+    const staffPhone = "+525599990000";
+    state.env = {
+      APP_URL: "https://docallia.example",
+      SENT_ENABLED: "true",
+      SENT_SANDBOX: "false",
+      DEMO_MODE: "false",
+      SENT_PASSWORD_RESET_TEMPLATE: "reset",
+    };
+    try {
+      const { result } = await settled(() =>
+        doctor.patients.register({
+          name: "Vic Tima",
+          phone: staffPhone,
+          contactConsent: false,
+          sendInvitation: true,
+        }),
+      );
+      const invitation = result!.invitation;
+      if (invitation?.status !== "LINK") throw new Error("LINK_EXPECTED");
+      const value = new URL(invitation.url).searchParams.get("token")!;
+      const address = email();
+      for (const phone of ["", "123"])
+        expect(
+          (await claim(value, address, "unaClaveLarga", false, phone)).error,
+        ).toBe("PHONE_REQUIRED");
+      expect((await claim(value, address, "unaClaveLarga")).error).toBeNull();
+      await (
+        await as(clinic.userId, "DOCTOR")
+      ).patients.updateDetails({
+        patientId: result!.patientId,
+        phone: "+525599990009",
+      });
+      const user = await db.user.findUniqueOrThrow({
+        where: { email: address },
+      });
+      expect(user.phone).toBe("+525577776666");
+      await (await as(null)).auth.requestPasswordReset({ email: address });
+      const [reset] = await db.passwordResetToken.findMany({
+        where: { userId: user.id },
+      });
+      const message = await db.messageOutbox.findUniqueOrThrow({
+        where: { idempotencyKey: `password-reset:${reset!.id}` },
+      });
+      expect(message.recipient).toBe("+525577776666");
+    } finally {
+      state.env = {};
+    }
+  });
+
+  it("comparte con el acceso el límite de contraseñas aunque cambie el enlace", async () => {
+    const clinic = await clinicWithDoctor();
+    const victim = await account();
+    const patient = await ficha(clinic);
+    // El inicio de sesión ya gastó parte del mismo cupo.
+    state.buckets.set(`credentials:email:${victim.email}`, 14);
+    const errors: (string | null)[] = [];
+    for (let link = 0; link < 2; link++) {
+      const value = await invite(clinic, patient.id);
+      for (let attempt = 0; attempt < 4; attempt++)
+        errors.push((await claim(value, victim.email, "mala", true)).error);
+    }
+    expect(errors).toEqual([
+      ...Array<string>(6).fill("ACCOUNT_CONFLICT"),
+      "RATE_LIMITED",
+      "RATE_LIMITED",
+    ]);
+    expect(
+      (
+        await claim(
+          await invite(clinic, patient.id),
+          victim.email,
+          victim.password,
+          true,
+        )
+      ).error,
+    ).toBe("RATE_LIMITED");
+  });
+
+  it("un doctor sin verificar ofrece horarios y citas a sus propios pacientes", async () => {
+    const clinic = await clinicWithDoctor();
+    const { clinicId, doctorId } = clinic;
+    const [owner, stranger] = [await account(), await account()];
+    const linked = await ficha(clinic);
+    await db.patientAccountLink.create({
+      data: { patientId: linked.id, userId: owner.userId },
+    });
+    await db.clinicLocation.create({
+      data: { clinicId, name: "Sede", address: "Calle 1 #100" },
+    });
+    await db.schedule.createMany({
+      data: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+        doctorId,
+        clinicId,
+        dayOfWeek,
+        startTime: "09:00",
+        endTime: "17:00",
+      })),
+    });
+    const service = await db.service.create({
+      data: {
+        doctorId,
+        clinicId,
+        name: "Consulta",
+        description: "General",
+        price: 500,
+        priceCents: 50000,
+        duration: 30,
+      },
+    });
+    const date = new Date(Date.now() + 3 * day).toISOString().slice(0, 10);
+    const booking = {
+      patientId: owner.patientId,
+      doctorId,
+      serviceId: service.id,
+      date: new Date(`${date}T00:00:00Z`),
+      time: "10:00",
+      reason: "Revisión",
+    };
+    expect(
+      (await (await as(stranger.userId)).appointments.create(booking)).error,
+    ).toBe("DOCTOR_NOT_FOUND");
+    const me = await as(owner.userId);
+    const created = await settled(() => me.appointments.create(booking));
+    expect(created.error).toBeNull();
+    // Usa la ficha que ya lleva este doctor.
+    expect(created.result?.patientId).toBe(linked.id);
+
+    // Una ficha ajena, sin vínculo con el doctor, no recibe la oferta.
+    const window = {
+      clinicId,
+      doctorId,
+      serviceId: service.id,
+      startDate: new Date(date),
+      endDate: new Date(date),
+      validUntil: new Date(Date.now() + 5 * day),
+      windows: [],
+      channel: "APP" as const,
+    };
+    await db.waitlistEntry.create({
+      data: { ...window, patientId: stranger.patientId },
+    });
+    const mine = await db.waitlistEntry.create({
+      data: { ...window, patientId: linked.id },
+    });
+    const { advanceWaitlistRelease, acceptWaitlistOffer } = await import(
+      "~/server/domain/waitlist/offers"
+    );
+    const { enqueueWaitlistRelease } = await import(
+      "~/server/domain/waitlist/releases"
+    );
+    const release = `prueba:${randomUUID()}`;
+    await enqueueWaitlistRelease(
+      db,
+      {
+        id: release,
+        clinicId,
+        doctorId,
+        startsAt: new Date(`${date}T18:00:00Z`),
+        endsAt: new Date(`${date}T18:30:00Z`),
+      },
+      new Date(),
+    );
+    expect(await advanceWaitlistRelease(db, release)).toBe(true);
+    const offer = await db.waitlistOffer.findFirstOrThrow({
+      where: { releaseId: release },
+    });
+    expect(offer.entryId).toBe(mine.id);
+    expect(
+      (await acceptWaitlistOffer(db, { id: offer.id }, owner.userId)).status,
+    ).toBe("BOOKED");
   });
 
   it("limita los intentos de cada enlace", async () => {

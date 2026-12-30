@@ -12,10 +12,9 @@ type Encounter = {
   appointmentId: string | null;
 };
 
-export async function preparePortalInvitation(
+async function preparePortalInvitation(
   tx: Prisma.TransactionClient,
   encounter: Encounter,
-  force = false,
 ) {
   const { env } = await import("~/env");
   const [patient, settings, consent, previous] = await Promise.all([
@@ -49,7 +48,7 @@ export async function preparePortalInvitation(
   ]);
   if (!patient?.user.isGuest || patient.accountLink?.active)
     return { queued: false, reason: "ACCOUNT_EXISTS" };
-  if (previous && !force) return { queued: false, reason: "ALREADY_PREPARED" };
+  if (previous) return { queued: false, reason: "ALREADY_PREPARED" };
   const template =
     settings?.invitationTemplate ?? env.SENT_PORTAL_INVITATION_TEMPLATE;
   const phone = normalizeVoicePhone(patient.phone);
@@ -66,9 +65,8 @@ export async function preparePortalInvitation(
   const token = newPortalToken(),
     tokenHash = portalTokenHash(token);
   const expiresAt = new Date(Date.now() + 24 * 60 * 60_000);
-  const invitation = await tx.patientPortalInvitation.upsert({
-    where: { encounterId: encounter.id },
-    create: {
+  const invitation = await tx.patientPortalInvitation.create({
+    data: {
       encounterId: encounter.id,
       clinicId: encounter.clinicId,
       doctorId: encounter.doctorId,
@@ -76,13 +74,6 @@ export async function preparePortalInvitation(
       recipientPhone: phone,
       tokenHash,
       expiresAt,
-    },
-    update: {
-      tokenHash,
-      recipientPhone: phone,
-      expiresAt,
-      consumedAt: null,
-      claimAttempts: 0,
     },
   });
   const url = new URL("/activar", env.APP_URL);

@@ -12,7 +12,6 @@ import {
 } from "~/server/domain/clinical/access";
 import { accountPatientScope } from "~/server/domain/patients/relationship";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
-import { managedByPatient } from "~/server/domain/patients/relationship";
 import { readPatientProfile } from "~/server/domain/patients/medical-history-access";
 import {
   portalStatus,
@@ -814,7 +813,6 @@ export const clinicalRouter = createTRPCRouter({
         observations,
         clinicalFiles,
         { hidden: medicalHistoryHidden, profile: medicalHistory },
-        detailsManagedByPatient,
         appointmentIntakes,
       ] = await Promise.all([
         ctx.db.careEpisode.findMany({
@@ -987,10 +985,6 @@ export const clinicalRouter = createTRPCRouter({
           patientId: patient.id,
           clinicId: actor.clinicId,
         }),
-        managedByPatient(ctx.db, {
-          patientId: patient.id,
-          clinicId: actor.clinicId,
-        }),
         ctx.db.appointment.findMany({
           where: {
             clinicId: actor.clinicId,
@@ -1074,7 +1068,11 @@ export const clinicalRouter = createTRPCRouter({
 
       return trpcSuccess(
         {
-          patient: { ...patient, medicalHistory, detailsManagedByPatient },
+          patient: {
+            ...patient,
+            medicalHistory,
+            detailsManagedByPatient: !patient.user.isGuest,
+          },
           medicalHistoryAccess: !medicalHistoryHidden,
           storageClinicId: actor.clinicId,
           doctorId: actor.doctorId,

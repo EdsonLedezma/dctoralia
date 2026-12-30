@@ -89,7 +89,12 @@ export async function registerPatient(
     return {
       patientId,
       invitation: input.sendInvitation
-        ? await issuePortalInvitation(tx, { patientId, doctorId, clinicId })
+        ? await issuePortalInvitation(tx, {
+            patientId,
+            doctorId,
+            clinicId,
+            actorUserId: userId,
+          })
         : null,
     };
   });
@@ -144,7 +149,12 @@ export async function adoptPatient(
     });
     return {
       invitation: input.sendInvitation
-        ? await issuePortalInvitation(tx, { patientId, doctorId, clinicId })
+        ? await issuePortalInvitation(tx, {
+            patientId,
+            doctorId,
+            clinicId,
+            actorUserId: userId,
+          })
         : null,
     };
   });
@@ -152,7 +162,7 @@ export async function adoptPatient(
 
 export async function invitePatient(
   db: PrismaClient,
-  { doctorId, clinicId }: Actor,
+  { userId, doctorId, clinicId }: Actor,
   input: { patientId: string; contactConsent?: boolean },
 ): Promise<{ invitation: PortalInvitationResult }> {
   const { patientId } = input;
@@ -176,6 +186,7 @@ export async function invitePatient(
         patientId,
         doctorId,
         clinicId,
+        actorUserId: userId,
       }),
     };
   });

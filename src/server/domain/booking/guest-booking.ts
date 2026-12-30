@@ -12,6 +12,10 @@ import {
   doctorAgendaPatientScope,
   linkDoctorPatient,
 } from "../patients/relationship";
+import {
+  addWhatsappConsent,
+  recordWhatsappConsent,
+} from "../patients/message-consent";
 import { queueBookingReceived } from "../patient-portal/appointment-confirmed";
 import {
   agendaPatientWithPhone,
@@ -214,30 +218,10 @@ export async function createGuestBooking(
           addedByUserId: context.actorUserId,
         });
       if (input.contactConsent) {
-        for (const purpose of [
-          "APPOINTMENT_REMINDER",
-          "APPOINTMENT_CONFIRMATION",
-          "PORTAL_INVITATION",
-        ] as const) {
-          await tx.patientMessageConsent.upsert({
-            where: {
-              patientId_clinicId_channel_purpose: {
-                patientId: patient.id,
-                clinicId: doctor.clinicId,
-                channel: "WHATSAPP",
-                purpose,
-              },
-            },
-            create: {
-              patientId: patient.id,
-              clinicId: doctor.clinicId,
-              channel: "WHATSAPP",
-              purpose,
-              consentedAt: new Date(),
-            },
-            update: { consentedAt: new Date(), revokedAt: null },
-          });
-        }
+        const ficha = { patientId: patient.id, clinicId: doctor.clinicId };
+        // A visitor cannot prove who they are, so they never undo an opt-out.
+        if (context.publicRequest) await addWhatsappConsent(tx, ficha);
+        else await recordWhatsappConsent(tx, ficha);
       }
       const hold = context.publicRequest
         ? await paymentHold(

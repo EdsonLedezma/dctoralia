@@ -1,9 +1,14 @@
 import { videoMessageReference } from "../telemedicine/messaging";
 import { videoEnabled } from "../telemedicine/modality";
+import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { clinicPrivacyHref } from "~/lib/legal/clinic-privacy";
+import { claimLegalQuota } from "~/server/domain/clinic-legal/rate-limit";
 import { enqueueMessage } from "~/server/domain/messaging/outbox";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
+
+/** "We got your request" messages that one phone may receive in a day. */
+const MAX_RECEIVED_PER_DAY = 5;
 
 type MessageAppointment = {
   id: string;
@@ -102,6 +107,17 @@ async function queueAppointmentMessage(
     settings?.sendConfirmation === false ||
     env.DEMO_MODE === "true" ||
     env.SENT_ENABLED !== "true"
+  )
+    return { queued: false };
+  // Anyone can type a stranger's number in a public booking.
+  if (
+    received &&
+    !(await claimLegalQuota(
+      tx,
+      `booking-received:${createHash("sha256").update(phone).digest("hex")}`,
+      MAX_RECEIVED_PER_DAY,
+      24 * 60 * 60_000,
+    ))
   )
     return { queued: false };
   const result = await enqueueMessage(tx, {

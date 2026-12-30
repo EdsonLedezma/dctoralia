@@ -9,7 +9,6 @@ import {
   patientClinicalScope,
   resolveClinicalActor,
 } from "~/server/domain/clinical/access";
-import { managedByPatient } from "~/server/domain/patients/relationship";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import {
   readOwnHistory,
@@ -186,23 +185,12 @@ export const patientStaffProcedures = {
             select: { userId: true, user: { select: { isGuest: true } } },
           });
           if (!patient) return patientNotFound();
-          if (
-            await managedByPatient(tx, {
-              patientId: id,
-              clinicId: actor.clinicId,
-            })
-          )
+          // The person runs their own account. Same answer whether or not other
+          // clinics treat them, so it reveals nothing about that.
+          if (!patient.user.isGuest)
             return trpcFailure(
               "MANAGED_BY_PATIENT",
               "Lo administra el paciente.",
-              403,
-            );
-          // An account belongs to the person: only a ficha without one is renamed,
-          // and its login phone never changes from here.
-          if (name !== undefined && !patient.user.isGuest)
-            return trpcFailure(
-              "ACCOUNT_ACTIVE",
-              "El paciente administra su nombre desde su cuenta.",
               403,
             );
           await tx.patient.update({ where: { id }, data: details });

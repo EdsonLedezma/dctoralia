@@ -1,12 +1,21 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const state = vi.hoisted(() => ({
   session: null as null | {
     user: { id: string; role: string };
     expires: string;
   },
+  env: { APP_URL: "https://app.prueba.mx" } as Record<string, string>,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("~/server/auth", () => ({ auth: async () => state.session }));
@@ -16,13 +25,20 @@ vi.mock("~/env", async (importOriginal) => {
     env: new Proxy(
       {},
       {
-        get: (_, key: string) =>
-          key === "APP_URL" ? "https://app.prueba.mx" : env[key],
+        get: (_, key: string) => (key in state.env ? state.env[key] : env[key]),
       },
     ),
   };
 });
 
+const appOnly = state.env;
+const sentReady = {
+  ...appOnly,
+  SENT_ENABLED: "true",
+  SENT_SANDBOX: "false",
+  DEMO_MODE: "false",
+  SENT_PORTAL_INVITATION_TEMPLATE: "invitacion",
+};
 const testDbUrl = process.env.DOPILOT_FLOW_TEST_DATABASE_URL;
 const alta = { contactConsent: false, sendInvitation: false };
 const sinDatos = {
@@ -51,6 +67,15 @@ describe.skipIf(!testDbUrl)("pacientes del doctor en PostgreSQL", () => {
     ({ createTRPCContext } = await import("~/server/api/trpc"));
   }, 60_000);
   afterAll(() => db.$disconnect());
+  beforeEach(() => {
+    state.env = appOnly;
+  });
+  /** Moves past invitations back, so the wait between two of them is over. */
+  const passTime = (patientId: string, ms = 61_000) =>
+    db.patientPortalInvitation.updateMany({
+      where: { patientId },
+      data: { createdAt: new Date(Date.now() - ms) },
+    });
 
   async function as(id: string, role: "DOCTOR" | "PATIENT" | "ADMIN") {
     state.session = { user: { id, role }, expires: "2099-01-01" };
@@ -376,10 +401,15 @@ describe.skipIf(!testDbUrl)("pacientes del doctor en PostgreSQL", () => {
     });
     expect(
       await caller.patients.adopt({ patientId, sendInvitation: true }),
-    ).toMatchObject({ result: { invitation: { status: "LINK" } } });
-    expect(await caller.patients.invite({ patientId })).toMatchObject({
-      result: { invitation: { status: "LINK" } },
+    ).toMatchObject({
+      result: { invitation: { status: "DOCTOR_MUST_SHARE" } },
     });
+    expect(
+      await db.patientPortalInvitation.count({ where: { patientId } }),
+    ).toBe(0);
+    expect(
+      await (await as(doctor.userId, "DOCTOR")).patients.invite({ patientId }),
+    ).toMatchObject({ result: { invitation: { status: "LINK" } } });
     expect((await caller.appointments.listMine()).result?.[0]).toMatchObject({
       patientStatus: { isPatient: true, portalActive: false, invited: true },
     });
@@ -440,15 +470,16 @@ describe.skipIf(!testDbUrl)("pacientes del doctor en PostgreSQL", () => {
 
     const { userId } = await read();
     await db.user.update({ where: { id: userId }, data: { isGuest: false } });
-    const contactPhone = newPhone();
-    await caller.patients.updateDetails({ patientId, phone: contactPhone });
+    expect(
+      await caller.patients.updateDetails({ patientId, phone: newPhone() }),
+    ).toMatchObject({ error: "MANAGED_BY_PATIENT", status: 403 });
     expect(await read()).toMatchObject({
-      phone: contactPhone,
+      phone: guestPhone,
       user: { phone: guestPhone },
     });
     expect(
       await caller.patients.updateDetails({ patientId, name: "Otro" }),
-    ).toMatchObject({ error: "ACCOUNT_ACTIVE" });
+    ).toMatchObject({ error: "MANAGED_BY_PATIENT" });
     expect((await read()).user.name).toBe("Nombre Corregido");
   }, 60_000);
 
@@ -620,28 +651,160 @@ describe.skipIf(!testDbUrl)("pacientes del doctor en PostgreSQL", () => {
     });
   }, 60_000);
 
-  it("un doctor no cambia los datos de una cuenta que otro consultorio usa", async () => {
+  it("la respuesta es igual aunque otro consultorio atienda la cuenta", async () => {
     const doctor = await newDoctor();
     const other = await newDoctor();
     const patientId = await register(doctor);
-    const { userId, phone } = await db.patient.findUniqueOrThrow({
+    const { userId } = await db.patient.findUniqueOrThrow({
       where: { id: patientId },
     });
     await db.user.update({ where: { id: userId }, data: { isGuest: false } });
+    const caller = await as(doctor.userId, "DOCTOR");
+    const observe = async () => ({
+      edit: await caller.patients.updateDetails({ patientId, address: "x" }),
+      patient: (await caller.clinical.patientTimeline({ patientId })).result
+        ?.patient,
+    });
+    const alone = await observe();
+    expect(alone).toMatchObject({
+      edit: { error: "MANAGED_BY_PATIENT", status: 403 },
+      patient: { detailsManagedByPatient: true },
+    });
     await db.clinicPatient.create({
       data: { clinicId: other.clinicId, patientId },
     });
+    expect(await observe()).toEqual(alone);
+  }, 60_000);
+
+  it("solo el doctor titular recibe el enlace; los demás envían por WhatsApp", async () => {
+    const owner = await newDoctor();
+    const colleague = await newDoctor(owner.clinicId);
+    const receptionId = await receptionistOf(colleague);
+    const patientId = await register(colleague);
+    const invitations = () =>
+      db.patientPortalInvitation.count({ where: { patientId } });
+    const { doctorId } = colleague;
+    for (const userId of [owner.userId, receptionId]) {
+      const caller = await as(userId, "DOCTOR");
+      expect(
+        await caller.patients.invite({ patientId, doctorId }),
+      ).toMatchObject({
+        result: { invitation: { status: "DOCTOR_MUST_SHARE" } },
+      });
+      const created = await caller.patients.register({
+        name: "Otra Persona",
+        phone: newPhone(),
+        contactConsent: true,
+        sendInvitation: true,
+        doctorId,
+      });
+      expect(created.result?.invitation).toEqual({
+        status: "DOCTOR_MUST_SHARE",
+      });
+    }
+    expect(await invitations()).toBe(0);
+
+    state.env = sentReady;
+    const reception = await as(receptionId, "DOCTOR");
+    const sent = await reception.patients.invite({
+      patientId,
+      doctorId,
+      contactConsent: true,
+    });
+    expect(sent.result?.invitation).toEqual({
+      status: "QUEUED",
+      expiresAt: expect.any(Date),
+    });
+    expect(await invitations()).toBe(1);
+  }, 60_000);
+
+  it("limita las invitaciones por ficha y espera un minuto entre reenvíos", async () => {
+    const doctor = await newDoctor();
+    const patientId = await register(doctor);
     const caller = await as(doctor.userId, "DOCTOR");
+    const invite = async () =>
+      (await caller.patients.invite({ patientId })).result?.invitation.status;
+    const both = await Promise.all([invite(), invite()]);
+    expect(both.sort()).toEqual(["LINK", "TOO_SOON"]);
+    for (let sent = 1; sent < 5; sent++) {
+      await passTime(patientId);
+      expect(await invite()).toBe("LINK");
+    }
+    await passTime(patientId);
+    expect(await invite()).toBe("LIMIT_REACHED");
+    // The link already shared keeps working when no new one is issued.
     expect(
-      await caller.patients.updateDetails({ patientId, phone: newPhone() }),
-    ).toMatchObject({ error: "MANAGED_BY_PATIENT", status: 403 });
+      await db.patientPortalInvitation.count({
+        where: { patientId, expiresAt: { gt: new Date() } },
+      }),
+    ).toBe(1);
+    await passTime(patientId, 25 * 60 * 60_000);
+    expect(await invite()).toBe("LINK");
+  }, 60_000);
+
+  it("los avisos se controlan en todas las fichas de la cuenta", async () => {
+    const doctor = await newDoctor();
+    const patientId = await register(doctor);
+    const account = await db.user.create({
+      data: { name: "Cuenta", patient: { create: { phone: newPhone() } } },
+    });
+    await db.patientAccountLink.create({
+      data: { patientId, userId: account.id },
+    });
+    await db.patientMessageConsent.create({
+      data: {
+        patientId,
+        clinicId: doctor.clinicId,
+        channel: "WHATSAPP",
+        purpose: "APPOINTMENT_REMINDER",
+        consentedAt: new Date(),
+      },
+    });
+    const me = await as(account.id, "PATIENT");
+    const enabled = async () =>
+      (await me.patients.listMessageReminderPreferences()).result
+        ?.find((clinic) => clinic.id === doctor.clinicId)
+        ?.channels.find(({ channel }) => channel === "WHATSAPP")
+        ?.purposes.find(({ purpose }) => purpose === "APPOINTMENT_REMINDER")
+        ?.enabled;
+    const set = (value: boolean) =>
+      me.patients.setMessageReminderPreference({
+        clinicId: doctor.clinicId,
+        channel: "WHATSAPP",
+        purpose: "APPOINTMENT_REMINDER",
+        enabled: value,
+      });
+    const stored = () =>
+      db.patientMessageConsent.findFirst({
+        where: { patientId, purpose: "APPOINTMENT_REMINDER" },
+      });
+    expect(await enabled()).toBe(true);
+    expect(await set(false)).toMatchObject({ error: null });
+    expect(await enabled()).toBe(false);
+    expect((await stored())?.revokedAt).toBeInstanceOf(Date);
+
+    // Staff cannot turn it back on.
+    await (
+      await as(doctor.userId, "DOCTOR")
+    ).patients.adopt({
+      patientId,
+      sendInvitation: false,
+      contactConsent: true,
+    });
+    expect(await enabled()).toBe(false);
+
+    expect(await set(true)).toMatchObject({ error: null });
+    expect(await enabled()).toBe(true);
+    expect((await stored())?.revokedAt).toBeNull();
+    const stranger = await newDoctor();
     expect(
-      (await caller.clinical.patientTimeline({ patientId })).result?.patient
-        .detailsManagedByPatient,
-    ).toBe(true);
-    expect(
-      await db.patient.findUnique({ where: { id: patientId } }),
-    ).toMatchObject({ phone });
+      await me.patients.setMessageReminderPreference({
+        clinicId: stranger.clinicId,
+        channel: "WHATSAPP",
+        purpose: "APPOINTMENT_REMINDER",
+        enabled: false,
+      }),
+    ).toMatchObject({ status: 403 });
   }, 60_000);
 
   it("importa sin tocar ni revelar cuentas de otros consultorios", async () => {
