@@ -40,6 +40,7 @@ import { InviteDoctorDialog } from "./invite-doctor-dialog";
 import { LocationDialog, type LocationDraft } from "./location-dialog";
 import { Suspense } from "react";
 import { StripeConnectSettings } from "./stripe-connect-settings";
+import { FirstStepsCard } from "./first-steps-card";
 import { BillingSettings } from "./billing-settings";
 import { CreateWorkspaceForm } from "./create-workspace-form";
 import { CalendarSubscription } from "~/components/appointments/calendar-subscription";
@@ -102,7 +103,7 @@ function WorkspaceHeader({
           {workspace.membershipRole.toLowerCase()} · {workspace.clinic.slug}
         </p>
       </div>
-      <Button onClick={onInvite} className="shrink-0">
+      <Button variant="outline" onClick={onInvite} className="shrink-0">
         <Plus className="mr-2 h-4 w-4" />
         Invitar doctor
       </Button>
@@ -516,6 +517,11 @@ export function WorkspaceView({
         />
         {workspace.membershipRole !== "RECEPTIONIST" && (
           <>
+            <FirstStepsCard
+              canManageLocations={["OWNER", "ADMIN"].includes(
+                workspace.membershipRole,
+              )}
+            />
             <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b pb-4">
               <h2 className="text-sm font-semibold">Calendario</h2>
               <CalendarSubscription />
@@ -584,7 +590,10 @@ export function WorkspaceView({
             )}
           </Card>
 
-          <Card className="border-border bg-card overflow-hidden rounded-lg shadow-none">
+          <Card
+            id="ubicaciones"
+            className="border-border bg-card scroll-mt-6 overflow-hidden rounded-lg shadow-none"
+          >
             <div className="border-border flex items-center justify-between border-b px-5 py-4">
               <div className="flex items-center gap-2">
                 <MapPin className="text-muted-foreground h-4 w-4" />

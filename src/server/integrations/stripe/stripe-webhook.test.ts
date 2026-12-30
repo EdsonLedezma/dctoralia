@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
     id: "local-1",
     plan: "PRO",
     status: "ACTIVE",
-    providerSubscriptionId: "sub-1",
+    trialEndsAt: null as Date | null,
+    freeTrialEndsAt: null as Date | null,
+    providerSubscriptionId: "sub-1" as string | null,
     includedMessagingMxn: 150,
   },
 }));
@@ -118,6 +120,68 @@ describe("sincronización Stripe", () => {
     expect(mocks.eventCreate).toHaveBeenCalledWith({
       data: { id: "evt-1", eventType: "customer.subscription.updated" },
     });
+  });
+  it("cancelar antes del primer cobro regresa a la prueba gratis", async () => {
+    const trialEnd = Math.floor(Date.now() / 1000) + 5 * 86_400;
+    const freeTrialEndsAt = new Date(Date.now() + 86_400_000);
+    mocks.local.freeTrialEndsAt = freeTrialEndsAt;
+    const subscription = (await mocks.retrieve()) as object;
+    mocks.retrieve.mockResolvedValue({
+      ...subscription,
+      status: "canceled",
+      trial_end: trialEnd,
+    });
+    await processStripeWebhook(db, eventFixture());
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: "TRIALING",
+          trialEndsAt: freeTrialEndsAt,
+          plan: "PRO",
+          providerSubscriptionId: null,
+        }),
+      }),
+    );
+    // Once the original 15 days are over, cancelling does not grant more.
+    mocks.local.freeTrialEndsAt = new Date(Date.now() - 1000);
+    await processStripeWebhook(db, eventFixture());
+    expect(mocks.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "CANCELED" }),
+      }),
+    );
+    mocks.local.freeTrialEndsAt = null;
+  });
+  it("no corta la prueba gratis por un primer pago sin terminar", async () => {
+    const local = mocks.local;
+    mocks.local = {
+      ...local,
+      status: "TRIALING",
+      trialEndsAt: new Date("2099-01-01"),
+      providerSubscriptionId: null,
+    };
+    try {
+      const subscription = (await mocks.retrieve()) as object;
+      mocks.retrieve.mockResolvedValue({
+        ...subscription,
+        status: "incomplete",
+      });
+      await processStripeWebhook(db, eventFixture());
+      expect(mocks.update).not.toHaveBeenCalled();
+      expect(mocks.eventCreate).toHaveBeenCalledOnce();
+      mocks.retrieve.mockResolvedValue({ ...subscription, status: "active" });
+      await processStripeWebhook(db, eventFixture());
+      expect(mocks.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: "ACTIVE",
+            trialEndsAt: null,
+          }),
+        }),
+      );
+    } finally {
+      mocks.local = local;
+    }
   });
   it("omite eventos ya procesados", async () => {
     mocks.eventLookup.mockResolvedValue({ id: "evt-1" });

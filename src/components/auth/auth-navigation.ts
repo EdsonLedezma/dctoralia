@@ -21,6 +21,7 @@ export function safeAuthReturnPath(
       matches("/patient") ||
       matches("/book-appointment") ||
       matches("/doctor") ||
+      url.pathname === "/doctores" ||
       url.pathname === "/lista-de-espera/oferta"
     )
   )
@@ -28,7 +29,9 @@ export function safeAuthReturnPath(
   if (
     (role === "PATIENT" && matches("/dashboard")) ||
     (role === "DOCTOR" &&
-      (matches("/patient") || url.pathname === "/lista-de-espera/oferta"))
+      (matches("/patient") ||
+        url.pathname === "/doctores" ||
+        url.pathname === "/lista-de-espera/oferta"))
   )
     return null;
   return `${url.pathname}${url.search}${url.hash}`;

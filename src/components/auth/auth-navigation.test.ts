@@ -12,6 +12,20 @@ describe("authentication return paths", () => {
       ).searchParams.get("callbackUrl"),
     ).toBe(path);
   });
+  it("returns a patient to the public directory with its filters", () => {
+    const path = "/doctores?search=cardio&sort=price";
+    expect(safeAuthReturnPath(path)).toBe(path);
+    expect(safeAuthReturnPath(path, "PATIENT")).toBe(path);
+    expect(safeAuthReturnPath(path, "DOCTOR")).toBeNull();
+    for (const unsafe of [
+      "https://evil.example/doctores",
+      "//evil.example/doctores",
+      "/\\evil.example/doctores",
+      "/doctores.evil.example",
+      "/doctores/../login",
+    ])
+      expect(safeAuthReturnPath(unsafe, "PATIENT")).toBeNull();
+  });
   it("rejects external destinations and authentication loops", () => {
     for (const path of [
       "https://evil.example",

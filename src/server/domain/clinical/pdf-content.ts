@@ -28,6 +28,7 @@ const schema = z.object({
     user: z.object({ name: z.string() }),
   }),
   patientReportedHistory: rowSchema.nullable(),
+  doctorHistory: rowSchema.nullable().default(null),
   episodes: z.array(rowSchema),
   encounters: z.array(rowSchema),
   prescriptions: z.array(rowSchema).default([]),
@@ -102,7 +103,16 @@ const labels: { [key: string]: string } = {
   bloodType: "Grupo sanguíneo",
   allergies: "Alergias",
   medications: "Medicamentos",
-  chronicDiseases: "Antecedentes",
+  chronicDiseases: "Padecimientos",
+  surgeries: "Cirugías",
+  immunizations: "Vacunas",
+  height: "Estatura",
+  weight: "Peso",
+  emergencyName: "Contacto de emergencia",
+  emergencyPhone: "Teléfono de emergencia",
+  emergencyRelation: "Parentesco",
+  insuranceProvider: "Aseguradora",
+  insuranceNumber: "Número de póliza",
   lastUpdated: "Actualizado el",
   instructions: "Indicaciones",
   issuedAt: "Fecha de emisión",
@@ -112,6 +122,17 @@ const labels: { [key: string]: string } = {
   frequency: "Frecuencia",
   medicationDuration: "Duración",
   prescriptionId: "Receta",
+};
+/** Stored codes that also need words on paper. */
+const bloodTypes: { [key: string]: string } = {
+  A_POS: "A+",
+  A_NEG: "A-",
+  B_POS: "B+",
+  B_NEG: "B-",
+  AB_POS: "AB+",
+  AB_NEG: "AB-",
+  O_POS: "O+",
+  O_NEG: "O-",
 };
 const states: { [key: string]: string } = {
   PENDING: "Pendiente",
@@ -140,6 +161,7 @@ export function printableClinicalValue(
   if (typeof value === "boolean") return value ? "Sí" : "No";
   if (typeof value === "number") return String(value);
   if (typeof value === "string") {
+    if (field === "bloodType") return bloodTypes[value] ?? value;
     if (field === "date" && /^\d{4}-\d{2}-\d{2}T/.test(value))
       return value.slice(0, 10);
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:/.test(value)) {
@@ -169,11 +191,17 @@ export function printableClinicalValue(
 export function clinicalPdfSections(snapshot: ClinicalPdfSnapshot) {
   return [
     {
-      title: "Antecedentes informados por el paciente",
+      title: "Lo que reportó el paciente",
       rows: snapshot.patientReportedHistory
         ? [snapshot.patientReportedHistory]
         : [],
-      empty: "Sin antecedentes compartidos o sin autorización para incluirlos.",
+      empty:
+        "El paciente no ha llenado su perfil o no lo comparte con este consultorio.",
+    },
+    {
+      title: "Datos registrados por el médico",
+      rows: snapshot.doctorHistory ? [snapshot.doctorHistory] : [],
+      empty: "El médico no ha registrado datos propios de este paciente.",
     },
     { title: "Episodios de atención", rows: snapshot.episodes },
     { title: "Consultas y notas clínicas", rows: snapshot.encounters },

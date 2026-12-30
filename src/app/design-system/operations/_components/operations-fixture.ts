@@ -22,6 +22,11 @@ export function createOperationsFixture(
     birthDate: new Date("1990-05-12T12:00:00Z"),
     address: "Ciudad de México",
     gender: "",
+    contactEmail: null,
+    doctorId: "demo-doctor",
+    isPatient: index !== 2,
+    portalActive: index === 0,
+    invited: false,
     user: {
       id: `demo-user-${index}`,
       name,
@@ -54,6 +59,12 @@ export function createOperationsFixture(
     reason: "Control",
     status: index === 1 ? "PENDING" : "CONFIRMED",
     lifecycleEvents: [],
+    payments: [],
+    patientStatus: {
+      isPatient: patient.isPatient,
+      portalActive: patient.portalActive,
+      invited: patient.invited,
+    },
     location: null,
   }));
   const counts = new Map<string, number>();
@@ -80,6 +91,24 @@ export function createOperationsFixture(
       return trpcSuccess(
         scenario === "empty" ? [] : appointments,
         "Agenda de muestra",
+      );
+    if (path === "patientDoctors.list")
+      return trpcSuccess(
+        scenario === "empty"
+          ? []
+          : [
+              {
+                doctorId: "demo-doctor",
+                userId: "demo-doctor-user",
+                name: "Dra. Elena Rivera",
+                image: null,
+                specialty: "Medicina general",
+                clinicName: "Consultorio de muestra",
+                nextAppointment: null,
+                canBook: true,
+              },
+            ],
+        "Doctores de muestra",
       );
     if (path === "auth.getProfile")
       return trpcSuccess(
@@ -150,16 +179,75 @@ export function createOperationsFixture(
         "Guardado sólo en esta muestra",
       );
     }
-    if (path === "users.create")
-      return trpcSuccess({ id: "demo-new-user" }, "Acceso de muestra");
-    if (path === "patients.create")
-      return scenario === "profile-error" && call === 1
-        ? trpcFailure(
-            "DEMO_ERROR",
-            "No pudimos completar el perfil. Reintenta el registro.",
-            500,
-          )
-        : trpcSuccess({ id: "demo-new-patient" }, "Perfil de muestra");
+    if (path === "guestBooking.staffContext") {
+      const ready = scenario !== "empty";
+      const setup = {
+        hasLocation: true,
+        hasService: ready,
+        hasSchedule: ready,
+      };
+      return trpcSuccess(
+        {
+          doctors: [
+            {
+              id: "demo-doctor",
+              user: { name: "Dra. Elena Rivera" },
+              services: ready ? [{ ...service, modality: "PRESENCIAL" }] : [],
+              setup,
+            },
+          ],
+          defaultDoctorId: "demo-doctor",
+          setup,
+          isReceptionist: false,
+          timezone: "America/Mexico_City",
+        },
+        "Agenda de muestra",
+      );
+    }
+    if (path === "guestBooking.contacts")
+      return trpcSuccess(
+        scenario === "empty" ? [] : patients,
+        "Contactos de muestra",
+      );
+    if (path === "schedule.getAvailableSlots")
+      return trpcSuccess(
+        ["09:00", "10:30", "12:00", "16:00"].map((time) => ({
+          date: (input as { startDate: string }).startDate,
+          time,
+          available: time !== "10:30",
+        })),
+        "Horas de muestra",
+      );
+    if (path === "guestBooking.staffCreate")
+      return trpcSuccess({ id: "demo-created" }, "Cita de muestra");
+    if (path === "patients.register") {
+      if (
+        scenario === "duplicate" &&
+        !(input as { allowDuplicate?: boolean }).allowDuplicate
+      )
+        return trpcFailure(
+          "POSSIBLE_DUPLICATE",
+          "Ese teléfono ya está en la ficha de María López.",
+          409,
+        );
+      return trpcSuccess(
+        {
+          patientId: "demo-patient-0",
+          invitation: {
+            status: "LINK",
+            expiresAt: day,
+            url: "https://example.com/activar?token=muestra",
+            phone: "+525550000000",
+          },
+        },
+        "Paciente de muestra",
+      );
+    }
+    if (path === "patients.adopt" || path === "patients.invite")
+      return trpcSuccess(
+        { invitation: { status: "QUEUED", expiresAt: day } },
+        "Invitación de muestra",
+      );
     if (
       path === "appointments.updateStatus" ||
       path === "appointments.cancel" ||

@@ -1,40 +1,26 @@
 import { Skeleton } from "~/components/ui/skeleton";
+import { ServicePickerSkeleton } from "./_components/service-picker";
 
+/** Same proportions as the first step, so nothing moves when it arrives. */
 export default function BookingLoading() {
   return (
-    <div className="bg-background min-h-screen">
-      <header className="border-border bg-card border-b">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-8 w-8 rounded-md" />
-          <Skeleton className="h-5 w-32" />
+    <div className="bg-background min-h-dvh" aria-busy="true">
+      <div className="border-border h-[calc(3.5rem+1px+env(safe-area-inset-top,0px))] border-b sm:h-[calc(5rem+1px)]" />
+      <main className="mx-auto max-w-6xl px-4 pt-2 sm:px-8 sm:py-6">
+        <div className="flex min-h-14 items-center gap-3 pl-11">
+          <Skeleton className="size-11 shrink-0 rounded-full" />
+          <div className="w-full space-y-2">
+            <Skeleton className="h-4 w-40 max-w-full" />
+            <Skeleton className="h-3 w-24" />
+          </div>
         </div>
-      </header>
-      <main className="mx-auto max-w-2xl space-y-8 px-4 py-8">
-        <div className="flex items-center justify-between">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <Skeleton className="h-8 w-8 rounded-full" />
-              {index < 3 && <Skeleton className="hidden h-px w-12 sm:block" />}
-            </div>
+        <div className="grid grid-cols-3 gap-2 pt-3">
+          {[0, 1, 2].map((index) => (
+            <Skeleton key={index} className="mb-6 h-1 rounded-full" />
           ))}
         </div>
-        <div className="border-border bg-card overflow-hidden rounded-lg border">
-          <div className="border-border border-b p-5">
-            <Skeleton className="h-5 w-32" />
-          </div>
-          <div className="grid gap-6 p-5 md:grid-cols-[minmax(0,1fr)_220px]">
-            <Skeleton className="h-72 w-full rounded-lg" />
-            <div className="space-y-3">
-              <Skeleton className="h-4 w-24" />
-              <div className="grid grid-cols-2 gap-2">
-                {Array.from({ length: 8 }).map((_, index) => (
-                  <Skeleton key={index} className="h-9 w-full rounded-md" />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <Skeleton className="mt-6 mb-5 h-8 w-64 max-w-full" />
+        <ServicePickerSkeleton />
       </main>
     </div>
   );

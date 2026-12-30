@@ -2,9 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import {
+  LoadProblem,
+  PatientPage,
+} from "~/app/patient/_components/patient-page";
 import { OperationsShell } from "~/components/operations/operations-shell";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent } from "~/components/ui/card";
+import { Card } from "~/components/ui/card";
+import { Skeleton } from "~/components/ui/skeleton";
 import { api } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 
@@ -60,27 +65,34 @@ export function WaitlistView() {
 
   return (
     <OperationsShell role="PATIENT">
-      <main className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-8">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Lista de espera
-        </h1>
+      <PatientPage title="Lista de espera">
         {list.isPending ? (
-          <p role="status">Cargando solicitudes…</p>
-        ) : list.isError || list.data?.error ? (
-          <div role="alert" className="space-y-3">
-            <p>No se pudo cargar la lista.</p>
-            <Button variant="outline" onClick={() => void list.refetch()}>
-              Reintentar
-            </Button>
+          <div role="status">
+            <span className="sr-only">Cargando solicitudes…</span>
+            <Skeleton className="h-40 rounded-3xl" />
           </div>
-        ) : !entries.length ? (
-          <Card>
-            <CardContent className="space-y-3">
-              <p>Todavía no tienes solicitudes en la lista de espera.</p>
-              <Button asChild variant="outline">
-                <Link href="/patient/doctors">Buscar doctores</Link>
+        ) : list.isError || list.data?.error ? (
+          <LoadProblem
+            action={
+              <Button variant="outline" onClick={() => void list.refetch()}>
+                Reintentar
               </Button>
-            </CardContent>
+            }
+          >
+            No pudimos cargar tu lista.
+          </LoadProblem>
+        ) : !entries.length ? (
+          <Card className="gap-4 rounded-3xl p-5">
+            <p className="text-sm leading-6">
+              No estás en ninguna lista.
+              <span className="text-muted-foreground block">
+                Cuando un doctor no tenga horarios, anótate y te avisamos si se
+                libera uno.
+              </span>
+            </p>
+            <Button asChild variant="outline" className="w-fit">
+              <Link href="/patient/doctors">Buscar doctores</Link>
+            </Button>
           </Card>
         ) : (
           entries.map((entry) => {
@@ -98,8 +110,8 @@ export function WaitlistView() {
                   ? "EXPIRED"
                   : entry.status;
             return (
-              <Card key={entry.id}>
-                <CardContent className="space-y-2">
+              <Card key={entry.id} className="rounded-3xl p-5">
+                <div className="space-y-2">
                   <h2 className="font-semibold">{entry.doctor.user.name}</h2>
                   <p className="text-muted-foreground text-sm">
                     {entry.clinic.name} ·{" "}
@@ -155,12 +167,12 @@ export function WaitlistView() {
                       {feedback.message}
                     </p>
                   )}
-                </CardContent>
+                </div>
               </Card>
             );
           })
         )}
-      </main>
+      </PatientPage>
     </OperationsShell>
   );
 }

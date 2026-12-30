@@ -8,10 +8,15 @@ import {
   careEpisodeScope,
   clinicalFileScope,
   patientClinicalScope,
-  patientPrescriptionScope,
   resolveClinicalActor,
 } from "~/server/domain/clinical/access";
+import { accountPatientScope } from "~/server/domain/patients/relationship";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
+import { readPatientProfile } from "~/server/domain/patients/medical-history-access";
+import {
+  portalStatus,
+  portalStatusSelect,
+} from "~/server/domain/patients/portal-status";
 import {
   createClinicalOrder,
   createClinicalOrderInput,
@@ -249,11 +254,8 @@ export const clinicalRouter = createTRPCRouter({
         403,
       );
     }
-    const patient = await ctx.db.patient.findUnique({
-      where: { userId: ctx.session.user.id },
-      select: { id: true },
-    });
-    if (!patient) {
+    const patient = accountPatientScope(ctx.session.user.id);
+    if (!(await ctx.db.patient.count({ where: patient }))) {
       return trpcFailure(
         "PATIENT_NOT_FOUND",
         "Perfil de paciente no encontrado",
@@ -262,10 +264,11 @@ export const clinicalRouter = createTRPCRouter({
     }
     const [encounters, prescriptions] = await Promise.all([
       ctx.db.clinicalEncounter.findMany({
-        where: { patientId: patient.id, status: "SIGNED" },
+        where: { patient, status: "SIGNED" },
         select: {
           id: true,
           clinicId: true,
+          patientId: true,
           encounterAt: true,
           signedAt: true,
           patientSummary: true,
@@ -282,8 +285,7 @@ export const clinicalRouter = createTRPCRouter({
         take: 50,
       }),
       ctx.db.clinicalPrescription.findMany({
-        where: patientPrescriptionScope(ctx.session.user.id),
-
+        where: { patient, encounter: { status: "SIGNED" } },
         select: {
           id: true,
           clinicId: true,
@@ -311,7 +313,8 @@ export const clinicalRouter = createTRPCRouter({
         take: 50,
       }),
     ]);
-    const summaries = encounters.map(({ amendments, ...encounter }) => {
+    const summaries = encounters.map((record) => {
+      const { amendments, patientId: _patientId, ...encounter } = record;
       let patientSummary = encounter.patientSummary;
       for (const amendment of amendments) {
         const changes = amendment.changes;
@@ -329,13 +332,7 @@ export const clinicalRouter = createTRPCRouter({
       return { ...encounter, patientSummary };
     });
     const recordsByPatientAndClinic = new Map(
-      [
-        ...encounters.map((record) => ({
-          clinicId: record.clinicId,
-          patientId: patient.id,
-        })),
-        ...prescriptions,
-      ].map(({ clinicId, patientId }) => [
+      [...encounters, ...prescriptions].map(({ clinicId, patientId }) => [
         `${clinicId}:${patientId}`,
         { clinicId, patientId },
       ]),
@@ -783,30 +780,30 @@ export const clinicalRouter = createTRPCRouter({
           403,
         );
       }
-      const patient = await ctx.db.patient.findFirst({
+      const record = await ctx.db.patient.findFirst({
         where: { id: input.patientId, ...patientClinicalScope(actor) },
         select: {
           id: true,
           clinicId: true,
           birthDate: true,
           gender: true,
-          user: { select: { name: true } },
+          phone: true,
+          contactEmail: true,
+          address: true,
+          user: { select: { name: true, email: true, isGuest: true } },
+          ...portalStatusSelect(actor),
         },
       });
-      if (!patient) {
+      if (!record) {
         return trpcFailure("PATIENT_NOT_FOUND", "Paciente no encontrado", 404);
       }
-
-      const historyConsent = await ctx.db.medicalHistoryConsent.findUnique({
-        where: {
-          patientId_clinicId: {
-            patientId: patient.id,
-            clinicId: actor.clinicId,
-          },
-        },
-        select: { status: true },
-      });
-      const hasMedicalHistoryAccess = historyConsent?.status === "GRANTED";
+      const {
+        accountLink: _link,
+        doctorPatients: _doctors,
+        portalInvitations: _invitations,
+        ...details
+      } = record;
+      const patient = { ...details, ...portalStatus(record, actor.doctorId) };
 
       const [
         episodes,
@@ -815,7 +812,7 @@ export const clinicalRouter = createTRPCRouter({
         assessments,
         observations,
         clinicalFiles,
-        medicalHistory,
+        { hidden: medicalHistoryHidden, profile: medicalHistory },
         appointmentIntakes,
       ] = await Promise.all([
         ctx.db.careEpisode.findMany({
@@ -984,18 +981,10 @@ export const clinicalRouter = createTRPCRouter({
           orderBy: { createdAt: "desc" },
           take: input.limit,
         }),
-        hasMedicalHistoryAccess
-          ? ctx.db.medicalHistory.findUnique({
-              where: { patientId: patient.id },
-              select: {
-                bloodType: true,
-                allergies: true,
-                medications: true,
-                chronicDiseases: true,
-                lastUpdated: true,
-              },
-            })
-          : Promise.resolve(null),
+        readPatientProfile(ctx.db, {
+          patientId: patient.id,
+          clinicId: actor.clinicId,
+        }),
         ctx.db.appointment.findMany({
           where: {
             clinicId: actor.clinicId,
@@ -1030,7 +1019,7 @@ export const clinicalRouter = createTRPCRouter({
           patientId: patient.id,
           action: "CLINICAL_FILE_LIST_READ",
         }),
-        ...(hasMedicalHistoryAccess
+        ...(medicalHistory
           ? [
               recordClinicalRead(ctx.db, actor, {
                 resourceType: "MEDICAL_HISTORY",
@@ -1079,9 +1068,14 @@ export const clinicalRouter = createTRPCRouter({
 
       return trpcSuccess(
         {
-          patient: { ...patient, medicalHistory },
-          medicalHistoryAccess: hasMedicalHistoryAccess,
+          patient: {
+            ...patient,
+            medicalHistory,
+            detailsManagedByPatient: !patient.user.isGuest,
+          },
+          medicalHistoryAccess: !medicalHistoryHidden,
           storageClinicId: actor.clinicId,
+          doctorId: actor.doctorId,
           episodes,
           encounters: encounters.map((encounter) => ({
             ...encounter,

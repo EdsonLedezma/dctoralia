@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient, Role } from "@prisma/client";
 
+import { accountPatientScope } from "~/server/domain/patients/relationship";
 import type { WorkspaceContext } from "~/server/domain/workspaces/workspace-context";
 
 export type ClinicalActor = {
@@ -68,6 +69,11 @@ export function patientClinicalScope(
   return {
     OR: [
       {
+        doctorPatients: {
+          some: { clinicId: actor.clinicId, doctorId: actor.doctorId },
+        },
+      },
+      {
         clinicMemberships: {
           some: {
             clinicId: actor.clinicId,
@@ -119,20 +125,12 @@ export function patientEpisodeCreationScope(
   };
 }
 
-/** A claimed guest record can share the prescription from its completed video visit. */
+/** Signed prescriptions from every ficha linked to this account. */
 export function patientPrescriptionScope(
   userId: string,
 ): Prisma.ClinicalPrescriptionWhereInput {
   return {
     encounter: { status: "SIGNED" },
-    OR: [
-      { patient: { userId } },
-      {
-        patient: { accountLink: { userId, active: true } },
-        encounter: {
-          appointment: { modality: "VIDEO", status: "COMPLETED" },
-        },
-      },
-    ],
+    patient: accountPatientScope(userId),
   };
 }

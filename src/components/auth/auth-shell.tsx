@@ -16,7 +16,7 @@ export function AuthShell({
 }) {
   return (
     <div className="bg-background text-foreground flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-5 sm:px-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 sm:px-8 sm:py-5">
         <Link
           href="/"
           className="focus-visible:outline-ring inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -26,7 +26,7 @@ export function AuthShell({
         </Link>
         <AppearanceSwitcher />
       </header>
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-14 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-2">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 content-start items-start gap-14 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:content-center sm:items-center sm:px-8 sm:py-12 lg:grid-cols-2">
         <aside
           className="hidden max-w-md space-y-8 lg:block"
           aria-label="Una consulta más simple"
@@ -69,19 +69,19 @@ export function AuthShell({
             </div>
           </GlassSurface>
         </aside>
-        <Card className="mx-auto w-full max-w-[460px] gap-6 p-6 sm:p-8">
+        <Card className="auth-card mx-auto w-full max-w-[460px] gap-5 p-0 sm:gap-6 sm:p-8">
           <div>
-            <h1 className="text-3xl font-semibold tracking-[-0.035em]">
+            <h1 className="text-2xl font-semibold tracking-[-0.035em] sm:text-3xl">
               {title}
             </h1>
-            <p className="text-muted-foreground mt-3 text-sm leading-6">
+            <p className="text-muted-foreground mt-1.5 text-sm leading-6 sm:mt-3">
               {description}
             </p>
           </div>
           {children}
         </Card>
       </main>
-      <footer className="text-muted-foreground px-5 py-6 text-center text-xs">
+      <footer className="text-muted-foreground hidden px-5 py-6 text-center text-xs sm:block">
         Docallia · Tu consulta, en calma.
       </footer>
     </div>
@@ -90,13 +90,13 @@ export function AuthShell({
 
 export function AuthFormLoading() {
   return (
-    <div
-      role="status"
-      aria-label="Cargando formulario"
-      className="space-y-5 py-4"
-    >
-      <div className="bg-muted h-11 animate-pulse rounded-xl motion-reduce:animate-none" />
-      <div className="bg-muted h-11 animate-pulse rounded-xl motion-reduce:animate-none" />
+    <div role="status" aria-label="Cargando formulario" className="space-y-4">
+      {["h-[4.5rem]", "h-[5.5rem]", "h-12"].map((height) => (
+        <div
+          key={height}
+          className={`bg-muted animate-pulse rounded-xl motion-reduce:animate-none ${height}`}
+        />
+      ))}
     </div>
   );
 }

@@ -1,9 +1,11 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { effectiveSubscriptionStatus } from "~/server/domain/subscriptions/subscription-plan";
 
 export type WorkspaceSubscriptionSnapshot = {
   plan: "PRO" | "AGENTIC" | "ENTERPRISE" | "CUSTOM";
   doctorSeatCount: number;
   status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CANCELED";
+  trialEndsAt: Date | null;
   monthlyPriceMxn: number | null;
   includedMessagingMxn: number | null;
   messagingOverageAllowed: boolean;
@@ -35,6 +37,7 @@ const workspaceMemberSelect = {
           plan: true,
           doctorSeatCount: true,
           status: true,
+          trialEndsAt: true,
           monthlyPriceMxn: true,
           includedMessagingMxn: true,
           messagingOverageAllowed: true,
@@ -55,7 +58,10 @@ function toWorkspaceContext(membership: WorkspaceMembership): WorkspaceContext {
     clinicId: membership.clinicId,
     membershipRole: membership.role,
     clinic: membership.clinic,
-    subscription: membership.clinic.subscription,
+    subscription: membership.clinic.subscription && {
+      ...membership.clinic.subscription,
+      status: effectiveSubscriptionStatus(membership.clinic.subscription),
+    },
   };
 }
 

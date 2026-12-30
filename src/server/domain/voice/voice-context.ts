@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { PrismaClient } from "@prisma/client";
+import {
+  effectiveSubscriptionStatus,
+  hasWorkspaceAccess,
+} from "~/server/domain/subscriptions/subscription-plan";
 
 const uuid = z.string().uuid();
 const envelope = z.object({
@@ -65,7 +69,13 @@ export async function resolveVoiceLine(
       clinic: {
         select: {
           timezone: true,
-          subscription: { select: { status: true, voiceAgentEnabled: true } },
+          subscription: {
+            select: {
+              status: true,
+              trialEndsAt: true,
+              voiceAgentEnabled: true,
+            },
+          },
         },
       },
     },
@@ -77,7 +87,7 @@ export async function resolveVoiceLine(
     !line.vapiAssistantId ||
     line.doctor.clinicId !== line.clinicId ||
     !line.clinic.subscription?.voiceAgentEnabled ||
-    !["ACTIVE", "TRIALING"].includes(line.clinic.subscription.status)
+    !hasWorkspaceAccess(effectiveSubscriptionStatus(line.clinic.subscription))
   )
     return null;
   return line;

@@ -1,13 +1,12 @@
 import type { PrismaClient, Role } from "@prisma/client";
-import { patientSelfScopeForActor } from "~/server/domain/authorization/access-policy";
+import { accountPatientScope } from "~/server/domain/patients/relationship";
 
 export async function patientArcoAccess(db: PrismaClient, userId: string, role: Role, clinicSlug?: string) {
-  const patient = role === "PATIENT" ? patientSelfScopeForActor({ id: userId, role }) : null;
-  if (!patient) return [];
+  if (role !== "PATIENT") return [];
   return db.patientPortalAccess.findMany({
     where: {
       active: true,
-      patient,
+      patient: accountPatientScope(userId),
       ...(clinicSlug ? { clinic: { slug: clinicSlug } } : {}),
     },
     distinct: ["clinicId", "patientId"],

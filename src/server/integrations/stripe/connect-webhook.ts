@@ -8,7 +8,10 @@ import {
 } from "~/server/domain/availability/clinic-time";
 import { getDoctorAvailability } from "~/server/domain/availability/doctor-availability";
 import { scheduleAppointmentReminders } from "~/server/domain/messaging/appointment-reminders";
-import { queueAppointmentConfirmation } from "~/server/domain/patient-portal/appointment-confirmed";
+import {
+  queueAppointmentConfirmation,
+  queueBookingReceived,
+} from "~/server/domain/patient-portal/appointment-confirmed";
 
 export function accountStatus(account: Stripe.Account) {
   return {
@@ -246,6 +249,7 @@ export async function processConnectWebhook(
         });
         if (status === "CONFIRMED")
           await queueAppointmentConfirmation(tx, updated);
+        else await queueBookingReceived(tx, updated);
         await tx.notification.createMany({
           data: [
             {

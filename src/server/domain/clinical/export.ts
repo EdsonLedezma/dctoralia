@@ -9,6 +9,8 @@ import {
   type ClinicalActor,
 } from "~/server/domain/clinical/access";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
+import { readOwnHistory } from "~/server/domain/patients/basic-history";
+import { readPatientProfile } from "~/server/domain/patients/medical-history-access";
 import { buildClinicalPdf, PdfSizeError } from "./pdf-template";
 
 const MAX_RECORDS_PER_SECTION = 1_000;
@@ -55,15 +57,6 @@ export async function generateClinicalExport(
 
   const snapshot = await db.$transaction(
     async (tx) => {
-      const consent = await tx.medicalHistoryConsent.findUnique({
-        where: {
-          patientId_clinicId: {
-            patientId: patient.id,
-            clinicId: actor.clinicId,
-          },
-        },
-        select: { status: true },
-      });
       const [
         episodes,
         encounters,
@@ -73,7 +66,8 @@ export async function generateClinicalExport(
         observations,
         appointments,
         files,
-        medicalHistory,
+        { profile: medicalHistory },
+        doctorHistory,
       ] = await Promise.all([
         tx.careEpisode.findMany({
           where: { ...careEpisodeScope(actor), patientId: patient.id },
@@ -267,18 +261,11 @@ export async function generateClinicalExport(
           orderBy: { createdAt: "asc" },
           take: MAX_RECORDS_PER_SECTION + 1,
         }),
-        consent?.status === "GRANTED"
-          ? tx.medicalHistory.findUnique({
-              where: { patientId: patient.id },
-              select: {
-                bloodType: true,
-                allergies: true,
-                medications: true,
-                chronicDiseases: true,
-                lastUpdated: true,
-              },
-            })
-          : Promise.resolve(null),
+        readPatientProfile(tx, {
+          patientId: patient.id,
+          clinicId: actor.clinicId,
+        }),
+        readOwnHistory(tx, actor, patient.id),
       ]);
 
       const sections = {
@@ -309,19 +296,20 @@ export async function generateClinicalExport(
         );
       }
 
-      return { ...sections, medicalHistory };
+      return { ...sections, medicalHistory, doctorHistory };
     },
     { isolationLevel: "RepeatableRead" },
   );
 
   const generatedAt = new Date().toISOString();
-  const { medicalHistory, ...sections } = snapshot;
+  const { medicalHistory, doctorHistory, ...sections } = snapshot;
   const payload = {
     format: "dopilot-clinical-pdf-v1",
     generatedAt,
     scope: { clinicId: actor.clinicId, doctorId: actor.doctorId },
     patient,
     patientReportedHistory: medicalHistory,
+    doctorHistory: doctorHistory && { ...doctorHistory, version: undefined },
     ...sections,
     encounters: sections.encounters.map(({ diagnoses, ...encounter }) => ({
       ...encounter,

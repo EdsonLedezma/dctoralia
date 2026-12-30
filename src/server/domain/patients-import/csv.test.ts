@@ -74,24 +74,18 @@ describe("patient CSV deduplication", () => {
         "Celia,5533333333,c@example.com",
         "Daniel,+52 (55) 3333 3333,d@example.com",
         "Elena,,C@example.com",
-        "Fede,,reservado@example.com",
       ].join("\n"),
     );
-    const classified = classifyPatientRows(
-      rows,
-      [
-        { phone: "+52 1 55 1111 1111", email: "existing@example.com" },
-        { phone: null, email: "b@EXAMPLE.com" },
-      ],
-      new Set(["reservado@example.com"]),
-    );
+    const classified = classifyPatientRows(rows, [
+      { phone: "+52 1 55 1111 1111", email: "existing@example.com" },
+      { phone: null, email: "b@EXAMPLE.com" },
+    ]);
     expect(classified.map(({ errors }) => errors)).toEqual([
       ["Teléfono duplicado en el consultorio."],
       ["Correo duplicado en el consultorio."],
       [],
       ["Teléfono duplicado en el archivo (fila 4)."],
       ["Correo duplicado en el archivo (fila 4)."],
-      ["Este correo no está disponible para el alta."],
     ]);
   });
 
@@ -99,7 +93,7 @@ describe("patient CSV deduplication", () => {
     const rows = validatePatientCsv(
       "name,phone,email\nA,5511111111,\nAna,5511111111,",
     );
-    const classified = classifyPatientRows(rows, [], new Set());
+    const classified = classifyPatientRows(rows, []);
     expect(classified[0]?.errors).toContain("Nombre inválido.");
     expect(classified[1]?.errors).toEqual([]);
   });

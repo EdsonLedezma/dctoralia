@@ -27,7 +27,7 @@ Las páginas de vgpu publican también versiones `.md` y `source.md`, consultada
 
 1. El usuario reconoce dónde está, qué necesita atención y qué puede hacer en los primeros segundos.
 2. El contenido clínico vive sobre superficies sólidas; los controles pueden flotar sobre él.
-3. Una acción primaria por contexto. Los demás controles tienen peso menor. En claro, la prioridad se expresa con una burbuja luminosa, tipografía y elevación; no con un bloque negro.
+3. Una acción primaria por contexto. Los demás controles tienen peso menor. En claro, la prioridad se expresa con relleno metal, anillo liquid metal y tipografía; no con un bloque negro.
 4. Una misma función conserva nombre, icono, posición y comportamiento.
 5. La interfaz responde inmediatamente al presionar; guardar depende de la respuesta real del servidor.
 6. El estado siempre se expresa con texto y, cuando ayuda, un icono. El color no es el único canal.
@@ -71,6 +71,26 @@ Las cards también deben participar del acabado: perímetro suave iluminado, esq
 
 `GlassSurface` mantiene sus hijos semánticos fuera de los filtros SVG del paquete. El efecto es decorativo, `aria-hidden`, sin captura de puntero y cargado de forma diferida. La presentación sólida se mantiene durante la carga.
 
+### 5.1 Liquid metal y border beam
+
+Decisión del propietario: look Apple, botones liquid metal y cards con border beam.
+
+**Botón (`MetalRing`)**
+
+- El metal es una capa dentro del botón, nunca un wrapper. Toma su caja y su radio; las clases de layout van en el botón. No envolver `Button` ni enlaces con `MetalFx`: para un enlace usar `Button asChild`.
+- Un solo contorno. El botón primario no lleva borde ni sombra. Antes de cargar, sin WebGL o con movimiento reducido queda una línea interior de 1 px en el mismo lugar, sin cambio de tamaño.
+- Grosor hacia adentro: 1.5 px en `sm` e `icon`, 2 px en `default`, 2.5 px en `lg`. Intensidad 1, sin halo. Más de 2.5 px se lee como marco.
+- Una acción con anillo por vista. Si un primario se repite por fila usar `metal={false}`: mismo relleno, contorno estático. `floating`, `outline`, `secondary` y `ghost` no llevan metal.
+- `silver` en producto; `chromatic` sólo en la landing.
+
+**Card (`Card`, `BeamBorder`, `BeamOverlay`)**
+
+- `.beam-ring` es el borde de la tarjeta: 1 px, hereda el radio y elimina el borde del padre. No sumar otro borde ni resplandor.
+- Luz monocroma: tinta en claro, blanco en oscuro. Se mueve con `transform`, sin repintar.
+- Sólo se animan tarjetas visibles: máximo 3 en pantallas táctiles y 6 con puntero fino. Las demás conservan el mismo contorno estático. Con movimiento reducido no se anima ninguna.
+
+**Shell móvil:** una sola barra inferior. Feedback y Agente viven en “Más”; la campana, en la cabecera. Nada fijo puede exceder el ancho de la pantalla.
+
 ## 6. Tipografía, espacio y geometría
 
 - Geist Sans para interfaz; Geist Mono sólo para identificadores técnicos. Horas y métricas usan números tabulares.
@@ -105,8 +125,8 @@ En móvil: hasta cuatro destinos frecuentes y “Más”. Barra flotante con saf
 
 | Componente               | Contrato                                                                                                                                                                                                                                      |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Button                   | Burbuja clara translúcida con texto oscuro en tema claro; burbuja grafito con texto claro en oscuro. La acción primaria gana luz, contorno y peso. Secundario más discreto; ghost para acciones terciarias. Presión inmediata y foco visible. |
-| Card                     | Perímetro de material con luz interior, borde tenue y volumen contenido. Base de lectura estable para datos clínicos. Sólo las tarjetas accionables cambian al hover.                                                                         |
+| Button | Primario: relleno metal cepillado (plata en claro, grafito en oscuro), anillo liquid metal como único contorno y texto semibold. Secundario: vidrio simple, sin anillo. Ghost: terciario. Deshabilitado: plano, sin anillo ni brillo. Reglas en §5.1. |
+| Card | Papel estable con un solo contorno: el border beam reemplaza al borde y recorre el radio real, sin color ni halo exterior. Reglas en §5.1. Sólo las tarjetas accionables cambian al hover. |
 | Input / Textarea         | Etiqueta persistente, fondo sólido, error asociado al campo, ayuda breve; 16 px en móvil para evitar zoom involuntario.                                                                                                                       |
 | Select / Combobox        | Búsqueda cuando la lista lo requiere, selección clara, estado vacío útil y teclado completo.                                                                                                                                                  |
 | Tabs / Segmented control | Pista de vidrio y thumb elevado translúcido, siguiendo la referencia clara del usuario. Sustituir la selección negra del prototipo. Usar roles y navegación del primitive.                                                                    |

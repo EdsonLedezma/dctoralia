@@ -1,3 +1,5 @@
+import type { PatientAccess } from "./patient-access-dialog";
+
 export type DailyAppointment = {
   id: string;
   time: string;
@@ -17,6 +19,7 @@ export type DailyAppointment = {
     name: string;
     phone?: string;
   };
+  patientAccess?: PatientAccess | null;
   service: {
     id: string;
     name: string;

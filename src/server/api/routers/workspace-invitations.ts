@@ -8,6 +8,7 @@ import {
   canManageWorkspace,
 } from "~/server/domain/subscriptions/workspace-policy";
 import {
+  effectiveSubscriptionStatus,
   hasWorkspaceAccess,
   resolveSubscriptionEntitlements,
 } from "~/server/domain/subscriptions/subscription-plan";
@@ -270,6 +271,7 @@ export const workspaceInvitationsRouter = createTRPCRouter({
                     plan: true,
                     doctorSeatCount: true,
                     status: true,
+                    trialEndsAt: true,
                     monthlyPriceMxn: true,
                     includedMessagingMxn: true,
                     messagingOverageAllowed: true,
@@ -325,7 +327,10 @@ export const workspaceInvitationsRouter = createTRPCRouter({
         const plan = resolveSubscriptionEntitlements(
           invitation.clinic.subscription,
         );
-        if (!hasWorkspaceAccess(invitation.clinic.subscription.status)) {
+        const subscriptionStatus = effectiveSubscriptionStatus(
+          invitation.clinic.subscription,
+        );
+        if (!hasWorkspaceAccess(subscriptionStatus)) {
           return trpcFailure(
             "WORKSPACE_INACTIVE",
             "La suscripción del workspace no está activa",
@@ -360,7 +365,7 @@ export const workspaceInvitationsRouter = createTRPCRouter({
           !canJoinDoctorWorkspace({
             platformRole: ctx.session.user.role,
             membershipRole: "DOCTOR",
-            subscriptionStatus: invitation.clinic.subscription.status,
+            subscriptionStatus,
             plan,
             currentDoctorCount: doctorCount,
             currentLocationCount: 0,

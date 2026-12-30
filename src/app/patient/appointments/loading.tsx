@@ -1,23 +1,17 @@
+import { Skeleton } from "~/components/ui/skeleton";
+
 export default function Loading() {
   return (
-    <div className="bg-background min-h-screen p-6 sm:p-8" aria-busy="true">
-      <div className="mx-auto max-w-6xl animate-pulse space-y-6">
-        <div className="border-border space-y-3 border-b pb-6">
-          <div className="h-3 w-28 rounded bg-[#ebebeb]" />
-          <div className="h-8 w-52 rounded bg-[#ebebeb]" />
-          <div className="h-4 w-96 max-w-full rounded bg-[#ebebeb]" />
+    <div className="bg-background min-h-dvh px-4 pt-5 sm:px-8 sm:pt-8">
+      <div role="status" className="mx-auto max-w-3xl space-y-5">
+        <span className="sr-only">Cargando tus citas…</span>
+        <div className="flex min-h-11 items-center justify-between">
+          <Skeleton className="h-7 w-32" />
+          <Skeleton className="h-11 w-32 rounded-full" />
         </div>
-        <div className="grid gap-4 md:grid-cols-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div
-              key={index}
-              className="border-border bg-card h-24 rounded-lg border"
-            />
-          ))}
-        </div>
-        <div className="border-border bg-card h-96 rounded-lg border" />
+        <Skeleton className="h-13 rounded-full" />
+        <Skeleton className="h-[17.5rem] rounded-3xl" />
       </div>
-      <span className="sr-only">Cargando tus citas</span>
     </div>
   );
 }

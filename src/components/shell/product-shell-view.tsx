@@ -1,7 +1,7 @@
 "use client";
 
 import { NotificationBell } from "~/components/notifications/notification-bell";
-import { WorkspaceDock } from "./workspace-dock";
+import { WorkspaceDock, WorkspaceMobileTools } from "./workspace-dock";
 import { NavigationRefraction } from "~/components/liquid-glass/navigation-refraction";
 import { DopilotBrand } from "~/components/brand/dopilot-brand";
 import { useEffect, useRef, useState } from "react";
@@ -177,6 +177,7 @@ function MobileNavLink({
     "/dashboard/follow-ups": "Seguimiento",
     "/patient/appointments": "Citas",
     "/patient/doctors": "Buscar",
+    "/patient/studies": "Estudios",
     "/patient/medical-history": "Historial",
   };
 
@@ -184,7 +185,7 @@ function MobileNavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`focus-visible:ring-ring active:bg-accent flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full px-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${active ? "glass-bubble text-foreground" : "text-muted-foreground"}`}
+      className={`focus-visible:ring-ring active:bg-accent flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[11px] font-medium tracking-tight transition-colors focus-visible:ring-2 focus-visible:outline-none ${active ? "glass-bubble text-foreground" : "text-muted-foreground"}`}
     >
       <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.8} />
       <span className="max-w-full truncate">
@@ -665,16 +666,17 @@ export function ProductShellView({
                 );
               })}
             </nav>
+            <WorkspaceMobileTools role={role} isReceptionist={isReceptionist} />
           </DialogContent>
         </Dialog>
         <nav
-          className="fixed right-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-3 z-40 md:hidden"
+          className="mobile-tab-bar fixed right-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-3 z-40 md:hidden"
           aria-label="Navegación móvil"
         >
           <GlassSurface
             backdrop="content"
             className="mobile-nav-surface"
-            contentClassName="flex gap-1 p-1.5"
+            contentClassName="flex p-1.5"
           >
             {primaryMobileItems.map((item) => (
               <MobileNavLink key={item.href} item={item} pathname={pathname} />
@@ -682,7 +684,7 @@ export function ProductShellView({
             <button
               type="button"
               onClick={() => setMoreNavOpen(true)}
-              className={`focus-visible:ring-ring active:bg-accent flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full px-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${moreNavOpen || secondaryMobileItems.some((item) => isActive(pathname, item.href)) ? "glass-bubble text-foreground" : "text-muted-foreground"}`}
+              className={`focus-visible:ring-ring active:bg-accent flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[11px] font-medium tracking-tight transition-colors focus-visible:ring-2 focus-visible:outline-none ${moreNavOpen || secondaryMobileItems.some((item) => isActive(pathname, item.href)) ? "glass-bubble text-foreground" : "text-muted-foreground"}`}
               aria-haspopup="dialog"
               aria-expanded={moreNavOpen}
             >

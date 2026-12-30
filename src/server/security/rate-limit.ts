@@ -8,6 +8,7 @@ import { env } from "~/env";
 const policies = {
   credentials: { requests: 20, window: "15 m" },
   registration: { requests: 8, window: "1 h" },
+  passwordReset: { requests: 10, window: "1 h" },
   publicDoctorDirectory: { requests: 60, window: "1 m" },
   uploads: { requests: 60, window: "1 h" },
   uploadsPerUser: { requests: 20, window: "1 h" },

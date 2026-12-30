@@ -25,6 +25,8 @@ import {
   Pill,
 } from "lucide-react";
 
+import { BasicHistoryPanel } from "~/components/clinical/basic-history-panel";
+import { PatientDetailsPanel } from "~/components/clinical/patient-details-panel";
 import { ClinicalHistoryPanel } from "~/components/clinical/clinical-history-panel";
 import { ConsentPanel } from "~/components/clinical/consent-panel";
 import {
@@ -580,7 +582,7 @@ export function ClinicalPatientView({
                 </h1>
                 <p className="text-muted-foreground mt-2 text-sm">
                   {result.patient.birthDate
-                    ? `Nacimiento ${new Intl.DateTimeFormat("es-MX", { dateStyle: "long" }).format(new Date(result.patient.birthDate))}`
+                    ? `Nacimiento ${new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: "UTC" }).format(new Date(result.patient.birthDate))}`
                     : "Fecha de nacimiento no registrada"}
                   {result.patient.gender ? ` · ${result.patient.gender}` : ""}
                 </p>
@@ -616,6 +618,15 @@ export function ClinicalPatientView({
                 </span>
               </div>
             </header>
+            <PatientDetailsPanel
+              key={`details-${patientId}`}
+              patient={result.patient}
+              doctorId={result.doctorId}
+            />
+            <BasicHistoryPanel
+              key={`basic-${patientId}`}
+              patientId={patientId}
+            />
             <ClinicalHistoryPanel key={patientId} patientId={patientId} />
             <ConsentPanel
               key={`consents-${patientId}`}
@@ -944,6 +955,7 @@ export function ClinicalPatientView({
                               </Button>
                             )}
                             <Button
+                              metal={false}
                               type="submit"
                               className="h-9"
                               disabled={
@@ -1721,54 +1733,6 @@ export function ClinicalPatientView({
                       <Activity className="mr-1.5 h-4 w-4" /> Guardar medición
                     </Button>
                   </form>
-                </section>
-
-                <section className="border-border bg-background rounded-lg border p-5">
-                  <p className="text-foreground text-xs font-medium">
-                    Antecedentes informados por el paciente
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    Esta ficha es independiente de las notas profesionales.
-                    {result.medicalHistoryAccess
-                      ? "Última actualización: "
-                      : "El paciente no ha autorizado compartir estos antecedentes con este consultorio."}
-                    {result.patient.medicalHistory
-                      ? formatDate(result.patient.medicalHistory.lastUpdated)
-                      : result.medicalHistoryAccess
-                        ? "sin registro"
-                        : ""}
-                    {result.medicalHistoryAccess ? "." : null}
-                  </p>
-                  {result.patient.medicalHistory ? (
-                    <div className="text-muted-foreground mt-3 space-y-2 text-xs leading-5">
-                      <p>
-                        <strong className="text-foreground font-medium">
-                          Alergias:
-                        </strong>{" "}
-                        {result.patient.medicalHistory.allergies.join(", ") ||
-                          "No informadas"}
-                      </p>
-                      <p>
-                        <strong className="text-foreground font-medium">
-                          Medicamentos:
-                        </strong>{" "}
-                        {result.patient.medicalHistory.medications.join(", ") ||
-                          "No informados"}
-                      </p>
-                      <p>
-                        <strong className="text-foreground font-medium">
-                          Padecimientos:
-                        </strong>{" "}
-                        {result.patient.medicalHistory.chronicDiseases.join(
-                          ", ",
-                        ) || "No informados"}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-muted-foreground mt-3 text-xs">
-                      No hay antecedentes capturados.
-                    </p>
-                  )}
                 </section>
               </aside>
             </section>

@@ -4,6 +4,7 @@ import { type Metadata, type Viewport } from "next";
 import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { ThemeColorSync } from "~/components/ui/theme-color-sync";
 import Providers from "~/components/providers/Providers";
 import { auth } from "~/server/auth";
 
@@ -20,8 +21,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#050505" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#101012" },
   ],
 };
 
@@ -52,6 +53,7 @@ export default async function RootLayout({
           {themeBootstrap}
         </Script>
         <Providers session={session}>{children}</Providers>
+        <ThemeColorSync />
         <AppAnalytics />
       </body>
     </html>

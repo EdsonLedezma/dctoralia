@@ -17,7 +17,7 @@ const enterpriseContext: WorkspacePolicyContext = {
   membershipRole: "OWNER",
   subscriptionStatus: "ACTIVE",
   plan: SUBSCRIPTION_PLANS.ENTERPRISE,
-  currentDoctorCount: 12,
+  currentDoctorCount: 2,
   currentLocationCount: 3,
 };
 
@@ -27,6 +27,13 @@ describe("workspace subscription policy", () => {
     expect(canInviteDoctor(enterpriseContext)).toBe(true);
     expect(canJoinDoctorWorkspace(enterpriseContext)).toBe(true);
     expect(canCreateLocation(enterpriseContext)).toBe(true);
+  });
+
+  it("stops at the three doctors included in Enterprise", () => {
+    const full = { ...enterpriseContext, currentDoctorCount: 3 };
+    expect(canInviteDoctor(full)).toBe(false);
+    expect(canJoinDoctorWorkspace(full)).toBe(false);
+    expect(canCreateLocation(full)).toBe(true);
   });
 
   it("keeps Pro limited to one doctor and one location", () => {

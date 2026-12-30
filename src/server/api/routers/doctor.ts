@@ -8,7 +8,14 @@ import { z } from "zod";
 import type { Prisma, PrismaClient, Role } from "@prisma/client";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 import { checkDoctorWithSep, resetLicenseReview } from "~/server/domain/doctor-verification/sep-review";
+import { sessionPatientUserId } from "~/server/domain/booking/booking-patient";
+import { bookableDoctorScope } from "~/server/domain/patients/relationship";
 import { recordClinicalRead } from "~/server/domain/clinical/audit";
+import { readPatientProfile } from "~/server/domain/patients/medical-history-access";
+import {
+  portalStatus,
+  portalStatusSelect,
+} from "~/server/domain/patients/portal-status";
 import {
   patientClinicalScope,
   resolveClinicalActor,
@@ -153,7 +160,8 @@ export const useDoctor = createTRPCRouter({
           reviews: { select: { rating: true } },
         },
         orderBy: { createdAt: "desc" },
-        take: 100,
+        // The directory filters in the browser, so it needs every doctor.
+        take: 500,
       });
       const externalBusy = await getExternalBusyBlocks(
         ctx.db,
@@ -231,7 +239,7 @@ export const useDoctor = createTRPCRouter({
       // Mostrar doctores activos con servicios activos y horarios activos
       const doctors = await ctx.db.doctor.findMany({
         where: {
-          licenseVerificationStatus: "VERIFIED",
+          ...bookableDoctorScope(sessionPatientUserId(ctx.session)),
           services: { some: { isActive: true, ...offeredModalities() } },
           schedules: { some: { isActive: true } },
         },
@@ -329,8 +337,11 @@ export const useDoctor = createTRPCRouter({
     .input(z.object({ id: z.string().cuid() }))
     .query(async ({ input, ctx }) => {
       try {
-        const doctor = await ctx.db.doctor.findUnique({
-          where: { id: input.id, licenseVerificationStatus: "VERIFIED" },
+        const doctor = await ctx.db.doctor.findFirst({
+          where: {
+            id: input.id,
+            ...bookableDoctorScope(sessionPatientUserId(ctx.session)),
+          },
           select: {
             id: true,
             specialty: true,
@@ -713,7 +724,10 @@ export const useDoctor = createTRPCRouter({
             ],
           },
           include: {
-            user: { select: { name: true, email: true, image: true } },
+            user: {
+              select: { name: true, email: true, image: true, isGuest: true },
+            },
+            ...portalStatusSelect(actor),
             appointments: {
               where: {
                 doctorId: actor.doctorId,
@@ -732,7 +746,22 @@ export const useDoctor = createTRPCRouter({
           resourceId: actor.clinicId,
         });
 
-        return trpcSuccess(patients, "Mis pacientes");
+        return trpcSuccess(
+          patients.map((patient) => {
+            const {
+              accountLink: _link,
+              doctorPatients: _doctors,
+              portalInvitations: _invitations,
+              ...entry
+            } = patient;
+            return {
+              ...entry,
+              ...portalStatus(patient, actor.doctorId),
+              doctorId: actor.doctorId,
+            };
+          }),
+          "Mis pacientes",
+        );
       } catch {
         return trpcFailure("INTERNAL_ERROR", "Error al obtener pacientes", 500);
       }
@@ -789,28 +818,10 @@ export const useDoctor = createTRPCRouter({
           );
         }
 
-        const consent = await ctx.db.medicalHistoryConsent.findUnique({
-          where: {
-            patientId_clinicId: {
-              patientId: patient.id,
-              clinicId: actor.clinicId,
-            },
-          },
-          select: { status: true },
+        const { profile: medicalHistory } = await readPatientProfile(ctx.db, {
+          patientId: patient.id,
+          clinicId: actor.clinicId,
         });
-        const medicalHistory =
-          consent?.status === "GRANTED"
-            ? await ctx.db.medicalHistory.findUnique({
-                where: { patientId: patient.id },
-                select: {
-                  bloodType: true,
-                  allergies: true,
-                  medications: true,
-                  chronicDiseases: true,
-                  lastUpdated: true,
-                },
-              })
-            : null;
         await recordClinicalRead(ctx.db, actor, {
           resourceType: "PATIENT_HISTORY",
           resourceId: patient.id,

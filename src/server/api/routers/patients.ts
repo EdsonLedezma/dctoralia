@@ -14,10 +14,14 @@ import { recordClinicalRead } from "~/server/domain/clinical/audit";
 import { scheduleAppointmentReminders } from "~/server/domain/messaging/appointment-reminders";
 import { scheduleFollowUpReminder } from "~/server/domain/messaging/follow-up-reminders";
 
+import { patientProfileData } from "~/server/domain/patients/create-profile";
+import { accountClinicScope } from "~/server/domain/patients/medical-history-access";
 import {
-  clinicPatientData,
-  patientProfileData,
-} from "~/server/domain/patients/create-profile";
+  accountMessagingClinicScope,
+  clinicFichaScope,
+} from "~/server/domain/patients/message-consent";
+import { accountPatientScope } from "~/server/domain/patients/relationship";
+import { patientStaffProcedures } from "./patients-staff";
 
 const medicalHistorySharingPolicyVersion = "medical-history-sharing-v1";
 
@@ -28,8 +32,14 @@ function actorFromSession(sessionUser: {
   return { id: sessionUser.id, role: sessionUser.role } as const;
 }
 
+const consentActive = (
+  consent: { consentedAt: Date | null; revokedAt: Date | null } | undefined,
+) => !!consent?.consentedAt && !consent.revokedAt;
+
 export const usePatients = createTRPCRouter({
-  // Crear paciente
+  ...patientStaffProcedures,
+
+  // Alta con una cuenta existente (administración). Los doctores usan register.
   create: protectedProcedure
     .input(
       z.object({
@@ -41,22 +51,11 @@ export const usePatients = createTRPCRouter({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      if (
-        ctx.session.user.role !== "DOCTOR" &&
-        ctx.session.user.role !== "ADMIN"
-      ) {
+      if (ctx.session.user.role !== "ADMIN") {
         return trpcFailure(
           "FORBIDDEN",
-          "Sólo doctores o administradores pueden crear pacientes",
+          "Sólo los administradores pueden crear perfiles para una cuenta",
           403,
-        );
-      }
-      const workspace = await ctx.getWorkspace();
-      if (ctx.session.user.role === "DOCTOR" && !workspace) {
-        return trpcFailure(
-          "WORKSPACE_REQUIRED",
-          "Selecciona o configura un consultorio para agregar pacientes al seguimiento.",
-          400,
         );
       }
       try {
@@ -79,20 +78,8 @@ export const usePatients = createTRPCRouter({
           );
         }
 
-        const newPatient = await ctx.db.$transaction(async (tx) => {
-          const patient = await tx.patient.create({
-            data: patientProfileData(input),
-          });
-          if (workspace) {
-            await tx.clinicPatient.create({
-              data: clinicPatientData({
-                clinicId: workspace.clinicId,
-                patientId: patient.id,
-                addedByUserId: ctx.session.user.id,
-              }),
-            });
-          }
-          return patient;
+        const newPatient = await ctx.db.patient.create({
+          data: patientProfileData(input),
         });
         return trpcSuccess(newPatient, "Paciente creado correctamente", 201);
       } catch {
@@ -134,22 +121,22 @@ export const usePatients = createTRPCRouter({
         insuranceProvider: z.string().max(120).optional(),
         insuranceNumber: z.string().max(80).optional(),
         notes: z.string().optional(),
+        /** Version the form was opened with; omit it to save without comparing. */
+        lastUpdated: z.date().nullable().optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const actor = actorFromSession(ctx.session.user);
-      const ownershipScope = patientSelfScopeForActor(actor);
-      if (!ownershipScope) {
+      if (ctx.session.user.role !== "PATIENT") {
         return trpcFailure(
           "FORBIDDEN",
-          "Sólo el paciente o un administrador puede editar el historial",
+          "Sólo el paciente puede editar su perfil de salud",
           403,
         );
       }
 
       try {
         const patient = await ctx.db.patient.findFirst({
-          where: { id: input.patientId, ...ownershipScope },
+          where: { id: input.patientId, userId: ctx.session.user.id },
           select: { id: true },
         });
         if (!patient) {
@@ -160,45 +147,61 @@ export const usePatients = createTRPCRouter({
           );
         }
 
-        const history = await ctx.db.medicalHistory.upsert({
-          where: { patientId: patient.id },
-          update: {
-            bloodType: input.bloodType,
-            allergies: input.allergies,
-            medications: input.medications,
-            chronicDiseases: input.chronicDiseases,
-            surgeries: input.surgeries,
-            immunizations: input.immunizations,
-            healthStatus: input.healthStatus,
-            height: input.height,
-            weight: input.weight,
-            emergencyName: input.emergencyName,
-            emergencyPhone: input.emergencyPhone,
-            emergencyRelation: input.emergencyRelation,
-            insuranceProvider: input.insuranceProvider,
-            insuranceNumber: input.insuranceNumber,
-            notes: input.notes,
-            lastUpdated: new Date(),
-          },
-          create: {
-            patientId: patient.id,
-            bloodType: input.bloodType,
-            allergies: input.allergies,
-            medications: input.medications,
-            chronicDiseases: input.chronicDiseases,
-            surgeries: input.surgeries,
-            immunizations: input.immunizations,
-            healthStatus: input.healthStatus ?? "HEALTHY",
-            height: input.height,
-            weight: input.weight,
-            emergencyName: input.emergencyName,
-            emergencyPhone: input.emergencyPhone,
-            emergencyRelation: input.emergencyRelation,
-            insuranceProvider: input.insuranceProvider,
-            insuranceNumber: input.insuranceNumber,
-            notes: input.notes,
-          },
+        const history = await ctx.db.$transaction(async (tx) => {
+          if (input.lastUpdated !== undefined) {
+            const current = await tx.medicalHistory.findUnique({
+              where: { patientId: patient.id },
+              select: { lastUpdated: true },
+            });
+            if (current?.lastUpdated.getTime() !== input.lastUpdated?.getTime())
+              return null;
+          }
+          return tx.medicalHistory.upsert({
+            where: { patientId: patient.id },
+            update: {
+              bloodType: input.bloodType,
+              allergies: input.allergies,
+              medications: input.medications,
+              chronicDiseases: input.chronicDiseases,
+              surgeries: input.surgeries,
+              immunizations: input.immunizations,
+              healthStatus: input.healthStatus,
+              height: input.height,
+              weight: input.weight,
+              emergencyName: input.emergencyName,
+              emergencyPhone: input.emergencyPhone,
+              emergencyRelation: input.emergencyRelation,
+              insuranceProvider: input.insuranceProvider,
+              insuranceNumber: input.insuranceNumber,
+              notes: input.notes,
+              lastUpdated: new Date(),
+            },
+            create: {
+              patientId: patient.id,
+              bloodType: input.bloodType,
+              allergies: input.allergies,
+              medications: input.medications,
+              chronicDiseases: input.chronicDiseases,
+              surgeries: input.surgeries,
+              immunizations: input.immunizations,
+              healthStatus: input.healthStatus ?? "HEALTHY",
+              height: input.height,
+              weight: input.weight,
+              emergencyName: input.emergencyName,
+              emergencyPhone: input.emergencyPhone,
+              emergencyRelation: input.emergencyRelation,
+              insuranceProvider: input.insuranceProvider,
+              insuranceNumber: input.insuranceNumber,
+              notes: input.notes,
+            },
+          });
         });
+        if (!history)
+          return trpcFailure(
+            "CONFLICT",
+            "Tu historial cambió mientras lo editabas. Revisa la versión actual antes de guardar.",
+            409,
+          );
         return trpcSuccess(history, "Historial médico guardado");
       } catch {
         return trpcFailure(
@@ -236,8 +239,9 @@ export const usePatients = createTRPCRouter({
           );
         }
 
-        const history = await ctx.db.medicalHistory.findUnique({
-          where: { patientId: patient.id },
+        // Every linked ficha shows the one profile kept in the account.
+        const history = await ctx.db.medicalHistory.findFirst({
+          where: { patient: { userId: actor.id } },
         });
         return trpcSuccess(history, "Historial médico");
       } catch {
@@ -264,43 +268,27 @@ export const usePatients = createTRPCRouter({
     if (!patient)
       return trpcFailure("PATIENT_NOT_FOUND", "Perfil no encontrado", 404);
 
-    const [clinics, consents] = await Promise.all([
-      ctx.db.clinic.findMany({
-        where: {
-          OR: [
-            {
-              patientMemberships: {
-                some: { patientId: patient.id, status: "ACTIVE" },
-              },
-            },
-            { patients: { some: { id: patient.id } } },
-            { appointments: { some: { patientId: patient.id } } },
-          ],
+    const clinics = await ctx.db.clinic.findMany({
+      where: accountClinicScope(ctx.session.user.id),
+      select: {
+        id: true,
+        name: true,
+        medicalHistoryConsents: {
+          where: { patient: accountPatientScope(ctx.session.user.id) },
+          select: { status: true, grantedAt: true, revokedAt: true },
+          orderBy: { updatedAt: "desc" },
         },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      }),
-      ctx.db.medicalHistoryConsent.findMany({
-        where: { patientId: patient.id },
-        select: {
-          clinicId: true,
-          status: true,
-          grantedAt: true,
-          revokedAt: true,
-        },
-      }),
-    ]);
-    const consentByClinic = new Map(
-      consents.map((consent) => [consent.clinicId, consent]),
-    );
+      },
+      orderBy: { name: "asc" },
+    });
     return trpcSuccess(
-      clinics.map((clinic) => {
-        const consent = consentByClinic.get(clinic.id);
+      clinics.map(({ medicalHistoryConsents: consents, ...clinic }) => {
+        const revoked = consents.find(({ status }) => status === "REVOKED");
         return {
           ...clinic,
-          isGranted: consent?.status === "GRANTED",
-          grantedAt: consent?.grantedAt ?? null,
-          revokedAt: consent?.revokedAt ?? null,
+          isGranted: !revoked,
+          grantedAt: consents[0]?.grantedAt ?? null,
+          revokedAt: revoked?.revokedAt ?? null,
         };
       }),
       "Permisos para compartir antecedentes",
@@ -328,15 +316,9 @@ export const usePatients = createTRPCRouter({
         const consent = await ctx.db.$transaction(async (tx) => {
           const clinicAccess = await tx.clinic.findFirst({
             where: {
-              id: input.clinicId,
-              OR: [
-                {
-                  patientMemberships: {
-                    some: { patientId: patient.id, status: "ACTIVE" },
-                  },
-                },
-                { patients: { some: { id: patient.id } } },
-                { appointments: { some: { patientId: patient.id } } },
+              AND: [
+                { id: input.clinicId },
+                accountClinicScope(ctx.session.user.id),
               ],
             },
             select: { id: true },
@@ -352,9 +334,25 @@ export const usePatients = createTRPCRouter({
             },
           });
           const desiredStatus = input.granted ? "GRANTED" : "REVOKED";
-          if (existing?.status === desiredStatus) return existing;
-
           const now = new Date();
+          // Fichas linked to the account may hold an older answer.
+          const others = await tx.medicalHistoryConsent.updateMany({
+            where: {
+              clinicId: input.clinicId,
+              patientId: { not: patient.id },
+              patient: accountPatientScope(ctx.session.user.id),
+              status: { not: desiredStatus },
+            },
+            data: {
+              status: desiredStatus,
+              policyVersion: medicalHistorySharingPolicyVersion,
+              ...(input.granted ? { grantedAt: now } : {}),
+              revokedAt: input.granted ? null : now,
+            },
+          });
+          if (existing?.status === desiredStatus && !others.count)
+            return existing;
+
           const updated = await tx.medicalHistoryConsent.upsert({
             where: {
               patientId_clinicId: {
@@ -423,31 +421,15 @@ export const usePatients = createTRPCRouter({
         403,
       );
     }
-    const patient = await ctx.db.patient.findUnique({
-      where: { userId: ctx.session.user.id },
-      select: { id: true },
-    });
-    if (!patient)
-      return trpcFailure("PATIENT_NOT_FOUND", "Perfil no encontrado", 404);
+    const userId = ctx.session.user.id;
     const [clinics, consents] = await Promise.all([
       ctx.db.clinic.findMany({
-        where: {
-          OR: [
-            {
-              patientMemberships: {
-                some: { patientId: patient.id, status: "ACTIVE" },
-              },
-            },
-            { patients: { some: { id: patient.id } } },
-            { appointments: { some: { patientId: patient.id } } },
-            { waitlistEntries: { some: { patientId: patient.id } } },
-          ],
-        },
+        where: accountMessagingClinicScope(userId),
         select: { id: true, name: true },
         orderBy: { name: "asc" },
       }),
       ctx.db.patientMessageConsent.findMany({
-        where: { patientId: patient.id },
+        where: { patient: accountPatientScope(userId) },
         select: {
           clinicId: true,
           channel: true,
@@ -455,14 +437,9 @@ export const usePatients = createTRPCRouter({
           consentedAt: true,
           revokedAt: true,
         },
+        orderBy: { updatedAt: "asc" },
       }),
     ]);
-    const consentByKey = new Map(
-      consents.map((consent) => [
-        `${consent.clinicId}:${consent.channel}:${consent.purpose}`,
-        consent,
-      ]),
-    );
     return trpcSuccess(
       clinics.map((clinic) => ({
         ...clinic,
@@ -475,12 +452,17 @@ export const usePatients = createTRPCRouter({
               "WAITLIST_OFFER",
             ] as const
           ).map((purpose) => {
-            const consent = consentByKey.get(
-              `${clinic.id}:${channel}:${purpose}`,
+            // Any ficha that still receives messages counts as turned on.
+            const matches = consents.filter(
+              (consent) =>
+                consent.clinicId === clinic.id &&
+                consent.channel === channel &&
+                consent.purpose === purpose,
             );
+            const consent = matches.find(consentActive) ?? matches.at(-1);
             return {
               purpose,
-              enabled: !!consent?.consentedAt && !consent.revokedAt,
+              enabled: consentActive(consent),
               updatedAt: consent?.revokedAt ?? consent?.consentedAt ?? null,
             };
           }),
@@ -511,75 +493,70 @@ export const usePatients = createTRPCRouter({
           403,
         );
       }
-      const patient = await ctx.db.patient.findUnique({
-        where: { userId: ctx.session.user.id },
-        select: { id: true },
-      });
-      if (!patient)
-        return trpcFailure("PATIENT_NOT_FOUND", "Perfil no encontrado", 404);
+      const userId = ctx.session.user.id;
 
       try {
         const result = await ctx.db.$transaction(async (tx) => {
-          const clinic = await tx.clinic.findFirst({
+          const consentKey = {
+            clinicId: input.clinicId,
+            channel: input.channel,
+            purpose: input.purpose,
+          };
+          const fichas = await tx.patient.findMany({
             where: {
-              id: input.clinicId,
-              OR: [
-                {
-                  patientMemberships: {
-                    some: { patientId: patient.id, status: "ACTIVE" },
-                  },
-                },
-                { patients: { some: { id: patient.id } } },
-                { appointments: { some: { patientId: patient.id } } },
-                { waitlistEntries: { some: { patientId: patient.id } } },
+              AND: [
+                accountPatientScope(userId),
+                clinicFichaScope(input.clinicId),
               ],
             },
-            select: { id: true },
-          });
-          if (!clinic) throw new Error("CLINIC_ACCESS_REQUIRED");
-          const key = {
-            patientId_clinicId_channel_purpose: {
-              patientId: patient.id,
-              clinicId: input.clinicId,
-              channel: input.channel,
-              purpose: input.purpose,
+            select: {
+              id: true,
+              patientMessageConsents: { where: consentKey },
             },
-          };
-          const existing = await tx.patientMessageConsent.findUnique({
-            where: key,
+            orderBy: { createdAt: "asc" },
           });
+          const [first] = fichas;
+          if (!first) throw new Error("CLINIC_ACCESS_REQUIRED");
+          const patientIds = fichas.map(({ id }) => id);
           const now = new Date();
-          if (input.enabled && existing?.consentedAt && !existing.revokedAt) {
-            return { enabled: true };
-          }
           if (
-            !input.enabled &&
-            (!existing?.consentedAt || existing.revokedAt)
-          ) {
-            return { enabled: false };
+            fichas.every(
+              ({ patientMessageConsents: [consent] }) =>
+                consentActive(consent) === input.enabled,
+            )
+          )
+            return { enabled: input.enabled };
+          // The answer applies to every ficha of the account in this clinic.
+          for (const {
+            id,
+            patientMessageConsents: [existing],
+          } of fichas) {
+            if (existing && consentActive(existing) === input.enabled) continue;
+            await tx.patientMessageConsent.upsert({
+              where: {
+                patientId_clinicId_channel_purpose: {
+                  patientId: id,
+                  ...consentKey,
+                },
+              },
+              create: {
+                patientId: id,
+                ...consentKey,
+                consentedAt: input.enabled ? now : null,
+                revokedAt: input.enabled ? null : now,
+              },
+              update: input.enabled
+                ? { consentedAt: now, revokedAt: null }
+                : { revokedAt: now },
+            });
           }
-          const preference = await tx.patientMessageConsent.upsert({
-            where: key,
-            create: {
-              patientId: patient.id,
-              clinicId: input.clinicId,
-              channel: input.channel,
-              purpose: input.purpose,
-              consentedAt: input.enabled ? now : null,
-              revokedAt: input.enabled ? null : now,
-            },
-            update: {
-              consentedAt: input.enabled ? now : existing?.consentedAt,
-              revokedAt: input.enabled ? null : now,
-            },
-          });
           await tx.clinicalAuditEvent.create({
             data: {
               clinicId: input.clinicId,
-              patientId: patient.id,
-              actorUserId: ctx.session.user.id,
+              patientId: first.id,
+              actorUserId: userId,
               resourceType: "PATIENT_MESSAGE_CONSENT",
-              resourceId: preference.id,
+              resourceId: first.id,
               action: input.enabled
                 ? `${input.purpose}_OPTED_IN`
                 : `${input.purpose}_OPTED_OUT`,
@@ -593,7 +570,7 @@ export const usePatients = createTRPCRouter({
                     await tx.waitlistOffer.findMany({
                       where: {
                         entry: {
-                          patientId: patient.id,
+                          patientId: { in: patientIds },
                           clinicId: input.clinicId,
                         },
                         status: "PENDING",
@@ -605,7 +582,7 @@ export const usePatients = createTRPCRouter({
                   ? (
                       await tx.appointment.findMany({
                         where: {
-                          patientId: patient.id,
+                          patientId: { in: patientIds },
                           clinicId: input.clinicId,
                           status: { in: ["PENDING", "CONFIRMED"] },
                         },
@@ -615,7 +592,7 @@ export const usePatients = createTRPCRouter({
                   : (
                       await tx.followUpTask.findMany({
                         where: {
-                          patientId: patient.id,
+                          patientId: { in: patientIds },
                           clinicId: input.clinicId,
                           status: { in: ["OPEN", "IN_PROGRESS"] },
                         },
@@ -646,7 +623,7 @@ export const usePatients = createTRPCRouter({
           } else if (input.purpose === "APPOINTMENT_REMINDER") {
             const appointments = await tx.appointment.findMany({
               where: {
-                patientId: patient.id,
+                patientId: { in: patientIds },
                 clinicId: input.clinicId,
                 status: { in: ["PENDING", "CONFIRMED"] },
                 date: {
@@ -681,7 +658,7 @@ export const usePatients = createTRPCRouter({
           } else {
             const tasks = await tx.followUpTask.findMany({
               where: {
-                patientId: patient.id,
+                patientId: { in: patientIds },
                 clinicId: input.clinicId,
                 status: { in: ["OPEN", "IN_PROGRESS"] },
                 dueAt: { gt: now },
@@ -757,6 +734,7 @@ export const usePatients = createTRPCRouter({
               ? patientClinicalScope(clinicalActor)
               : patientScopeForActor(actor)),
           },
+          include: { user: { select: { name: true, email: true } } },
         });
         if (!patient) {
           return trpcFailure(

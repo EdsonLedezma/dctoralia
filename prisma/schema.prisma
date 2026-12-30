@@ -81,7 +81,10 @@ model User {
 
   patientAccountLinks PatientAccountLink[]
 
-  editedClinicalHistories ClinicalHistory[]
+  editedClinicalHistories      ClinicalHistory[]
+  editedDoctorPatientHistories DoctorPatientHistory[]
+  addedDoctorPatients          DoctorPatient[]        @relation("DoctorPatientAdder")
+  passwordResetTokens          PasswordResetToken[]
 }
 
 /// Tenant boundary for a medical practice. Links on current operational
@@ -132,18 +135,20 @@ model Clinic {
   patientUploadGrants         PatientUploadGrant[]
   agendaAdministrators        AgendaAdministrator[]
 
-  clinicalHistories    ClinicalHistory[]
-  consentTemplates     ConsentTemplate[]
-  informedConsents     InformedConsent[]
-  noteTemplates        ClinicalNoteTemplate[]
-  quickPhrases         ClinicalQuickPhrase[]
-  waitlistEntries      WaitlistEntry[]
-  waitlistReleases     WaitlistRelease[]
-  documentSignatures   DocumentSignature[]
-  privacyNotices       ClinicPrivacyNotice[]
-  processorAcceptances ClinicProcessorAcceptance[]
-  arcoRequests         ClinicArcoRequest[]
-  arcoChallenges       ClinicArcoChallenge[]
+  clinicalHistories      ClinicalHistory[]
+  consentTemplates       ConsentTemplate[]
+  informedConsents       InformedConsent[]
+  noteTemplates          ClinicalNoteTemplate[]
+  quickPhrases           ClinicalQuickPhrase[]
+  waitlistEntries        WaitlistEntry[]
+  waitlistReleases       WaitlistRelease[]
+  documentSignatures     DocumentSignature[]
+  privacyNotices         ClinicPrivacyNotice[]
+  processorAcceptances   ClinicProcessorAcceptance[]
+  arcoRequests           ClinicArcoRequest[]
+  arcoChallenges         ClinicArcoChallenge[]
+  doctorPatients         DoctorPatient[]
+  doctorPatientHistories DoctorPatientHistory[]
 }
 
 /// One public doctor number routes to one verified Vapi DID in one clinic.
@@ -290,6 +295,10 @@ model ClinicSubscription {
   provider                 String?
   providerCustomerId       String?
   providerSubscriptionId   String?
+  /// Fin de la prueba gratuita local. Null cuando el estado viene del proveedor de pagos.
+  trialEndsAt              DateTime?
+  /// Fin original de los 15 días. No cambia al contratar; evita renovar la prueba.
+  freeTrialEndsAt          DateTime?
   currentPeriodStart       DateTime?
   currentPeriodEnd         DateTime?
   cancelAtPeriodEnd        Boolean            @default(false)
@@ -378,6 +387,8 @@ model Doctor {
   portalInvitations          PatientPortalInvitation[]
   patientUploadGrants        PatientUploadGrant[]
   agendaAdministrators       AgendaAdministrator[]
+  doctorPatients             DoctorPatient[]
+  patientHistories           DoctorPatientHistory[]
 
   informedConsents         InformedConsent[]
   noteTemplates            ClinicalNoteTemplate[]
@@ -406,15 +417,17 @@ model DoctorProfessionalProfile {
 }
 
 model Patient {
-  id        String    @id @default(cuid())
-  userId    String    @unique
-  phone     String
-  birthDate DateTime?
-  gender    String?
-  address   String?
-  clinicId  String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  phone        String
+  birthDate    DateTime?
+  gender       String?
+  address      String?
+  /// Correo de contacto de la ficha. No identifica una cuenta ni es único.
+  contactEmail String?
+  clinicId     String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   user                       User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   clinic                     Clinic?                     @relation("ClinicPatients", fields: [clinicId], references: [id], onDelete: SetNull)
@@ -444,6 +457,9 @@ model Patient {
 
   accountLink PatientAccountLink?
 
+  doctorPatients  DoctorPatient[]
+  doctorHistories DoctorPatientHistory[]
+
   clinicalHistories ClinicalHistory[]
   informedConsents  InformedConsent[]
   waitlistEntries   WaitlistEntry[]
@@ -471,6 +487,67 @@ model ClinicPatient {
   @@unique([clinicId, patientId])
   @@index([clinicId, status, updatedAt])
   @@index([patientId, status])
+}
+
+/// Un doctor decidió atender a esta persona como su paciente. Reservar en
+/// público no crea este vínculo; varios doctores pueden tener al mismo paciente.
+model DoctorPatient {
+  id            String   @id @default(cuid())
+  doctorId      String
+  patientId     String
+  clinicId      String
+  addedByUserId String?
+  createdAt     DateTime @default(now())
+
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  addedBy User?   @relation("DoctorPatientAdder", fields: [addedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([doctorId, patientId, clinicId])
+  @@index([patientId])
+  @@index([clinicId, doctorId])
+}
+
+/// Datos que un doctor registra sobre su paciente. Son solo de ese doctor:
+/// nunca modifican el perfil que llena el paciente (MedicalHistory).
+model DoctorPatientHistory {
+  id              String     @id @default(cuid())
+  doctorId        String
+  patientId       String
+  clinicId        String
+  bloodType       BloodType?
+  allergies       String[]
+  medications     String[]
+  chronicDiseases String[]
+  surgeries       String[]
+  immunizations   String[]
+  notes           String?
+  version         Int        @default(1)
+  updatedByUserId String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  doctor    Doctor  @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  clinic    Clinic  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  updatedBy User?   @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([doctorId, patientId, clinicId])
+  @@index([patientId])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 model Service {
@@ -1371,7 +1448,8 @@ model PatientPortalInvitation {
   patientId      String
   doctorId       String
   clinicId       String
-  encounterId    String    @unique
+  /// Null cuando el doctor invita desde la ficha, sin consulta firmada.
+  encounterId    String?   @unique
   tokenHash      String    @unique
   claimAttempts  Int       @default(0)
   recipientPhone String

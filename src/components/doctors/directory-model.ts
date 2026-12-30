@@ -78,6 +78,25 @@ export function doctorPrice(doctor: DirectoryDoctor) {
       .map((service) => Number(service.price)),
   );
 }
+/** Zero means the doctor has not published an amount, never "free". */
+export const priceLabel = (price: number) =>
+  Number.isFinite(price) && price > 0
+    ? `$${price.toLocaleString("es-MX")}`
+    : "Consultar precio";
+export const countLabel = (count: number, one: string, many: string) =>
+  `${count.toLocaleString("es-MX")} ${count === 1 ? one : many}`;
+/** Initials of the person, without the "Dr." or "Dra." title. */
+export function doctorInitials(name: string) {
+  const words = name.split(/\s+/).filter(Boolean);
+  const person = words.filter((word) => !/^dra?\.?$/i.test(word));
+  return (
+    (person.length ? person : words)
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join("")
+      .toUpperCase() || "DR"
+  );
+}
 export function filterDirectory(
   doctors: readonly DirectoryDoctor[],
   filters: DirectoryFilters,
@@ -125,7 +144,7 @@ export function filterDirectory(
 }
 
 export function nextAvailableLabel(slot: DirectoryDoctor["nextAvailable"]) {
-  if (!slot) return "Sin horarios publicados en el próximo mes";
+  if (!slot) return "Sin horarios este mes";
   const day = new Intl.DateTimeFormat("es-MX", {
     weekday: "short",
     day: "numeric",

@@ -66,7 +66,7 @@ const mockLine = {
   doctor: { clinicId: "clinic", userId: "doctor-user" },
   clinic: {
     timezone: "America/Mexico_City",
-    subscription: { status: "ACTIVE" as const, voiceAgentEnabled: true },
+    subscription: { status: "ACTIVE" as const, trialEndsAt: null, voiceAgentEnabled: true },
   },
 };
 describe("Vapi tool responses", () => {

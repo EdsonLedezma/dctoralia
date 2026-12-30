@@ -180,17 +180,12 @@ export function RegisterForm() {
     );
   return (
     <>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-sm leading-6">
         Registro para profesionales. Si eres paciente,{" "}
         <Link className="underline underline-offset-4" href="/doctores">
           agenda una consulta
         </Link>
         ; tu doctor te enviará el acceso al portal.
-      </p>
-      <p className="text-muted-foreground text-sm leading-6">
-        {role === "DOCTOR"
-          ? "Organiza tu consultorio y da continuidad a tus pacientes."
-          : "Encuentra atención y consulta tus próximas citas."}
       </p>
       {error && (
         <div
@@ -259,7 +254,7 @@ export function RegisterForm() {
                   aria-describedby={
                     message("specialty") ? "doctor-specialty-error" : undefined
                   }
-                  className="w-full min-w-0"
+                  className="h-11 w-full min-w-0"
                 >
                   <SelectValue placeholder="Selecciona" />
                 </SelectTrigger>
@@ -313,7 +308,8 @@ export function RegisterForm() {
         </RegistrationField>
         <Button
           type="submit"
-          className="w-full"
+          size="lg"
+          className="h-12 w-full text-base"
           disabled={isRegistering || !validation.isValid}
         >
           {isRegistering ? (

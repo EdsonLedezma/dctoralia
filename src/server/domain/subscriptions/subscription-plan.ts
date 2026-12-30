@@ -124,6 +124,68 @@ export function resolveSubscriptionEntitlements(
   };
 }
 
+export const TRIAL_DAYS = 15;
+
+export function trialEndFrom(now: Date): Date {
+  return new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60_000);
+}
+
+/** A local trial has an end date; once it passes the workspace behaves as unpaid. */
+export function effectiveSubscriptionStatus(
+  subscription: { status: SubscriptionStatus; trialEndsAt: Date | null },
+  now = new Date(),
+): SubscriptionStatus {
+  return subscription.status === "TRIALING" &&
+    subscription.trialEndsAt &&
+    subscription.trialEndsAt <= now
+    ? "PAUSED"
+    : subscription.status;
+}
+
+/** What billing shows: the status that applies now and the days left to try. */
+export function trialState(
+  subscription: { status: SubscriptionStatus; trialEndsAt: Date | null },
+  now = new Date(),
+) {
+  const { trialEndsAt } = subscription;
+  const status = effectiveSubscriptionStatus(subscription, now);
+  const onTrial = subscription.status === "TRIALING" && trialEndsAt !== null;
+  return {
+    status,
+    trialExpired: onTrial && status === "PAUSED",
+    trialDaysLeft: onTrial
+      ? Math.max(
+          0,
+          Math.ceil((trialEndsAt.getTime() - now.getTime()) / 86_400_000),
+        )
+      : null,
+  };
+}
+
+const HOUR = 60 * 60_000;
+
+/**
+ * When Stripe should start charging a clinic that subscribes during its free
+ * trial, in Unix seconds. Stripe needs at least 48 hours, so the last two days
+ * are rounded up in favor of the doctor, to a whole day so that retries match.
+ */
+export function firstChargeAt(
+  subscription: { status: SubscriptionStatus; trialEndsAt: Date | null },
+  now = new Date(),
+): number | undefined {
+  if (
+    !subscription.trialEndsAt ||
+    effectiveSubscriptionStatus(subscription, now) !== "TRIALING"
+  )
+    return undefined;
+  const day = 24 * HOUR;
+  const earliest = now.getTime() + 49 * HOUR;
+  const end = subscription.trialEndsAt.getTime();
+  return Math.floor(
+    (end >= earliest ? end : Math.ceil(earliest / day) * day) / 1000,
+  );
+}
+
 export function hasWorkspaceAccess(status: SubscriptionStatus): boolean {
   return status === "ACTIVE" || status === "TRIALING";
 }

@@ -107,6 +107,43 @@ export async function processStripeWebhook(
         })
       )
         return;
+      // An unfinished first payment is not a contract: the free trial goes on
+      // with its own plan and the owner can open Checkout again.
+      const unpaid = ["incomplete", "incomplete_expired"].includes(
+        subscription.status,
+      );
+      if (
+        unpaid &&
+        current.status === "TRIALING" &&
+        current.trialEndsAt &&
+        !current.providerSubscriptionId
+      ) {
+        if (subscription.status === "incomplete_expired")
+          await tx.clinicSubscription.update({
+            where: {
+              id: current.id,
+              billingLockToken: token,
+              billingLockUntil: { gt: new Date() },
+            },
+            data: {
+              checkoutSessionId: null,
+              checkoutAttempt: { increment: 1 },
+            },
+          });
+        await tx.billingWebhookEvent.create({
+          data: { id: event.id, eventType: event.type },
+        });
+        return;
+      }
+      // Cancelling before the first charge returns to the free trial.
+      // It ends on its original date, so repeating this never extends it.
+      const freeTrialEndsAt = current.freeTrialEndsAt;
+      const backToTrial =
+        status === "CANCELED" &&
+        subscription.trial_end !== null &&
+        subscription.trial_end * 1000 > Date.now() &&
+        freeTrialEndsAt !== null &&
+        freeTrialEndsAt > new Date();
       await tx.clinicSubscription.update({
         where: {
           id: current.id,
@@ -119,6 +156,7 @@ export async function processStripeWebhook(
           plan,
           doctorSeatCount,
           status,
+          trialEndsAt: null,
           monthlyPriceMxn:
             item.price.unit_amount !== null &&
             item.price.unit_amount % 100 === 0 &&
@@ -140,6 +178,22 @@ export async function processStripeWebhook(
           cancelAtPeriodEnd: subscription.cancel_at_period_end,
           ...(status === "CANCELED"
             ? { checkoutSessionId: null, checkoutAttempt: { increment: 1 } }
+            : {}),
+          ...(backToTrial
+            ? {
+                status: "TRIALING" as const,
+                trialEndsAt: freeTrialEndsAt,
+                plan: "PRO" as const,
+                doctorSeatCount: 1,
+                monthlyPriceMxn: getSubscriptionPlan("PRO").monthlyPriceMxn,
+                includedMessagingMxn:
+                  getSubscriptionPlan("PRO").includedMessagingMxn,
+                providerSubscriptionId: null,
+                currentPeriodStart: null,
+                currentPeriodEnd: null,
+                cancelAtPeriodEnd: false,
+                voiceAgentEnabled: false,
+              }
             : {}),
         },
       });

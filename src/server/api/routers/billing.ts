@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { BillingError } from "~/server/domain/subscriptions/billing-error";
 import { canManageBilling } from "~/server/domain/subscriptions/billing-policy";
+import { trialState } from "~/server/domain/subscriptions/subscription-plan";
 import {
   createBillingPortal,
   createCheckout,
@@ -80,6 +81,7 @@ export const billingRouter = createTRPCRouter({
           plan: true,
           doctorSeatCount: true,
           status: true,
+          trialEndsAt: true,
           monthlyPriceMxn: true,
           includedMessagingMxn: true,
           currentPeriodEnd: true,
@@ -99,6 +101,7 @@ export const billingRouter = createTRPCRouter({
       return trpcSuccess(
         {
           ...summary,
+          ...trialState(subscription),
           hasCustomer: !!providerCustomerId,
           hasSubscription: !!providerSubscriptionId,
         },

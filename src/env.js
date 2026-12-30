@@ -46,7 +46,9 @@ export const env = createEnv({
     // Optional closing instant; without it feedback stays open while enabled.
     VALIDATION_FEEDBACK_UNTIL: z.string().datetime().optional(),
     SENT_APPOINTMENT_CONFIRMATION_TEMPLATE: z.string().min(1).optional(),
+    SENT_BOOKING_RECEIVED_TEMPLATE: z.string().min(1).optional(),
     SENT_PORTAL_INVITATION_TEMPLATE: z.string().min(1).optional(),
+    SENT_PASSWORD_RESET_TEMPLATE: z.string().min(1).optional(),
     DEMO_MODE: z.enum(["true", "false"]).default("false"),
     SENT_API_KEY: z.string().min(1).optional(),
     SENT_PROFILE_ID: z.string().uuid().optional(),
@@ -136,8 +138,10 @@ export const env = createEnv({
     VALIDATION_FEEDBACK_UNTIL: process.env.VALIDATION_FEEDBACK_UNTIL,
     SENT_APPOINTMENT_CONFIRMATION_TEMPLATE:
       process.env.SENT_APPOINTMENT_CONFIRMATION_TEMPLATE,
+    SENT_BOOKING_RECEIVED_TEMPLATE: process.env.SENT_BOOKING_RECEIVED_TEMPLATE,
     SENT_PORTAL_INVITATION_TEMPLATE:
       process.env.SENT_PORTAL_INVITATION_TEMPLATE,
+    SENT_PASSWORD_RESET_TEMPLATE: process.env.SENT_PASSWORD_RESET_TEMPLATE,
     DEMO_MODE: process.env.DEMO_MODE,
     SENT_API_KEY: process.env.SENT_API_KEY,
     SENT_PROFILE_ID: process.env.SENT_PROFILE_ID,

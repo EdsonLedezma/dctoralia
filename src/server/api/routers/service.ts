@@ -12,6 +12,8 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { doctorOwnedServiceScope } from "~/server/domain/authorization/access-policy";
+import { sessionPatientUserId } from "~/server/domain/booking/booking-patient";
+import { bookableDoctorScope } from "~/server/domain/patients/relationship";
 import { validDeposit } from "~/server/domain/payments/deposit";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 
@@ -63,7 +65,7 @@ export const useService = createTRPCRouter({
             doctorId: input.doctorId,
             isActive: true,
             ...offeredModalities(),
-            doctor: { licenseVerificationStatus: "VERIFIED" },
+            doctor: bookableDoctorScope(sessionPatientUserId(ctx.session)),
           },
           orderBy: { name: "asc" },
           select: {
@@ -160,9 +162,7 @@ export const useService = createTRPCRouter({
         const service = await ctx.db.service.create({
           data: {
             doctorId: doctor.id,
-            ...(input.modality === "VIDEO"
-              ? { clinicId: doctor.clinicId }
-              : {}),
+            clinicId: doctor.clinicId,
             name: input.name,
             description: input.description,
             price: input.price,
@@ -333,7 +333,7 @@ export const useService = createTRPCRouter({
             priceCents,
             duration: input.duration,
             modality: input.modality,
-            ...(input.modality === "VIDEO" && !ownedService.clinicId
+            ...(!ownedService.clinicId
               ? { clinicId: ownedService.doctor.clinicId }
               : {}),
           },

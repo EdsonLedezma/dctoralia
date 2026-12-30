@@ -1,5 +1,6 @@
 import type { PrismaClient, SubscriptionPlan } from "@prisma/client";
 import { BillingError } from "~/server/domain/subscriptions/billing-error";
+import { firstChargeAt } from "~/server/domain/subscriptions/subscription-plan";
 import { withBillingLock } from "~/server/domain/subscriptions/billing-lock";
 import { billingPrices, billingReturnUrl, stripeClient } from "./stripe-client";
 
@@ -177,6 +178,8 @@ export async function createCheckout(
         "Stripe ya tiene una suscripción para este workspace. Espera la sincronización o revisa el portal.",
       );
     }
+    // Subscribing early never costs the doctor the days left in the free trial.
+    const trialEnd = firstChargeAt(local);
     const session = await stripe.checkout.sessions.create(
       {
         mode: "subscription",
@@ -189,6 +192,7 @@ export async function createCheckout(
           additionalDoctorSeats: String(additionalDoctorSeats),
         },
         subscription_data: {
+          ...(trialEnd ? { trial_end: trialEnd } : {}),
           metadata: {
             clinicId,
             plan,

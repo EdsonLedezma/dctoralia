@@ -49,7 +49,7 @@ La migración `20261223010000_doctor_license_verification` conserva visibles los
 ## Verificación de cédulas
 
 1. Registra un médico de prueba. El resumen del dashboard muestra el aviso y el enlace al registro de la SEP. Confirma que el perfil esté ausente de `/doctores`, que el enlace directo al perfil y la reserva no lo ofrezcan y que la línea de voz no admita solicitudes.
-2. Entra con una cuenta de confianza con rol global `ADMIN` y abre `/dashboard/admin/verificaciones`. La cuenta se provisiona por operación de base de datos y necesita iniciar sesión después de recibir el rol. La pantalla muestra las 50 solicitudes pendientes más antiguas y actualiza la lista tras cada revisión.
+2. Entra con una cuenta de confianza con rol global `ADMIN` y abre `/admin/verificaciones`. La cuenta se provisiona por operación de base de datos y necesita iniciar sesión después de recibir el rol. La pantalla muestra las 50 solicitudes pendientes más antiguas y actualiza la lista tras cada revisión.
 3. Contrasta nombre y número con la SEP. Aprueba o rechaza desde la pantalla, con nota opcional de hasta 500 caracteres. Comprueba que un médico aprobado aparezca y pueda recibir reservas cuando su agenda y configuración lo permitan. Un rechazo mantiene el perfil oculto.
 4. Edita la cédula de un médico aprobado y confirma que el perfil vuelva a la lista de pendientes, quede oculto y requiera otra revisión.
 

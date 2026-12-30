@@ -191,8 +191,8 @@ export function DoctorOverview({
                   month: "long",
                   year: "numeric",
                   timeZone: timezone,
-                })}
-                · {session.user.name?.split(" ")[0] ?? "Doctor"}
+                })}{" "}
+                · {session.user.name ?? "Doctor"}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">

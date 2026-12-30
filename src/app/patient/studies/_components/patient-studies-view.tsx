@@ -6,7 +6,9 @@ import { api } from "~/trpc/react";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { Input } from "~/components/ui/input";
+import { Card } from "~/components/ui/card";
 import { Skeleton } from "~/components/ui/skeleton";
+import { LoadProblem, PatientPage } from "../../_components/patient-page";
 import { toast } from "sonner";
 
 export function PatientStudiesView() {
@@ -82,34 +84,32 @@ export function PatientStudiesView() {
     }
   }
   return (
-    <section className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-7">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Mis estudios</h1>
-        <p className="text-muted-foreground mt-2 text-sm">
-          Comparte archivos con el médico que te atiende. Cada consulta
-          finalizada habilita dos espacios.
-        </p>
-      </header>
+    <PatientPage
+      title="Mis estudios"
+      description="Comparte resultados con tu médico. Cada consulta terminada te da dos espacios."
+    >
       {query.isLoading ? (
-        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-48 w-full rounded-3xl" />
       ) : query.isError || query.data?.error ? (
-        <div role="alert" className="space-y-3">
-          <p className="text-sm">No se pudieron cargar tus documentos.</p>
-          <Button variant="outline" onClick={() => void query.refetch()}>
-            Reintentar
-          </Button>
-        </div>
+        <LoadProblem
+          action={
+            <Button variant="outline" onClick={() => void query.refetch()}>
+              Reintentar
+            </Button>
+          }
+        >
+          No pudimos cargar tus documentos.
+        </LoadProblem>
       ) : !space ? (
-        <div className="border-border rounded-2xl border p-5 text-sm">
-          <p>Aún no tienes un consultorio habilitado.</p>
-          <p className="text-muted-foreground mt-2">
-            Tu médico puede invitarte después de atenderte; no necesitas crear
-            otra cuenta.
+        <Card className="gap-1 rounded-3xl p-5 text-sm leading-6">
+          <p className="font-medium">Todavía no puedes compartir estudios.</p>
+          <p className="text-muted-foreground">
+            Se activa cuando tu médico termina una consulta contigo.
           </p>
-        </div>
+        </Card>
       ) : (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-48 flex-1 space-y-2">
               <Label htmlFor="studies-doctor">Mis doctores</Label>
               <select
@@ -121,7 +121,7 @@ export function PatientStudiesView() {
                   setGrantId("");
                   clearSelection();
                 }}
-                className="border-border bg-background min-h-11 w-full rounded-xl border px-3 text-sm"
+                className="border-border bg-background min-h-11 w-full rounded-xl border px-3 text-base sm:text-sm"
               >
                 {spaces.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -173,7 +173,7 @@ export function PatientStudiesView() {
               ))}
             </section>
           )}
-          <div className="border-border space-y-4 rounded-2xl border p-4">
+          <div className="border-border bg-card space-y-4 rounded-3xl border p-5">
             <div className="space-y-2">
               <Label htmlFor="studies-consultation">
                 Consulta de referencia
@@ -186,7 +186,7 @@ export function PatientStudiesView() {
                   setGrantId(event.target.value);
                   clearSelection();
                 }}
-                className="border-border bg-background min-h-11 w-full rounded-xl border px-3 text-sm"
+                className="border-border bg-background min-h-11 w-full rounded-xl border px-3 text-base sm:text-sm"
               >
                 {space.grants.map((grant) => (
                   <option key={grant.id} value={grant.id}>
@@ -228,6 +228,8 @@ export function PatientStudiesView() {
             </p>
             {file && <p className="text-sm">Seleccionado: {file.name}</p>}
             <Button
+              size="lg"
+              className="h-12 w-full text-base sm:h-10 sm:w-auto"
               onClick={() => void upload()}
               disabled={
                 uploading ||
@@ -246,7 +248,7 @@ export function PatientStudiesView() {
           </div>
           <section
             aria-label="Documentos compartidos"
-            className="divide-border divide-y rounded-2xl border"
+            className="divide-border bg-card divide-y overflow-hidden rounded-3xl border"
           >
             {!space.files.length ? (
               <p className="text-muted-foreground p-5 text-sm">
@@ -280,6 +282,6 @@ export function PatientStudiesView() {
           </section>
         </>
       )}
-    </section>
+    </PatientPage>
   );
 }

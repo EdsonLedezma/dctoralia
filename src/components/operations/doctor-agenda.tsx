@@ -11,7 +11,14 @@ import {
 import { MetricStrip } from "~/components/shared/metric-strip";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
-import { CalendarClock, Check, MoreHorizontal, Plus, X } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  MoreHorizontal,
+  Plus,
+  UserRoundPlus,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -26,6 +33,11 @@ import { cn } from "~/lib/utils";
 import DashboardWrapper from "~/components/auth/DashboardWrapper";
 import { api } from "~/trpc/react";
 import { OperationsShell } from "./operations-shell";
+import {
+  PatientAccessDialog,
+  patientAccessLabel,
+  type PatientAccess,
+} from "./patient-access-dialog";
 import { Skeleton } from "~/components/ui/skeleton";
 import { DatePicker } from "~/components/ui/date-picker";
 import { TimeSlotPicker } from "~/components/ui/time-slot-picker";
@@ -75,6 +87,7 @@ function AppointmentActions({
   onAttendance,
   onReschedule,
   onCancel,
+  onPatientAccess,
 }: {
   appointment: DailyAppointment;
   canConsult?: boolean;
@@ -93,7 +106,10 @@ function AppointmentActions({
   ) => void;
   onReschedule: (appointment: DailyAppointment) => void;
   onCancel: (appointment: DailyAppointment) => void;
+  onPatientAccess: (access: PatientAccess) => void;
 }) {
+  const { patientAccess } = appointment;
+  const accessLabel = patientAccess && patientAccessLabel(patientAccess);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -161,6 +177,11 @@ function AppointmentActions({
               </Link>
             </DropdownMenuItem>
           )}
+        {patientAccess && accessLabel && (
+          <DropdownMenuItem onSelect={() => onPatientAccess(patientAccess)}>
+            <UserRoundPlus className="size-4" /> {accessLabel}
+          </DropdownMenuItem>
+        )}
         {(appointment.rawStatus === "PENDING" ||
           appointment.rawStatus === "CONFIRMED") && (
           <>
@@ -181,7 +202,8 @@ function AppointmentActions({
           </>
         )}
         {appointment.rawStatus !== "PENDING" &&
-          appointment.rawStatus !== "CONFIRMED" && (
+          appointment.rawStatus !== "CONFIRMED" &&
+          !accessLabel && (
             <DropdownMenuItem disabled>
               Sin acciones disponibles
             </DropdownMenuItem>
@@ -210,6 +232,7 @@ export function DoctorAgenda() {
     null,
   );
   const [cancelReason, setCancelReason] = useState("");
+  const [accessTarget, setAccessTarget] = useState<PatientAccess | null>(null);
 
   const { data, isLoading, isError, refetch } =
     api.appointments.listMine.useQuery(undefined, {
@@ -260,6 +283,12 @@ export function DoctorAgenda() {
             id: a.patient?.id ?? "",
             name: a.patient?.user?.name ?? "",
             phone: a.patient?.phone ?? "",
+          },
+          patientAccess: a.patientStatus && {
+            ...a.patientStatus,
+            patientId: a.patientId,
+            doctorId: a.doctorId,
+            name: a.patient.user.name,
           },
           service: {
             id: a.service?.id ?? "",
@@ -582,6 +611,10 @@ export function DoctorAgenda() {
                                     ? "No asistió"
                                     : appointment.status}
                                 </Badge>
+                                {appointment.patientAccess?.isPatient ===
+                                  false && (
+                                  <Badge variant="outline">Contacto</Badge>
+                                )}
                                 {appointment.onlinePaid && (
                                   <Badge variant="outline">
                                     Pagado en línea
@@ -639,6 +672,7 @@ export function DoctorAgenda() {
                               }
                               onReschedule={startReschedule}
                               onCancel={startCancel}
+                              onPatientAccess={setAccessTarget}
                             />
                           </li>
                         );
@@ -649,6 +683,10 @@ export function DoctorAgenda() {
               />
             )}
           </div>
+          <PatientAccessDialog
+            target={accessTarget}
+            onClose={() => setAccessTarget(null)}
+          />
           <Dialog
             open={!!rescheduleTarget}
             onOpenChange={(open) => {

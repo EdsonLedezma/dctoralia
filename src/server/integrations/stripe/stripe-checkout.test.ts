@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     providerCustomerId: null as string | null,
     providerSubscriptionId: null as string | null,
     status: "PAUSED",
+    trialEndsAt: null as Date | null,
   },
 }));
 vi.mock("~/server/db", () => ({
@@ -56,6 +57,7 @@ beforeEach(() => {
     providerCustomerId: null,
     providerSubscriptionId: null,
     status: "PAUSED",
+    trialEndsAt: null,
   };
   mocks.price.mockResolvedValue({
     active: true,
@@ -73,6 +75,31 @@ beforeEach(() => {
   vi.mocked(db.clinicLocation.count).mockResolvedValue(1);
 });
 describe("Checkout sin cobros reales", () => {
+  it.each([
+    ["conserva los días que faltan", 10, (end: number) => end],
+    ["respeta el mínimo de 48 horas de Stripe", 1, null],
+  ])("al contratar en la prueba %s", async (_name, days, expected) => {
+    const trialEndsAt = new Date(Date.now() + days * 86_400_000);
+    mocks.local.status = "TRIALING";
+    mocks.local.trialEndsAt = trialEndsAt;
+    await createCheckout(db, "clinic-1", "PRO");
+    const [params] = mocks.create.mock.calls[0] as [
+      { subscription_data: { trial_end?: number } },
+    ];
+    const end = Math.floor(trialEndsAt.getTime() / 1000);
+    const charged = params.subscription_data.trial_end ?? 0;
+    if (expected) expect(charged).toBe(expected(end));
+    else expect(charged).toBeGreaterThan(Date.now() / 1000 + 48 * 3600);
+  });
+  it("cobra de inmediato si la prueba ya terminó", async () => {
+    mocks.local.status = "TRIALING";
+    mocks.local.trialEndsAt = new Date(Date.now() - 1000);
+    await createCheckout(db, "clinic-1", "PRO");
+    const [params] = mocks.create.mock.calls[0] as [
+      { subscription_data: object },
+    ];
+    expect(params.subscription_data).not.toHaveProperty("trial_end");
+  });
   it("valida Agentic IA a 1,200 MXN al mes", async () => {
     mocks.price.mockResolvedValue({
       active: true,
@@ -118,6 +145,12 @@ describe("Checkout sin cobros reales", () => {
         data: expect.objectContaining({ status: "ACTIVE" }),
       }),
     );
+  });
+  it("permite contratar durante la prueba gratis", async () => {
+    mocks.local.status = "TRIALING";
+    await expect(createCheckout(db, "clinic-1", "PRO")).resolves.toEqual({
+      url: "https://checkout.stripe.com/test",
+    });
   });
   it("reutiliza una sesión abierta", async () => {
     mocks.local.checkoutSessionId = "checkout-1";

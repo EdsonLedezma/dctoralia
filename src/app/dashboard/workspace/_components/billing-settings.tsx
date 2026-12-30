@@ -60,6 +60,11 @@ export function BillingSettings() {
         </Button>
       </div>
     );
+  const trialMessage = data.trialExpired
+    ? "Tu prueba gratis terminó. Conservamos toda tu información. Elige un plan para volver a usar las funciones en pausa."
+    : data.trialDaysLeft !== null
+      ? `Prueba gratis: ${data.trialDaysLeft === 1 ? "queda 1 día" : `quedan ${data.trialDaysLeft} días`}`
+      : null;
   const canCheckout = !data.hasSubscription || data.status === "CANCELED";
   return (
     <section
@@ -77,9 +82,26 @@ export function BillingSettings() {
                   ? "Enterprise"
                   : "Custom"}
             <span className="text-muted-foreground ml-2 font-normal">
-              {statusLabels[data.status]}
+              {data.trialExpired
+                ? "Prueba terminada"
+                : statusLabels[data.status]}
             </span>
           </p>
+          {trialMessage && (
+            <p role="status" className="text-sm">
+              {trialMessage}
+              {!data.trialExpired && data.trialEndsAt && (
+                <span className="text-muted-foreground">
+                  {" "}
+                  · Termina el{" "}
+                  {new Date(data.trialEndsAt).toLocaleDateString("es-MX", {
+                    day: "numeric",
+                    month: "long",
+                  })}
+                </span>
+              )}
+            </p>
+          )}
           <p className="text-muted-foreground text-xs">
             {data.monthlyPriceMxn !== null
               ? `$${data.monthlyPriceMxn.toLocaleString("es-MX")} MXN / mes`
@@ -97,8 +119,12 @@ export function BillingSettings() {
           )}
           {data.currentPeriodEnd && (
             <p className="text-muted-foreground text-xs">
-              {data.cancelAtPeriodEnd ? "Finaliza" : "Próximo periodo"}:{" "}
-              {new Date(data.currentPeriodEnd).toLocaleDateString("es-MX")}
+              {data.cancelAtPeriodEnd
+                ? "Finaliza"
+                : data.status === "TRIALING"
+                  ? "Prueba gratis · Primer cobro"
+                  : "Próximo periodo"}
+              : {new Date(data.currentPeriodEnd).toLocaleDateString("es-MX")}
             </p>
           )}
           {data.plan === "ENTERPRISE" && (
@@ -170,7 +196,9 @@ export function BillingSettings() {
             {checkout.isPending ? "Abriendo…" : "Continuar a Stripe"}
           </Button>
           <p className="text-muted-foreground text-xs">
-            Se activa al confirmar el pago.
+            {data.trialDaysLeft !== null && !data.trialExpired
+              ? "Conservas tus días de prueba. El primer cobro se hace cuando terminan."
+              : "Se activa al confirmar el pago."}
           </p>
         </div>
       )}

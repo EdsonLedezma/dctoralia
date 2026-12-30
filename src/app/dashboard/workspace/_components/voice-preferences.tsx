@@ -51,6 +51,7 @@ export function VoicePreferences({
       </label>
       <div className="flex flex-wrap gap-2">
         <Button
+          metal={false}
           type="button"
           onClick={() => void save(true)}
           disabled={configure.isPending}
