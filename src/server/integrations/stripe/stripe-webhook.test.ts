@@ -120,6 +120,25 @@ describe("sincronización Stripe", () => {
       data: { id: "evt-1", eventType: "customer.subscription.updated" },
     });
   });
+  it("cancelar antes del primer cobro regresa a la prueba gratis", async () => {
+    const trialEnd = Math.floor(Date.now() / 1000) + 5 * 86_400;
+    const subscription = (await mocks.retrieve()) as object;
+    mocks.retrieve.mockResolvedValue({
+      ...subscription,
+      status: "canceled",
+      trial_end: trialEnd,
+    });
+    await processStripeWebhook(db, eventFixture());
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: "TRIALING",
+          trialEndsAt: new Date(trialEnd * 1000),
+          providerSubscriptionId: null,
+        }),
+      }),
+    );
+  });
   it("no corta la prueba gratis por un primer pago sin terminar", async () => {
     const local = mocks.local;
     mocks.local = {

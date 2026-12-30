@@ -162,6 +162,30 @@ export function trialState(
   };
 }
 
+const HOUR = 60 * 60_000;
+
+/**
+ * When Stripe should start charging a clinic that subscribes during its free
+ * trial, in Unix seconds. Stripe needs at least 48 hours, so the last two days
+ * are rounded up in favor of the doctor, to a whole day so that retries match.
+ */
+export function firstChargeAt(
+  subscription: { status: SubscriptionStatus; trialEndsAt: Date | null },
+  now = new Date(),
+): number | undefined {
+  if (
+    !subscription.trialEndsAt ||
+    effectiveSubscriptionStatus(subscription, now) !== "TRIALING"
+  )
+    return undefined;
+  const day = 24 * HOUR;
+  const earliest = now.getTime() + 49 * HOUR;
+  const end = subscription.trialEndsAt.getTime();
+  return Math.floor(
+    (end >= earliest ? end : Math.ceil(earliest / day) * day) / 1000,
+  );
+}
+
 export function hasWorkspaceAccess(status: SubscriptionStatus): boolean {
   return status === "ACTIVE" || status === "TRIALING";
 }

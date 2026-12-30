@@ -119,8 +119,12 @@ export function BillingSettings() {
           )}
           {data.currentPeriodEnd && (
             <p className="text-muted-foreground text-xs">
-              {data.cancelAtPeriodEnd ? "Finaliza" : "Próximo periodo"}:{" "}
-              {new Date(data.currentPeriodEnd).toLocaleDateString("es-MX")}
+              {data.cancelAtPeriodEnd
+                ? "Finaliza"
+                : data.status === "TRIALING"
+                  ? "Prueba gratis · Primer cobro"
+                  : "Próximo periodo"}
+              : {new Date(data.currentPeriodEnd).toLocaleDateString("es-MX")}
             </p>
           )}
           {data.plan === "ENTERPRISE" && (
@@ -192,10 +196,9 @@ export function BillingSettings() {
             {checkout.isPending ? "Abriendo…" : "Continuar a Stripe"}
           </Button>
           <p className="text-muted-foreground text-xs">
-            Se activa al confirmar el pago.
-            {data.trialDaysLeft !== null &&
-              !data.trialExpired &&
-              " El cobro empieza ese día, aunque queden días de prueba."}
+            {data.trialDaysLeft !== null && !data.trialExpired
+              ? "Conservas tus días de prueba. El primer cobro se hace cuando terminan."
+              : "Se activa al confirmar el pago."}
           </p>
         </div>
       )}

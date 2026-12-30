@@ -135,6 +135,12 @@ export async function processStripeWebhook(
         });
         return;
       }
+      // Cancelling before the first charge returns to the free trial.
+      const trialEnd = subscription.trial_end
+        ? new Date(subscription.trial_end * 1000)
+        : null;
+      const backToTrial =
+        status === "CANCELED" && trialEnd !== null && trialEnd > new Date();
       await tx.clinicSubscription.update({
         where: {
           id: current.id,
@@ -169,6 +175,17 @@ export async function processStripeWebhook(
           cancelAtPeriodEnd: subscription.cancel_at_period_end,
           ...(status === "CANCELED"
             ? { checkoutSessionId: null, checkoutAttempt: { increment: 1 } }
+            : {}),
+          ...(backToTrial
+            ? {
+                status: "TRIALING" as const,
+                trialEndsAt: trialEnd,
+                providerSubscriptionId: null,
+                currentPeriodStart: null,
+                currentPeriodEnd: null,
+                cancelAtPeriodEnd: false,
+                voiceAgentEnabled: false,
+              }
             : {}),
         },
       });
