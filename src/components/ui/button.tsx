@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Slot, Slottable } from "@radix-ui/react-slot";
+import { Slot as SlotPrimitive } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { usePathname } from "next/navigation";
 
@@ -61,7 +61,7 @@ function Button({
     metal?: boolean;
   }) {
   const pathname = usePathname();
-  const Comp = asChild ? Slot : "button";
+  const Comp = asChild ? SlotPrimitive.Root : "button";
   const primary = (variant ?? "default") === "default";
 
   return (
@@ -77,7 +77,11 @@ function Button({
           thickness={ringThickness[size ?? "default"]}
         />
       )}
-      {asChild ? <Slottable>{children}</Slottable> : children}
+      {asChild ? (
+        <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>
+      ) : (
+        children
+      )}
     </Comp>
   );
 }
