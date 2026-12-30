@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     plan: "PRO",
     status: "ACTIVE",
     trialEndsAt: null as Date | null,
+    freeTrialEndsAt: null as Date | null,
     providerSubscriptionId: "sub-1" as string | null,
     includedMessagingMxn: 150,
   },
@@ -122,6 +123,8 @@ describe("sincronización Stripe", () => {
   });
   it("cancelar antes del primer cobro regresa a la prueba gratis", async () => {
     const trialEnd = Math.floor(Date.now() / 1000) + 5 * 86_400;
+    const freeTrialEndsAt = new Date(Date.now() + 86_400_000);
+    mocks.local.freeTrialEndsAt = freeTrialEndsAt;
     const subscription = (await mocks.retrieve()) as object;
     mocks.retrieve.mockResolvedValue({
       ...subscription,
@@ -133,11 +136,21 @@ describe("sincronización Stripe", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           status: "TRIALING",
-          trialEndsAt: new Date(trialEnd * 1000),
+          trialEndsAt: freeTrialEndsAt,
+          plan: "PRO",
           providerSubscriptionId: null,
         }),
       }),
     );
+    // Once the original 15 days are over, cancelling does not grant more.
+    mocks.local.freeTrialEndsAt = new Date(Date.now() - 1000);
+    await processStripeWebhook(db, eventFixture());
+    expect(mocks.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "CANCELED" }),
+      }),
+    );
+    mocks.local.freeTrialEndsAt = null;
   });
   it("no corta la prueba gratis por un primer pago sin terminar", async () => {
     const local = mocks.local;

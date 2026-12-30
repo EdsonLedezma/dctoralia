@@ -25,6 +25,7 @@ export async function createDoctorWorkspace(
         "WORKSPACE_EXISTS",
         "Ya perteneces a un workspace. Selecciónalo desde la barra lateral.",
       );
+    const trialEndsAt = trialEndFrom(new Date());
     const clinic = await tx.clinic.create({
       data: {
         name,
@@ -34,7 +35,8 @@ export async function createDoctorWorkspace(
           create: {
             plan: "PRO",
             status: "TRIALING",
-            trialEndsAt: trialEndFrom(new Date()),
+            trialEndsAt,
+            freeTrialEndsAt: trialEndsAt,
             monthlyPriceMxn: 800,
             includedMessagingMxn: 150,
           },

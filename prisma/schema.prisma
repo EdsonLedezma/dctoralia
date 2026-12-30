@@ -297,6 +297,8 @@ model ClinicSubscription {
   providerSubscriptionId   String?
   /// Fin de la prueba gratuita local. Null cuando el estado viene del proveedor de pagos.
   trialEndsAt              DateTime?
+  /// Fin original de los 15 días. No cambia al contratar; evita renovar la prueba.
+  freeTrialEndsAt          DateTime?
   currentPeriodStart       DateTime?
   currentPeriodEnd         DateTime?
   cancelAtPeriodEnd        Boolean            @default(false)

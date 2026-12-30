@@ -136,11 +136,14 @@ export async function processStripeWebhook(
         return;
       }
       // Cancelling before the first charge returns to the free trial.
-      const trialEnd = subscription.trial_end
-        ? new Date(subscription.trial_end * 1000)
-        : null;
+      // It ends on its original date, so repeating this never extends it.
+      const freeTrialEndsAt = current.freeTrialEndsAt;
       const backToTrial =
-        status === "CANCELED" && trialEnd !== null && trialEnd > new Date();
+        status === "CANCELED" &&
+        subscription.trial_end !== null &&
+        subscription.trial_end * 1000 > Date.now() &&
+        freeTrialEndsAt !== null &&
+        freeTrialEndsAt > new Date();
       await tx.clinicSubscription.update({
         where: {
           id: current.id,
@@ -179,7 +182,12 @@ export async function processStripeWebhook(
           ...(backToTrial
             ? {
                 status: "TRIALING" as const,
-                trialEndsAt: trialEnd,
+                trialEndsAt: freeTrialEndsAt,
+                plan: "PRO" as const,
+                doctorSeatCount: 1,
+                monthlyPriceMxn: getSubscriptionPlan("PRO").monthlyPriceMxn,
+                includedMessagingMxn:
+                  getSubscriptionPlan("PRO").includedMessagingMxn,
                 providerSubscriptionId: null,
                 currentPeriodStart: null,
                 currentPeriodEnd: null,

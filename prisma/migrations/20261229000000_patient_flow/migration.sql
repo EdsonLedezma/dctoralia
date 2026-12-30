@@ -1,6 +1,7 @@
 -- Vínculo doctor–paciente, invitación sin consulta, prueba gratuita y recuperación de contraseña.
 ALTER TABLE "Patient" ADD COLUMN "contactEmail" TEXT;
-ALTER TABLE "ClinicSubscription" ADD COLUMN "trialEndsAt" TIMESTAMP(3);
+ALTER TABLE "ClinicSubscription" ADD COLUMN "trialEndsAt" TIMESTAMP(3),
+  ADD COLUMN "freeTrialEndsAt" TIMESTAMP(3);
 ALTER TABLE "PatientPortalInvitation" ALTER COLUMN "encounterId" DROP NOT NULL;
 
 CREATE TABLE "DoctorPatientHistory" (
@@ -87,5 +88,6 @@ FROM "User" u WHERE u."id" = p."userId" AND u."email" IS NOT NULL;
 
 -- Consultorios que nunca contrataron: 15 días de prueba a partir de esta versión.
 UPDATE "ClinicSubscription"
-SET "status" = 'TRIALING', "trialEndsAt" = CURRENT_TIMESTAMP + INTERVAL '15 days'
+SET "status" = 'TRIALING', "trialEndsAt" = CURRENT_TIMESTAMP + INTERVAL '15 days',
+    "freeTrialEndsAt" = CURRENT_TIMESTAMP + INTERVAL '15 days'
 WHERE "status" = 'PAUSED' AND "providerSubscriptionId" IS NULL;
