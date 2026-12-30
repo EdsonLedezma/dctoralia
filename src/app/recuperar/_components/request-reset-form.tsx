@@ -35,7 +35,12 @@ export function RequestResetForm() {
             <Input
               id="recovery-email"
               type="email"
-              autoComplete="email"
+              name="email"
+              inputMode="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="send"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               maxLength={128}
@@ -48,7 +53,12 @@ export function RequestResetForm() {
               {problem}
             </p>
           )}
-          <Button type="submit" className="w-full" disabled={request.isPending}>
+          <Button
+            type="submit"
+            size="lg"
+            className="h-12 w-full text-base"
+            disabled={request.isPending}
+          >
             {request.isPending ? "Enviando…" : "Enviar enlace"}
           </Button>
         </form>

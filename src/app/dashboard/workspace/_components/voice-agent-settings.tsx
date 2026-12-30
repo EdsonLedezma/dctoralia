@@ -78,6 +78,7 @@ export function VoiceAgentSettings() {
               </p>
             ) : (
               <Button
+                metal={false}
                 type="button"
                 onClick={() => void request()}
                 disabled={requestLine.isPending || !data?.profilePhone}

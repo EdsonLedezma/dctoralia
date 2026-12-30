@@ -222,17 +222,9 @@ function DetailsForm({
             required
             minLength={2}
             maxLength={120}
-            disabled={!patient.user.isGuest || update.isPending}
-            aria-describedby={
-              patient.user.isGuest ? undefined : "details-name-help"
-            }
+            disabled={update.isPending}
             onChange={(event) => change("name", event.target.value)}
           />
-          {!patient.user.isGuest && (
-            <p id="details-name-help" className="text-muted-foreground text-sm">
-              Tiene cuenta activa: solo el paciente cambia su nombre.
-            </p>
-          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="details-phone">Teléfono</Label>

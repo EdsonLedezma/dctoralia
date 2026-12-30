@@ -126,6 +126,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
         cuenta se activa mediante el enlace enviado al paciente.
       </p>
       <Button
+        metal={false}
         type="button"
         onClick={() => void save()}
         disabled={

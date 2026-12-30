@@ -192,6 +192,7 @@ export function ObservationPanel({
           </p>
         </div>
         <Button
+          metal={false}
           type="button"
           size="sm"
           onClick={() => setOpen(true)}

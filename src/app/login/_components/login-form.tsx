@@ -78,13 +78,16 @@ export function LoginForm() {
         onSubmit={submit}
         aria-busy={loading}
         aria-describedby={error ? "login-error" : undefined}
-        className="grid gap-5"
+        className="grid gap-4"
       >
         <div className="space-y-2">
           <Label htmlFor="email">Correo o usuario</Label>
           <Input
             id="email"
+            name="username"
             type="text"
+            inputMode="email"
+            enterKeyHint="next"
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -95,19 +98,21 @@ export function LoginForm() {
             disabled={loading}
           />
         </div>
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <div>
+          <div className="flex items-center justify-between gap-x-3">
             <Label htmlFor="password">Contraseña</Label>
             <Link
               href="/recuperar"
               className="text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full text-sm underline-offset-4 hover:underline focus-visible:outline-2"
             >
-              ¿Olvidaste tu contraseña?
+              ¿La olvidaste?
             </Link>
           </div>
           <PasswordInput
             id="password"
+            name="password"
             autoComplete="current-password"
+            enterKeyHint="go"
             placeholder="Tu contraseña"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -117,7 +122,8 @@ export function LoginForm() {
         </div>
         <Button
           type="submit"
-          className="w-full"
+          size="lg"
+          className="h-12 w-full text-base"
           disabled={loading || !email.trim() || !password}
         >
           {loading ? (
@@ -133,10 +139,10 @@ export function LoginForm() {
           )}
         </Button>
       </form>
-      <p className="text-muted-foreground border-border border-t pt-5 text-center text-sm">
+      <p className="text-muted-foreground border-border border-t pt-2 text-center text-sm sm:pt-4">
         ¿Aún no tienes cuenta?{" "}
         <Link
-          className="text-foreground font-semibold underline-offset-4 hover:underline"
+          className="text-foreground inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline"
           href={authPageHref("/register", returnPath)}
         >
           Crear cuenta

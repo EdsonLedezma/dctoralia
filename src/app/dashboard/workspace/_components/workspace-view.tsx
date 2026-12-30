@@ -103,7 +103,7 @@ function WorkspaceHeader({
           {workspace.membershipRole.toLowerCase()} · {workspace.clinic.slug}
         </p>
       </div>
-      <Button onClick={onInvite} className="shrink-0">
+      <Button variant="outline" onClick={onInvite} className="shrink-0">
         <Plus className="mr-2 h-4 w-4" />
         Invitar doctor
       </Button>

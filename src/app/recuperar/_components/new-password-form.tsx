@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  NewPasswordFields,
+  NewPasswordField,
   newPasswordError,
 } from "~/components/auth/new-password-fields";
 import { Button } from "~/components/ui/button";
@@ -13,7 +13,6 @@ export function NewPasswordForm() {
   const params = useSearchParams();
   const [token] = useState(() => params.get("token") ?? "");
   const [password, setPassword] = useState("");
-  const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
   const reset = api.auth.resetPassword.useMutation();
   // Keep the one-time token out of the address bar and the browser history.
@@ -24,7 +23,7 @@ export function NewPasswordForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (reset.isPending) return;
-    const problem = newPasswordError(password, confirmation);
+    const problem = newPasswordError(password);
     setError(problem ?? "");
     if (problem) return;
     try {
@@ -59,11 +58,9 @@ export function NewPasswordForm() {
     );
   return (
     <form onSubmit={submit} className="grid gap-5">
-      <NewPasswordFields
+      <NewPasswordField
         password={password}
-        confirmation={confirmation}
         onPasswordChange={setPassword}
-        onConfirmationChange={setConfirmation}
         disabled={reset.isPending}
       />
       {error && (
@@ -71,7 +68,12 @@ export function NewPasswordForm() {
           {error}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={reset.isPending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="h-12 w-full text-base"
+        disabled={reset.isPending}
+      >
         {reset.isPending ? "Guardando…" : "Guardar contraseña"}
       </Button>
     </form>

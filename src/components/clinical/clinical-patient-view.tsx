@@ -955,6 +955,7 @@ export function ClinicalPatientView({
                               </Button>
                             )}
                             <Button
+                              metal={false}
                               type="submit"
                               className="h-9"
                               disabled={

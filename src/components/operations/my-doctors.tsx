@@ -1,5 +1,9 @@
 "use client";
 import Link from "next/link";
+import {
+  doctorInitials,
+  specialtyLabel,
+} from "~/components/doctors/directory-model";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import { avatarUrl } from "~/lib/avatar-url";
@@ -11,39 +15,29 @@ type MyDoctor = NonNullable<
 
 export function MyDoctorsList({ doctors }: { doctors: readonly MyDoctor[] }) {
   return (
-    <ul>
+    <ul className="divide-border divide-y">
       {doctors.map((doctor) => (
-        <li
-          key={doctor.doctorId}
-          className="border-border flex flex-wrap items-center gap-3 border-t px-5 py-4"
-        >
-          <Avatar className="size-10">
+        <li key={doctor.doctorId} className="flex items-center gap-3 p-4">
+          <Avatar className="size-11">
             <AvatarImage src={avatarUrl(doctor.image, doctor.userId)} alt="" />
-            <AvatarFallback>{doctor.name.charAt(0)}</AvatarFallback>
+            <AvatarFallback className="text-sm">
+              {doctorInitials(doctor.name)}
+            </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{doctor.name}</p>
-            <p className="text-muted-foreground truncate text-xs">
-              {[doctor.specialty, doctor.clinicName]
+            <p className="text-sm leading-5 font-medium break-words">
+              {doctor.name}
+            </p>
+            <p className="text-muted-foreground line-clamp-2 text-xs leading-5">
+              {[
+                doctor.specialty && specialtyLabel(doctor.specialty),
+                doctor.clinicName,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {doctor.nextAppointment && (
-              <Link
-                href={`/patient/appointments/${doctor.nextAppointment.id}`}
-                className="mt-1 inline-flex min-h-11 items-center text-xs underline-offset-4 hover:underline"
-              >
-                Próxima cita:{" "}
-                {new Intl.DateTimeFormat("es-MX", {
-                  day: "numeric",
-                  month: "long",
-                  timeZone: "UTC",
-                }).format(doctor.nextAppointment.date)}
-                , {doctor.nextAppointment.time}
-              </Link>
-            )}
             {!doctor.canBook && (
-              <p className="text-muted-foreground mt-1 text-xs">
+              <p className="text-muted-foreground text-xs leading-5">
                 Para agendar, contacta al consultorio.
               </p>
             )}

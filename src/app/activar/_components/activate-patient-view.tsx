@@ -5,13 +5,13 @@ import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { unwrapTrpcResult } from "~/types/trpc-response";
-import { DopilotBrand } from "~/components/brand/dopilot-brand";
+import { AuthFormLoading, AuthShell } from "~/components/auth/auth-shell";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
-  NewPasswordFields,
+  NewPasswordField,
   newPasswordError,
 } from "~/components/auth/new-password-fields";
 import { PasswordInput } from "~/components/auth/password-input";
@@ -32,7 +32,7 @@ export function ActivatePatientView() {
     mutate: inspectToken,
     data: inspection,
     isPending: inspecting,
-    isError: inspectFailed,
+    error: inspectError,
   } = api.patientPortal.inspect.useMutation();
   const [otherAccount, setOtherAccount] = useState(false);
   const [done, setDone] = useState(false);
@@ -43,15 +43,19 @@ export function ActivatePatientView() {
     // state back makes it restore the address that carries the token.
     window.history.replaceState(null, "", "/activar");
   }, [token, inspectToken]);
+  // A cut-off link is rejected as a bad request: retrying would not help.
+  const inspectFailed =
+    inspectError !== null && inspectError.data?.code !== "BAD_REQUEST";
   const info = inspection?.result;
   const isPatient = session?.user.role === "PATIENT";
+  const invited = Boolean(info && !info.alreadyActive && !done);
+  const description =
+    invited && info
+      ? `${info.doctorName} te invitó. La ficha está a nombre de ${info.name}.`
+      : "Tus citas, recetas y doctores en un solo lugar.";
   return (
-    <main className="bg-background flex min-h-dvh items-center justify-center px-4 py-8">
-      <section className="border-border bg-card grid w-full max-w-md gap-5 rounded-3xl border p-6">
-        <DopilotBrand />
-        <h1 className="text-xl font-semibold">
-          Tu espacio de salud está listo
-        </h1>
+    <AuthShell title="Tu espacio de salud" description={description}>
+      <div className="grid gap-4">
         {done ? (
           <>
             <p role="status" className="text-muted-foreground text-sm">
@@ -65,9 +69,7 @@ export function ActivatePatientView() {
             </Button>
           </>
         ) : inspecting || (info && sessionStatus === "loading") ? (
-          <p className="text-sm" role="status">
-            Revisando tu invitación…
-          </p>
+          <AuthFormLoading />
         ) : inspectFailed ? (
           <>
             <p role="alert" className="text-sm">
@@ -98,11 +100,6 @@ export function ActivatePatientView() {
           </>
         ) : (
           <>
-            <p className="text-muted-foreground text-sm leading-6">
-              {info.doctorName} te invitó como paciente. La ficha está a nombre
-              de <span className="text-foreground">{info.name}</span> y su
-              teléfono termina en {info.phoneSuffix}.
-            </p>
             {isPatient && !otherAccount ? (
               <LinkAccount
                 token={token}
@@ -118,8 +115,8 @@ export function ActivatePatientView() {
             )}
           </>
         )}
-      </section>
-    </main>
+      </div>
+    </AuthShell>
   );
 }
 
@@ -187,7 +184,9 @@ function ActivationForm({
   const [existingAccount, setExistingAccount] = useState(false);
   const [email, setEmail] = useState(info.contactEmail ?? "");
   const [password, setPassword] = useState("");
-  const [confirmation, setConfirmation] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneProblem, setPhoneProblem] = useState(false);
+  const [passwordProblem, setPasswordProblem] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -195,11 +194,18 @@ function ActivationForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accepted || busy) return;
-    const problem = existingAccount
-      ? null
-      : newPasswordError(password, confirmation);
-    setError(problem ?? "");
-    if (problem) return;
+    const shortPassword = existingAccount ? null : newPasswordError(password);
+    const missingDigits =
+      !existingAccount && phone.replace(/\D/g, "").length < 10;
+    setPasswordProblem(shortPassword);
+    setPhoneProblem(missingDigits);
+    setError("");
+    if (missingDigits || shortPassword) {
+      document
+        .getElementById(missingDigits ? "activation-phone" : "new-password")
+        ?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const { login } = unwrapTrpcResult(
@@ -207,6 +213,7 @@ function ActivationForm({
           token,
           email,
           password,
+          ...(!existingAccount && { phone: phone.trim() }),
           existingAccount,
           acceptedTerms: true,
         }),
@@ -225,29 +232,32 @@ function ActivationForm({
     }
   }
   return (
-    <form onSubmit={submit} aria-busy={busy} className="grid gap-4">
-      <div className="space-y-2">
-        <Label htmlFor="activation-email">Tu correo</Label>
+    <form onSubmit={submit} aria-busy={busy} className="grid gap-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="activation-email">Correo para entrar</Label>
         <Input
           id="activation-email"
           type="email"
+          name="email"
+          inputMode="email"
           autoComplete="username"
-          aria-describedby="activation-email-help"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="next"
+          placeholder="nombre@correo.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           maxLength={128}
           required
           disabled={busy}
         />
-        <p id="activation-email-help" className="text-muted-foreground text-xs">
-          Con este correo vas a entrar siempre.
-        </p>
       </div>
       {existingAccount ? (
         <div className="space-y-2">
           <Label htmlFor="activation-password">Contraseña de tu cuenta</Label>
           <PasswordInput
             id="activation-password"
+            name="password"
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -257,15 +267,49 @@ function ActivationForm({
           />
         </div>
       ) : (
-        <NewPasswordFields
-          password={password}
-          confirmation={confirmation}
-          onPasswordChange={setPassword}
-          onConfirmationChange={setConfirmation}
-          disabled={busy}
-        />
+        <>
+          <div className="space-y-1.5">
+            <Label htmlFor="activation-phone">Tu WhatsApp</Label>
+            <Input
+              id="activation-phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              enterKeyHint="next"
+              placeholder="10 dígitos"
+              aria-invalid={phoneProblem}
+              aria-describedby="activation-phone-help"
+              value={phone}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                setPhoneProblem(false);
+              }}
+              maxLength={40}
+              required
+              disabled={busy}
+            />
+            <p
+              id="activation-phone-help"
+              className={`text-xs leading-5 ${phoneProblem ? "font-medium" : "text-muted-foreground"}`}
+            >
+              {phoneProblem
+                ? "Escribe los 10 dígitos de tu WhatsApp."
+                : "Lo usamos para recuperar tu contraseña."}
+            </p>
+          </div>
+          <NewPasswordField
+            password={password}
+            onPasswordChange={(value) => {
+              setPassword(value);
+              setPasswordProblem(null);
+            }}
+            error={passwordProblem}
+            disabled={busy}
+          />
+        </>
       )}
-      <label className="flex min-h-11 items-center gap-3 text-xs leading-5">
+      <label className="flex min-h-11 items-center gap-3 text-sm leading-5">
         <Checkbox
           checked={accepted}
           onCheckedChange={(value) => setAccepted(value === true)}
@@ -298,7 +342,12 @@ function ActivationForm({
           {error}
         </p>
       )}
-      <Button type="submit" disabled={!accepted || busy} className="w-full">
+      <Button
+        type="submit"
+        size="lg"
+        disabled={!accepted || busy}
+        className="h-12 w-full text-base"
+      >
         {busy
           ? "Un momento…"
           : existingAccount
@@ -313,7 +362,8 @@ function ActivationForm({
         onClick={() => {
           setExistingAccount((value) => !value);
           setPassword("");
-          setConfirmation("");
+          setPhoneProblem(false);
+          setPasswordProblem(null);
           setError("");
         }}
       >

@@ -44,7 +44,7 @@ export function NotificationPreferences() {
         <label className="flex min-h-16 items-center justify-between gap-5 py-4 text-sm">
           <span>Avisos por bloque</span>
           <select
-            className="border-border rounded-lg border bg-transparent px-3 py-2"
+            className="border-border bg-card min-h-11 rounded-xl border px-3"
             value={preferences.pageSize}
             onChange={(event) => {
               const value = Number(event.target.value);

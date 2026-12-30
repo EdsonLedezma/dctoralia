@@ -113,7 +113,8 @@ function AccessForm({
             {isPatient ? "Invitación al portal" : `${name} ya es tu paciente`}
           </DialogTitle>
           <DialogDescription>
-            {done.invitation
+            {done.invitation?.status === "LINK" ||
+            done.invitation?.status === "QUEUED"
               ? "Con el enlace crea su contraseña y entra con su correo."
               : portalActive
                 ? "Ya tiene cuenta: verá al doctor en su portal."

@@ -75,6 +75,8 @@ function DirectorySelect({
     </Select>
   );
 }
+/** A phone should not lay out hundreds of cards at once. */
+const PAGE = 20;
 const sorting = [
   ["rating", "Mejor calificados"],
   ["availability", "Próxima disponibilidad"],
@@ -107,6 +109,7 @@ export function DoctorsDirectory({
   };
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [pages, setPages] = useState(1);
   const compact = useCompactOverlay();
   const sorted = filterDirectory(doctors, filters);
   const specialties = [
@@ -292,7 +295,7 @@ export function DoctorsDirectory({
           </div>
         ) : (
           <div className="grid gap-3 sm:gap-5">
-            {sorted.map((doctor) => (
+            {sorted.slice(0, pages * PAGE).map((doctor) => (
               <DoctorCard
                 key={doctor.id}
                 doctor={doctor}
@@ -300,6 +303,16 @@ export function DoctorsDirectory({
               />
             ))}
           </div>
+        )}
+        {!loading && sorted.length > pages * PAGE && (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={() => setPages(pages + 1)}
+          >
+            Mostrar más
+          </Button>
         )}
         {!loading && !error && sorted.length === 0 && (
           <Card className="items-center gap-3 p-8 text-center">

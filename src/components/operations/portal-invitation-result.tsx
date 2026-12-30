@@ -17,6 +17,11 @@ const notices = {
     "Agrega un teléfono válido con lada para poder enviar el enlace.",
   APP_URL_REQUIRED:
     "Falta configurar la dirección web de la plataforma. Avisa a soporte para poder generar enlaces.",
+  DOCTOR_MUST_SHARE: "Pide al doctor que comparta el enlace desde su cuenta.",
+  TOO_SOON:
+    "Ya generamos un enlace hace un momento. Espera un minuto para crear otro.",
+  LIMIT_REACHED:
+    "Llegaste al máximo de 5 enlaces en 24 horas para esta persona. Inténtalo mañana.",
 } as const;
 
 /** Tells staff what happened with an invitation and, if needed, lets them share it. */

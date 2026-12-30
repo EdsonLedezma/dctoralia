@@ -41,8 +41,14 @@ import {
   BookingFormField,
   FieldError,
 } from "./booking-form-field";
-import { dateLabel, shortDateLabel } from "./booking-format";
-import { DateTimeSkeleton, DateTimeStep } from "./date-time-step";
+import {
+  dateLabel,
+  shortDateLabel,
+} from "~/components/appointments/day-format";
+import {
+  DateTimeSkeleton,
+  DateTimeStep,
+} from "~/components/appointments/day-time-picker";
 import { useBookingStep } from "./use-booking-step";
 import {
   ConsultationDetailsForm,

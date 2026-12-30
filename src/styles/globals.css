@@ -1598,6 +1598,19 @@
   }
 }
 
+/* On a phone the access screens are the page itself, not a card on it. */
+@media (max-width: 639px) {
+  .auth-card {
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .auth-card > .beam-ring {
+    display: none;
+  }
+}
+
 .motion-list-item {
   animation: motion-list-enter 200ms var(--ease-out) backwards;
 }

@@ -3,8 +3,9 @@
 import { useEffect, useRef } from "react";
 import { RadioGroup } from "radix-ui";
 import { DatePicker } from "~/components/ui/date-picker";
+import { cn } from "~/lib/utils";
 import { Skeleton } from "~/components/ui/skeleton";
-import { dateLabel, dayParts } from "./booking-format";
+import { dateLabel, dayParts } from "./day-format";
 
 export type BookingSlot = { time: string; available: boolean };
 
@@ -16,11 +17,13 @@ const parts = [
 const choice =
   "border-border bg-card text-foreground hover:border-foreground/30 focus-visible:ring-ring data-[state=checked]:border-foreground data-[state=checked]:bg-accent data-[state=checked]:ring-foreground cursor-pointer border transition-[background-color,border-color,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.97] data-[state=checked]:font-semibold data-[state=checked]:ring-1";
 
-function DayRail({
+export function DayRail({
   dates,
   value,
   onChange,
+  className,
 }: {
+  className?: string;
   dates: string[];
   value: string;
   onChange: (value: string) => void;
@@ -47,7 +50,10 @@ function DayRail({
       orientation="horizontal"
       value={value}
       onValueChange={onChange}
-      className="scroll-rail relative -mx-4 flex gap-2 px-4 py-1 sm:-mx-8 sm:px-8"
+      className={cn(
+        "scroll-rail relative -mx-4 flex gap-2 px-4 py-1 sm:-mx-8 sm:px-8",
+        className,
+      )}
     >
       {dates.map((date) => {
         const day = dayParts(date);
@@ -65,6 +71,53 @@ function DayRail({
             </span>
             <span className="text-muted-foreground text-xs">{day.month}</span>
           </RadioGroup.Item>
+        );
+      })}
+    </RadioGroup.Root>
+  );
+}
+
+export function TimeGrid({
+  slots,
+  value,
+  onChange,
+}: {
+  slots: BookingSlot[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <RadioGroup.Root
+      aria-label="Hora de la consulta"
+      value={value}
+      onValueChange={onChange}
+      className="space-y-4"
+    >
+      {parts.map(({ title, from, to }) => {
+        const group = slots.filter((slot) => {
+          const hour = Number(slot.time.slice(0, 2));
+          return hour >= from && hour < to;
+        });
+        if (group.length === 0) return null;
+        return (
+          <div key={title}>
+            <p className="text-muted-foreground mb-2 text-xs font-medium">
+              {title}
+            </p>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {group.map((slot) => (
+                <RadioGroup.Item
+                  key={slot.time}
+                  value={slot.time}
+                  disabled={!slot.available}
+                  aria-label={`${slot.time}, ${slot.available ? "disponible" : "ocupado"}`}
+                  className={`${choice} disabled:bg-muted disabled:text-muted-foreground h-12 rounded-xl text-base tabular-nums disabled:cursor-not-allowed disabled:line-through disabled:opacity-55`}
+                >
+                  {slot.time}
+                </RadioGroup.Item>
+              ))}
+            </div>
+          </div>
         );
       })}
     </RadioGroup.Root>
@@ -117,40 +170,7 @@ export function DateTimeStep({
             {free} {free === 1 ? "horario libre" : "horarios libres"}
           </p>
         </div>
-        <RadioGroup.Root
-          aria-label="Hora de la consulta"
-          value={time}
-          onValueChange={onTimeChange}
-          className="space-y-4"
-        >
-          {parts.map(({ title, from, to }) => {
-            const group = slots.filter((slot) => {
-              const hour = Number(slot.time.slice(0, 2));
-              return hour >= from && hour < to;
-            });
-            if (group.length === 0) return null;
-            return (
-              <div key={title}>
-                <p className="text-muted-foreground mb-2 text-xs font-medium">
-                  {title}
-                </p>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                  {group.map((slot) => (
-                    <RadioGroup.Item
-                      key={slot.time}
-                      value={slot.time}
-                      disabled={!slot.available}
-                      aria-label={`${slot.time}, ${slot.available ? "disponible" : "ocupado"}`}
-                      className={`${choice} disabled:bg-muted disabled:text-muted-foreground h-12 rounded-xl text-base tabular-nums disabled:cursor-not-allowed disabled:line-through disabled:opacity-55`}
-                    >
-                      {slot.time}
-                    </RadioGroup.Item>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </RadioGroup.Root>
+        <TimeGrid slots={slots} value={time} onChange={onTimeChange} />
       </div>
     </div>
   );
