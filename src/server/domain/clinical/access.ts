@@ -68,6 +68,11 @@ export function patientClinicalScope(
   return {
     OR: [
       {
+        doctorPatients: {
+          some: { clinicId: actor.clinicId, doctorId: actor.doctorId },
+        },
+      },
+      {
         clinicMemberships: {
           some: {
             clinicId: actor.clinicId,

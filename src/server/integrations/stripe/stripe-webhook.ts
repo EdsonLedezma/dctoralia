@@ -119,6 +119,7 @@ export async function processStripeWebhook(
           plan,
           doctorSeatCount,
           status,
+          trialEndsAt: null,
           monthlyPriceMxn:
             item.price.unit_amount !== null &&
             item.price.unit_amount % 100 === 0 &&

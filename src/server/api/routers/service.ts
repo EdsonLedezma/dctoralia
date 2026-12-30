@@ -160,9 +160,7 @@ export const useService = createTRPCRouter({
         const service = await ctx.db.service.create({
           data: {
             doctorId: doctor.id,
-            ...(input.modality === "VIDEO"
-              ? { clinicId: doctor.clinicId }
-              : {}),
+            clinicId: doctor.clinicId,
             name: input.name,
             description: input.description,
             price: input.price,
@@ -333,7 +331,7 @@ export const useService = createTRPCRouter({
             priceCents,
             duration: input.duration,
             modality: input.modality,
-            ...(input.modality === "VIDEO" && !ownedService.clinicId
+            ...(!ownedService.clinicId
               ? { clinicId: ownedService.doctor.clinicId }
               : {}),
           },

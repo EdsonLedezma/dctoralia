@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import {
   canAddDoctor,
   canAddLocation,
+  effectiveSubscriptionStatus,
   hasWorkspaceAccess,
   resolveSubscriptionEntitlements,
 } from "~/server/domain/subscriptions/subscription-plan";
@@ -17,7 +18,10 @@ export async function assertWorkspaceCapacity(
   const subscription = await tx.clinicSubscription.findUnique({
     where: { clinicId },
   });
-  if (!subscription || !hasWorkspaceAccess(subscription.status))
+  if (
+    !subscription ||
+    !hasWorkspaceAccess(effectiveSubscriptionStatus(subscription))
+  )
     throw new WorkspaceCapacityError(
       "El workspace no tiene una suscripción activa.",
     );

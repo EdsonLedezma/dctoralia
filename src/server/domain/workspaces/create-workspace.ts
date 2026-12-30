@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
+import { trialEndFrom } from "~/server/domain/subscriptions/subscription-plan";
 import { BillingError } from "~/server/domain/subscriptions/billing-error";
 
 export async function createDoctorWorkspace(
@@ -35,7 +36,8 @@ export async function createDoctorWorkspace(
           subscription: {
             create: {
               plan: "PRO",
-              status: "PAUSED",
+              status: "TRIALING",
+              trialEndsAt: trialEndFrom(new Date()),
               monthlyPriceMxn: 800,
               includedMessagingMxn: 150,
             },

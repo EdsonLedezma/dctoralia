@@ -124,6 +124,24 @@ export function resolveSubscriptionEntitlements(
   };
 }
 
+export const TRIAL_DAYS = 15;
+
+export function trialEndFrom(now: Date): Date {
+  return new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60_000);
+}
+
+/** A local trial has an end date; once it passes the workspace behaves as unpaid. */
+export function effectiveSubscriptionStatus(
+  subscription: { status: SubscriptionStatus; trialEndsAt: Date | null },
+  now = new Date(),
+): SubscriptionStatus {
+  return subscription.status === "TRIALING" &&
+    subscription.trialEndsAt &&
+    subscription.trialEndsAt <= now
+    ? "PAUSED"
+    : subscription.status;
+}
+
 export function hasWorkspaceAccess(status: SubscriptionStatus): boolean {
   return status === "ACTIVE" || status === "TRIALING";
 }
