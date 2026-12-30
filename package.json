@@ -8,6 +8,7 @@
     "check": "eslint . && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:finish-patient-flow": "prisma db execute --file prisma/data/patient-flow.sql && prisma migrate resolve --applied 20261229000000_patient_flow",
     "db:push": "prisma db push && prisma generate",
     "db:studio": "prisma studio",
     "dev": "next dev --webpack",
