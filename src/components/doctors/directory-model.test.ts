@@ -6,6 +6,9 @@ import {
   calendarDay,
 } from "../../../tests/fixtures/discovery";
 import {
+  countLabel,
+  doctorInitials,
+  priceLabel,
   defaultDirectoryFilters,
   directoryFilterQuery,
   filterDirectory,
@@ -61,6 +64,20 @@ describe("doctor discovery", () => {
       }).map((item) => item.id),
     ).toEqual(["earlier", "later", "none"]);
     expect(doctors[0]!.id).toBe("later");
+  });
+  it("labels missing prices, single counts and titled names", () => {
+    expect([0, Infinity, 12500].map(priceLabel)).toEqual([
+      "Consultar precio",
+      "Consultar precio",
+      "$12,500",
+    ]);
+    expect(countLabel(1, "reseña", "reseñas")).toBe("1 reseña");
+    expect(countLabel(1284, "reseña", "reseñas")).toBe("1,284 reseñas");
+    expect(
+      ["Dra. María Guadalupe Fernández", "Dr. Li Wu", "Jo", ""].map(
+        doctorInitials,
+      ),
+    ).toEqual(["MG", "LW", "J", "DR"]);
   });
   it("uses active services for prices and retains filters in links", () => {
     const doctors = [

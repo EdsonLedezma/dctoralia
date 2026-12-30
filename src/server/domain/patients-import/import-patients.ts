@@ -1,95 +1,83 @@
+import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import {
   clinicPatientData,
   patientProfileData,
 } from "~/server/domain/patients/create-profile";
+import { whatsappPurposes } from "~/server/domain/patients/message-consent";
 import type { PatientCsvRow } from "./csv";
 import { classifyPatientRows } from "./deduplication";
 
 type ImportDb = Pick<
   Prisma.TransactionClient,
-  "user" | "patient" | "clinicPatient"
+  | "user"
+  | "patient"
+  | "clinicPatient"
+  | "doctorPatient"
+  | "patientPortalAccess"
+  | "patientMessageConsent"
 >;
 const batchSize = 250;
 
 export async function previewPatients(
-  db: ImportDb,
+  db: Pick<ImportDb, "patient">,
   clinicId: string,
   rows: PatientCsvRow[],
 ) {
-  const emails = [
-    ...new Set(
-      rows.flatMap(({ email, errors }) =>
-        email && !errors.length ? [email] : [],
-      ),
-    ),
-  ];
-  const [patients, reservedEmails] = await Promise.all([
-    db.patient.findMany({
-      where: {
-        OR: [
-          { clinicId },
-          { clinicMemberships: { some: { clinicId } } },
-          { appointments: { some: { clinicId } } },
-        ],
-      },
-      select: { phone: true, user: { select: { email: true, phone: true } } },
-    }),
-    emails.length
-      ? db.user.findMany({
-          where: { email: { in: emails, mode: "insensitive" } },
-          select: { email: true },
-        })
-      : [],
-  ]);
+  const patients = await db.patient.findMany({
+    where: {
+      OR: [
+        { clinicId },
+        { clinicMemberships: { some: { clinicId } } },
+        { appointments: { some: { clinicId } } },
+      ],
+    },
+    select: {
+      phone: true,
+      contactEmail: true,
+      user: { select: { email: true, phone: true } },
+    },
+  });
   return classifyPatientRows(
     rows,
-    patients.flatMap(({ phone, user }) => [
+    patients.flatMap(({ phone, contactEmail, user }) => [
       { phone, email: user.email },
-      { phone: user.phone, email: null },
+      { phone: user.phone, email: contactEmail },
     ]),
-    new Set(
-      reservedEmails.flatMap(({ email }) =>
-        email ? [email.toLowerCase()] : [],
-      ),
-    ),
   );
 }
 
 export async function importPatients(
   db: ImportDb,
-  clinicId: string,
-  addedByUserId: string,
+  actor: { clinicId: string; doctorId: string; userId: string },
   rows: PatientCsvRow[],
+  contactConsent: boolean,
 ) {
+  const { clinicId, doctorId, userId: addedByUserId } = actor;
   const ready = rows.filter(({ errors }) => !errors.length);
   for (let cursor = 0; cursor < ready.length; cursor += batchSize) {
-    const batch = ready.slice(cursor, cursor + batchSize);
-    const users = await db.user.createManyAndReturn({
-      data: batch.map(({ name, email, phone }) => ({
+    // Ids are assigned here because created rows may come back in any order.
+    const batch = new Map(
+      ready
+        .slice(cursor, cursor + batchSize)
+        .map((row) => [`c${randomBytes(12).toString("hex")}`, row]),
+    );
+    await db.user.createMany({
+      data: [...batch].map(([id, { name, phone }]) => ({
+        id,
         name,
-        email,
         phone,
         role: "PATIENT",
         isGuest: true,
       })),
-      select: { id: true, email: true, phone: true },
-    });
-    // Every eligible row has a unique email or phone. Returned rows may arrive in any order.
-    const byContact = new Map(
-      users.map(({ email, phone, id }) => [email ?? phone, id]),
-    );
-    const notesByUser = new Map<string, string | null>();
-    const data = batch.map((row) => {
-      const userId = byContact.get(row.email ?? row.phone);
-      if (!userId)
-        throw new Error("No se encontró el usuario creado para la fila.");
-      notesByUser.set(userId, row.notes);
-      return patientProfileData({ ...row, phone: row.phone ?? "", userId });
     });
     const patients = await db.patient.createManyAndReturn({
-      data,
-      select: { id: true, userId: true },
+      data: [...batch].map(([userId, row]) => ({
+        ...patientProfileData({ ...row, phone: row.phone ?? "", userId }),
+        contactEmail: row.email,
+        clinicId,
+      })),
+      select: { id: true, userId: true, phone: true },
     });
     await db.clinicPatient.createMany({
       data: patients.map(({ id, userId }) =>
@@ -97,10 +85,37 @@ export async function importPatients(
           clinicId,
           patientId: id,
           addedByUserId,
-          importNotes: notesByUser.get(userId),
+          importNotes: batch.get(userId)?.notes,
         }),
       ),
     });
+    await db.doctorPatient.createMany({
+      data: patients.map(({ id }) => ({
+        doctorId,
+        clinicId,
+        patientId: id,
+        addedByUserId,
+      })),
+    });
+    await db.patientPortalAccess.createMany({
+      data: patients.map(({ id }) => ({ doctorId, clinicId, patientId: id })),
+    });
+    if (contactConsent) {
+      const consentedAt = new Date();
+      await db.patientMessageConsent.createMany({
+        data: patients
+          .filter(({ phone }) => phone)
+          .flatMap(({ id }) =>
+            whatsappPurposes.map((purpose) => ({
+              patientId: id,
+              clinicId,
+              channel: "WHATSAPP" as const,
+              purpose,
+              consentedAt,
+            })),
+          ),
+      });
+    }
   }
   return ready.length;
 }

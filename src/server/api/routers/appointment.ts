@@ -47,6 +47,12 @@ import {
   cancelPendingAppointmentReminders,
   scheduleAppointmentReminders,
 } from "~/server/domain/messaging/appointment-reminders";
+import { readPatientProfile } from "~/server/domain/patients/medical-history-access";
+import {
+  portalStatus,
+  portalStatusSelect,
+} from "~/server/domain/patients/portal-status";
+import { doctorAgendaPatientScope } from "~/server/domain/patients/relationship";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 
 const timeSchema = z
@@ -84,7 +90,10 @@ const appointmentInclude = {
 type IncludedAppointment = Prisma.AppointmentGetPayload<{
   include: typeof appointmentInclude;
 }>;
-/** Reception only receives administrative data; never the intake or clinical profile. */
+/**
+ * Reception only receives administrative data; never the intake or clinical
+ * profile. Patients do not receive the doctor's internal notes or triage.
+ */
 function appointmentForActor(
   appointment: IncludedAppointment,
   actor: AuthenticatedActor,
@@ -94,6 +103,17 @@ function appointmentForActor(
     depositStripeAccountId: _account,
     ...entry
   } = appointment;
+  if (actor.role === "PATIENT")
+    return {
+      ...entry,
+      notes: null,
+      severity: null,
+      doctor: {
+        ...entry.doctor,
+        licenseReviewNote: null,
+        licenseReviewedById: null,
+      },
+    };
   if (!actor.receptionist) return entry;
   return redactAppointmentForReception(entry);
 }
@@ -151,6 +171,43 @@ async function getActor(ctx: {
   );
 }
 
+/** Whether each booked person is already a patient; null outside the active clinic. */
+async function staffPatientStatus(
+  ctx: {
+    db: PrismaClient;
+    getWorkspace: () => Promise<WorkspaceContext | null>;
+  },
+  actor: AuthenticatedActor,
+) {
+  const clinicId =
+    actor.role === "DOCTOR" ? (await ctx.getWorkspace())?.clinicId : undefined;
+  const patients = clinicId
+    ? await ctx.db.patient.findMany({
+        where: {
+          appointments: {
+            some: { AND: [appointmentScopeForActor(actor), { clinicId }] },
+          },
+        },
+        select: {
+          id: true,
+          user: { select: { isGuest: true } },
+          ...portalStatusSelect({ clinicId }),
+        },
+      })
+    : [];
+  const byId = new Map(patients.map((patient) => [patient.id, patient]));
+  return (appointment: {
+    patientId: string;
+    doctorId: string;
+    clinicId: string | null;
+  }) => {
+    const patient = byId.get(appointment.patientId);
+    return patient && appointment.clinicId === clinicId
+      ? portalStatus(patient, appointment.doctorId)
+      : null;
+  };
+}
+
 function isSerializationConflict(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -198,11 +255,13 @@ export const useAppointment = createTRPCRouter({
         include: appointmentWithPolicyInclude,
         orderBy: [{ date: "desc" }, { time: "desc" }],
       });
+      const statusFor = await staffPatientStatus(ctx, actor);
 
       return trpcSuccess(
-        appointments.map((appointment) =>
-          appointmentWithPolicyForActor(appointment, actor),
-        ),
+        appointments.map((appointment) => ({
+          ...appointmentWithPolicyForActor(appointment, actor),
+          patientStatus: statusFor(appointment),
+        })),
         "Citas obtenidas correctamente",
       );
     } catch {
@@ -516,13 +575,18 @@ export const useAppointment = createTRPCRouter({
             : await ctx.db.patient.findFirst({
                 where: {
                   OR: [{ id: input.patientId }, { userId: input.patientId }],
-                  ...(actor.receptionist
-                    ? {
-                        clinicMemberships: {
-                          some: { clinicId: actor.clinicId, status: "ACTIVE" },
-                        },
-                      }
-                    : {}),
+                  // An appointment opens the record: staff only book people
+                  // who are already in this doctor's agenda.
+                  ...(actor.role === "ADMIN"
+                    ? {}
+                    : {
+                        AND: doctor.clinicId
+                          ? doctorAgendaPatientScope({
+                              doctorId: doctor.id,
+                              clinicId: doctor.clinicId,
+                            })
+                          : { id: { in: [] } },
+                      }),
                 },
               });
 
@@ -1762,28 +1826,10 @@ export const useAppointment = createTRPCRouter({
           );
         }
 
-        const consent = await ctx.db.medicalHistoryConsent.findUnique({
-          where: {
-            patientId_clinicId: {
-              patientId: input.patientId,
-              clinicId: clinicalActor.clinicId,
-            },
-          },
-          select: { status: true },
+        const { profile: medicalHistory } = await readPatientProfile(ctx.db, {
+          patientId: input.patientId,
+          clinicId: clinicalActor.clinicId,
         });
-        const medicalHistory =
-          consent?.status === "GRANTED"
-            ? await ctx.db.medicalHistory.findUnique({
-                where: { patientId: input.patientId },
-                select: {
-                  bloodType: true,
-                  allergies: true,
-                  medications: true,
-                  chronicDiseases: true,
-                  lastUpdated: true,
-                },
-              })
-            : null;
         await recordClinicalRead(ctx.db, clinicalActor, {
           resourceType: "PATIENT_APPOINTMENT_HISTORY",
           resourceId: input.patientId,

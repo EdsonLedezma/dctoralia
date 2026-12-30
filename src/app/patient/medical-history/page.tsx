@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ProductShell } from "~/components/shell/product-shell";
+import { MedicalProfileVisibilityNote } from "~/components/legal/medical-profile-sharing";
 import { DocumentDownloadButton } from "~/components/clinical/document-download-button";
 
 type Appointment = Exclude<
@@ -37,6 +38,20 @@ type Appointment = Exclude<
 >[number];
 type MedicalHistoryInput = RouterInputs["patients"]["upsertMedicalHistory"];
 type BloodType = NonNullable<MedicalHistoryInput["bloodType"]> | "";
+
+type MedicalHistory = RouterOutputs["patients"]["getMedicalHistory"]["result"];
+
+function historyForm(history: MedicalHistory | undefined) {
+  return {
+    bloodType: (history?.bloodType ?? "") as BloodType,
+    allergies: history?.allergies ?? [],
+    medications: history?.medications ?? [],
+    chronicDiseases: history?.chronicDiseases ?? [],
+    surgeries: history?.surgeries ?? [],
+    immunizations: history?.immunizations ?? [],
+    notes: history?.notes ?? "",
+  };
+}
 
 export default function MedicalHistoryPage() {
   const { data: session, status } = useSession();
@@ -64,22 +79,7 @@ export default function MedicalHistoryPage() {
       { enabled: !!patient?.id },
     );
   const medicalHistory = historyRes?.result;
-  const sharing = api.patients.listMedicalHistorySharing.useQuery(undefined, {
-    enabled: !!patient?.id,
-  });
   const utils = api.useUtils();
-  const updateSharing = api.patients.setMedicalHistorySharing.useMutation({
-    onSuccess: async (response) => {
-      if (response.error) {
-        toast.error(response.message);
-        return;
-      }
-      toast.success(response.message);
-      await utils.patients.listMedicalHistorySharing.invalidate();
-    },
-    onError: (error) => toast.error(error.message),
-  });
-
   // Obtener citas completadas (historial)
   const { data: appointmentsRes } = api.appointments.listMine.useQuery(
     undefined,
@@ -96,38 +96,11 @@ export default function MedicalHistoryPage() {
   });
   const professionalRecords = signedRecords.data?.result;
 
-  const [formData, setFormData] = useState<{
-    bloodType: BloodType;
-    allergies: string[];
-    medications: string[];
-    chronicDiseases: string[];
-    surgeries: string[];
-    immunizations: string[];
-    notes: string;
-  }>({
-    bloodType: "",
-    allergies: [],
-    medications: [],
-    chronicDiseases: [],
-    surgeries: [],
-    immunizations: [],
-    notes: "",
-  });
-
-  // Update form when medicalHistory loads
+  const [formData, setFormData] = useState(() => historyForm(null));
+  // A background refresh must not replace what the person is typing.
   useEffect(() => {
-    if (medicalHistory) {
-      setFormData({
-        bloodType: medicalHistory.bloodType ?? "",
-        allergies: medicalHistory.allergies ?? [],
-        medications: medicalHistory.medications ?? [],
-        chronicDiseases: medicalHistory.chronicDiseases ?? [],
-        surgeries: medicalHistory.surgeries ?? [],
-        immunizations: medicalHistory.immunizations ?? [],
-        notes: medicalHistory.notes ?? "",
-      });
-    }
-  }, [medicalHistory]);
+    if (!isEditing) setFormData(historyForm(medicalHistory));
+  }, [medicalHistory, isEditing]);
 
   const upsertHistory = api.patients.upsertMedicalHistory.useMutation({
     onSuccess: async (response) => {
@@ -135,9 +108,9 @@ export default function MedicalHistoryPage() {
         toast.error(response.message);
         return;
       }
+      await utils.patients.getMedicalHistory.invalidate();
       toast.success("Historial médico actualizado");
       setIsEditing(false);
-      await utils.patients.getMedicalHistory.invalidate();
     },
     onError: (error) => {
       toast.error(error.message ?? "Error al actualizar historial");
@@ -175,17 +148,6 @@ export default function MedicalHistoryPage() {
   };
 
   const handleCancel = () => {
-    if (medicalHistory) {
-      setFormData({
-        bloodType: medicalHistory.bloodType ?? "",
-        allergies: medicalHistory.allergies ?? [],
-        medications: medicalHistory.medications ?? [],
-        chronicDiseases: medicalHistory.chronicDiseases ?? [],
-        surgeries: medicalHistory.surgeries ?? [],
-        immunizations: medicalHistory.immunizations ?? [],
-        notes: medicalHistory.notes ?? "",
-      });
-    }
     setIsEditing(false);
   };
 
@@ -244,6 +206,9 @@ export default function MedicalHistoryPage() {
                 </Button>
               </>
             )}
+          </div>
+          <div className="mb-4">
+            <MedicalProfileVisibilityNote />
           </div>
           <Tabs defaultValue="history" className="space-y-6">
             <TabsList className="w-full max-w-full justify-start overflow-x-auto">
@@ -407,71 +372,6 @@ export default function MedicalHistoryPage() {
               </Card>
               <Card className="material-card overflow-hidden">
                 <CardHeader className="border-border border-b px-5 py-4 sm:px-6">
-                  <CardTitle>Permisos para compartir antecedentes</CardTitle>
-                  <p className="text-muted-foreground text-sm">
-                    Controlas qué consultorios pueden consultar tu tipo de
-                    sangre, alergias, medicamentos y padecimientos. El permiso
-                    es por consultorio y puedes revocarlo cuando quieras.
-                  </p>
-                </CardHeader>
-                <CardContent className="divide-border divide-y">
-                  {sharing.isLoading ? (
-                    <p className="text-muted-foreground py-5 text-sm">
-                      Cargando consultorios…
-                    </p>
-                  ) : sharing.data?.result?.length ? (
-                    sharing.data.result.map((clinic) => (
-                      <div
-                        key={clinic.id}
-                        className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div>
-                          <p className="text-foreground text-sm font-medium">
-                            {clinic.name}
-                          </p>
-                          <p className="text-muted-foreground mt-1 text-xs">
-                            {clinic.isGranted
-                              ? "Este consultorio tiene permiso para consultar tus antecedentes auto-reportados."
-                              : "Este consultorio no puede consultar tus antecedentes auto-reportados."}
-                          </p>
-                          {clinic.isGranted && clinic.grantedAt ? (
-                            <p className="text-muted-foreground mt-1 text-xs">
-                              Permiso concedido el{" "}
-                              {formatDate(clinic.grantedAt)}
-                            </p>
-                          ) : clinic.revokedAt ? (
-                            <p className="text-muted-foreground mt-1 text-xs">
-                              Acceso revocado el {formatDate(clinic.revokedAt)}
-                            </p>
-                          ) : null}
-                        </div>
-                        <Button
-                          type="button"
-                          variant={clinic.isGranted ? "outline" : "default"}
-                          disabled={updateSharing.isPending}
-                          onClick={() =>
-                            updateSharing.mutate({
-                              clinicId: clinic.id,
-                              granted: !clinic.isGranted,
-                            })
-                          }
-                        >
-                          {clinic.isGranted
-                            ? "Revocar acceso"
-                            : "Permitir acceso"}
-                        </Button>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-muted-foreground py-5 text-sm">
-                      No hay consultorios vinculados a tu cuenta.
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card className="material-card overflow-hidden">
-                <CardHeader className="border-border border-b px-5 py-4 sm:px-6">
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle>Historial de Consultas</CardTitle>
@@ -506,17 +406,6 @@ export default function MedicalHistoryPage() {
                             </div>
                             <Badge variant="outline">Completada</Badge>
                           </div>
-
-                          {record.notes && (
-                            <div className="mb-4">
-                              <h4 className="mb-2 font-medium">
-                                Notas de la cita
-                              </h4>
-                              <p className="text-foreground text-sm">
-                                {record.notes}
-                              </p>
-                            </div>
-                          )}
 
                           <div className="grid gap-4 md:grid-cols-2">
                             <div>

@@ -202,7 +202,7 @@ test("mobile directory supports nested filters, map access and recovery states",
     .click();
   await page.getByRole("option", { name: "Cardiología", exact: true }).click();
   await sheet
-    .getByRole("button", { name: "Ver 1 resultados", exact: true })
+    .getByRole("button", { name: "Ver 1 resultado", exact: true })
     .click();
   await expect(page.locator("[data-doctor-card]")).toHaveCount(1);
   await page

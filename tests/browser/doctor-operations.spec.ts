@@ -233,52 +233,34 @@ test("new appointment uses nested shared pickers and recovers a conflicting slot
   ).toBeEnabled();
 });
 
-test("new patient retries the failed profile without creating another account", async ({
+test("new patient needs no password and asks before repeating a phone", async ({
   page,
 }) => {
   const { apiRequests: api, operationRequests } = await openPreview(
     page,
     "new-patient",
-    "profile-error",
+    "duplicate",
   );
-  await page.getByLabel("Nombre *", { exact: true }).fill("Paciente");
-  await page.getByLabel("Apellidos *", { exact: true }).fill("De muestra");
-  await page
-    .getByLabel("Correo electrónico *", { exact: true })
-    .fill("paciente@example.com");
-  await page
-    .getByLabel("Contraseña inicial *", { exact: true })
-    .fill("Temporal-demo-283!");
-  await date(page, "Fecha de nacimiento", "12/05/1990");
+  await page.getByLabel("Nombre completo *", { exact: true }).fill("Paciente");
   await page.getByLabel("Teléfono *", { exact: true }).fill("5550000000");
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
   await screenshot(page, "new-patient");
   await page
     .getByRole("button", { name: "Guardar paciente", exact: true })
     .click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
-    "Reintenta",
-  );
   await expect(
-    page.getByLabel("Correo electrónico *", { exact: true }),
-  ).toBeDisabled();
-  await expect(
-    page.getByLabel("Contraseña inicial *", { exact: true }),
-  ).not.toBeVisible();
-  expect(
-    operationRequests.filter((name) => name === "users.create"),
-  ).toHaveLength(1);
+    page.getByRole("button", { name: "Es esta persona", exact: true }).first(),
+  ).toBeVisible();
   await page
-    .getByRole("button", { name: "Completar registro", exact: true })
+    .getByRole("button", { name: "Registrar de todos modos", exact: true })
     .click();
-  await expect
-    .poll(
-      () =>
-        operationRequests.filter((name) => name === "patients.create").length,
-    )
-    .toBe(2);
+  await expect(
+    page.getByRole("link", { name: "Abrir WhatsApp", exact: true }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/525550000000\?text=/);
+  await screenshot(page, "new-patient-invitation");
   expect(
-    operationRequests.filter((name) => name === "users.create"),
-  ).toHaveLength(1);
+    operationRequests.filter((name) => name === "patients.register"),
+  ).toHaveLength(2);
   expect(api).toEqual([]);
 });
 

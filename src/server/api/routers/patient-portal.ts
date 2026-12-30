@@ -1,7 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { hash, verify } from "argon2";
 import { z } from "zod";
-import { LEGAL_VERSION } from "~/lib/legal/company";
 import { env } from "~/env";
 import {
   createTRPCRouter,
@@ -13,10 +12,37 @@ import {
   portalTokenHash,
   portalTokenValid,
 } from "~/server/domain/patient-portal/token";
+import {
+  claimInvitation,
+  openInvitationAttempt,
+} from "~/server/domain/patient-portal/claim";
 import { preparePortalInvitation } from "~/server/domain/patient-portal/consultation-completed";
 import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
 const tokenInput = z.string().min(40).max(100);
-const usernamePattern = /^[a-z0-9._-]{3,40}$/;
+const accountConflict = () =>
+  trpcFailure(
+    "ACCOUNT_CONFLICT",
+    "No pudimos usar ese correo con esa contraseña. Si ya tienes cuenta, escribe su contraseña; si no, prueba otro correo.",
+    409,
+  );
+const invitationFailure = (status: "INVALID" | "LIMITED") =>
+  status === "LIMITED"
+    ? trpcFailure(
+        "INVITATION_LIMITED",
+        "Solicita un nuevo enlace al consultorio.",
+        429,
+      )
+    : trpcFailure(
+        "INVALID_INVITATION",
+        "El enlace no está disponible. Inicia sesión si tu cuenta ya está activa.",
+        409,
+      );
+const activationFailure = () =>
+  trpcFailure(
+    "ACTIVATION_UNAVAILABLE",
+    "No se pudo activar el acceso. Revisa el enlace o solicita uno nuevo.",
+    409,
+  );
 
 export const patientPortalRouter = createTRPCRouter({
   inspect: publicProcedure
@@ -31,7 +57,8 @@ export const patientPortalRouter = createTRPCRouter({
             recipientPhone: true,
             patient: {
               select: {
-                user: { select: { name: true, isGuest: true } },
+                contactEmail: true,
+                user: { select: { name: true, email: true, isGuest: true } },
                 accountLink: { select: { active: true } },
               },
             },
@@ -44,15 +71,16 @@ export const patientPortalRouter = createTRPCRouter({
             "El enlace venció o ya fue utilizado. Solicita otro al consultorio.",
             404,
           );
+        const { contactEmail, user, accountLink } = invite.patient;
+        const alreadyActive = !user.isGuest || accountLink?.active === true;
         return trpcSuccess(
           {
-            name: invite.patient.user.name,
+            name: user.name,
             doctorName: invite.doctor.user.name,
             phoneSuffix: invite.recipientPhone.slice(-4),
+            contactEmail: alreadyActive ? null : (contactEmail ?? user.email),
             expiresAt: invite.expiresAt,
-            alreadyActive:
-              !invite.patient.user.isGuest ||
-              invite.patient.accountLink?.active === true,
+            alreadyActive,
           },
           "Invitación disponible.",
         );
@@ -69,154 +97,84 @@ export const patientPortalRouter = createTRPCRouter({
       z
         .object({
           token: tokenInput,
-          username: z.string().trim().toLowerCase().min(3).max(128),
-          password: z.string().min(8).max(128),
+          email: z.string().trim().toLowerCase().email().max(128),
+          password: z.string().min(1).max(128),
+          /** The person says they already have an account: never create one. */
+          existingAccount: z.boolean().default(false),
           acceptedTerms: z.literal(true),
         })
         .strict(),
     )
     .mutation(async ({ ctx, input }) => {
+      // Checked before looking anything up, so it says nothing about the email.
+      if (!input.existingAccount && input.password.length < 10)
+        return trpcFailure(
+          "WEAK_PASSWORD",
+          "La contraseña debe tener al menos 10 caracteres.",
+          400,
+        );
       try {
-        const invitation = await ctx.db.patientPortalInvitation.findUnique({
-          where: { tokenHash: portalTokenHash(input.token) },
-          include: {
-            patient: {
-              select: { userId: true, user: { select: { isGuest: true } } },
-            },
-          },
-        });
-        if (
-          !invitation ||
-          !portalTokenValid(invitation.expiresAt, invitation.consumedAt) ||
-          !invitation.patient.user.isGuest
-        )
-          return trpcFailure(
-            "INVALID_INVITATION",
-            "El enlace no está disponible. Inicia sesión si tu cuenta ya está activa.",
-            409,
-          );
-        const attempt = await ctx.db.patientPortalInvitation.updateMany({
-          where: {
-            id: invitation.id,
-            claimAttempts: { lt: 8 },
-            consumedAt: null,
-            expiresAt: { gt: new Date() },
-          },
-          data: { claimAttempts: { increment: 1 } },
-        });
-        if (!attempt.count)
-          return trpcFailure(
-            "INVITATION_LIMITED",
-            "Solicita un nuevo enlace al consultorio.",
-            429,
-          );
-        const existing = await ctx.db.user.findFirst({
-          where: {
-            OR: [{ username: input.username }, { email: input.username }],
-          },
+        const attempt = await openInvitationAttempt(ctx.db, input.token);
+        if (attempt.status !== "OPEN") return invitationFailure(attempt.status);
+
+        const existing = await ctx.db.user.findUnique({
+          where: { email: input.email },
           select: { id: true, password: true, isGuest: true, role: true },
         });
-        if (
-          existing &&
-          (existing.role !== "PATIENT" ||
-            existing.isGuest ||
+        if (existing && !existing.isGuest) {
+          if (
+            existing.role !== "PATIENT" ||
             !existing.password ||
-            !(await verify(existing.password, input.password)))
-        )
-          return trpcFailure(
-            "ACCOUNT_CONFLICT",
-            "Ese usuario ya existe. Usa la contraseña de tu cuenta o elige un usuario diferente.",
-            409,
-          );
-        if (!existing && !usernamePattern.test(input.username))
-          return trpcFailure(
-            "INVALID_USERNAME",
-            "Usa de 3 a 40 letras, números, puntos, guiones o guiones bajos.",
-            400,
-          );
-        if (!existing && input.password.length < 10)
-          return trpcFailure(
-            "WEAK_PASSWORD",
-            "La nueva contraseña debe tener al menos 10 caracteres.",
-            400,
-          );
-        const password = existing ? null : await hash(input.password);
-        await ctx.db.$transaction(
-          async (tx) => {
-            const consumed = await tx.patientPortalInvitation.updateMany({
-              where: {
-                id: invitation.id,
-                tokenHash: invitation.tokenHash,
-                consumedAt: null,
-                expiresAt: { gt: new Date() },
-              },
-              data: { consumedAt: new Date() },
-            });
-            if (consumed.count !== 1) throw new Error("INVITATION_USED");
-            const userId = existing?.id ?? invitation.patient.userId;
-            if (!existing && password) {
-              const activated = await tx.user.updateMany({
-                where: { id: userId, isGuest: true, password: null },
-                data: {
-                  username: input.username,
-                  password,
-                  isGuest: false,
-                  termsVersion: LEGAL_VERSION,
-                  termsAcceptedAt: new Date(),
-                },
-              });
-              if (activated.count !== 1) throw new Error("ACCOUNT_CHANGED");
-            }
-            await tx.patientAccountLink.upsert({
-              where: { patientId: invitation.patientId },
-              update: {},
-              create: { patientId: invitation.patientId, userId, active: true },
-            });
-            const ownership = await tx.patientAccountLink.findUnique({
-              where: { patientId: invitation.patientId },
-              select: { userId: true, active: true },
-            });
-            if (!ownership?.active || ownership.userId !== userId)
-              throw new Error("ACCOUNT_CHANGED");
-            await tx.patientPortalAccess.upsert({
-              where: {
-                patientId_doctorId: {
-                  patientId: invitation.patientId,
-                  doctorId: invitation.doctorId,
-                },
-              },
-              update: { active: true },
-              create: {
-                patientId: invitation.patientId,
-                doctorId: invitation.doctorId,
-                clinicId: invitation.clinicId,
-                active: true,
-              },
-            });
-            await tx.patientPortalAccess.updateMany({
-              where: { patientId: invitation.patientId },
-              data: { active: true },
-            });
-            await tx.patientPortalInvitation.updateMany({
-              where: { patientId: invitation.patientId, consumedAt: null },
-              data: { consumedAt: new Date() },
-            });
-          },
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
+            !(await verify(existing.password, input.password))
+          )
+            return accountConflict();
+          await claimInvitation(ctx.db, attempt.invitation, {
+            accountUserId: existing.id,
+          });
+        } else {
+          const passwordHash = await hash(input.password);
+          if (input.existingAccount) return accountConflict();
+          await claimInvitation(ctx.db, attempt.invitation, {
+            activate: { email: input.email, passwordHash },
+          });
+        }
         return trpcSuccess(
-          { login: input.username },
-          "Tu expediente quedó vinculado. Ya puedes iniciar sesión.",
+          { login: input.email },
+          "Tu acceso está listo. Ya puedes ver a tus doctores.",
         );
       } catch (error) {
-        return trpcFailure(
-          "ACTIVATION_UNAVAILABLE",
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-            error.code === "P2002"
-            ? "Ese usuario ya está ocupado. Elige otro."
-            : "No se pudo activar el acceso. Revisa el enlace o solicita uno nuevo.",
-          409,
-        );
+        return error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2002"
+          ? accountConflict()
+          : activationFailure();
+      }
+    }),
+  linkToMyAccount: protectedProcedure
+    .input(z.object({ token: tokenInput, confirmed: z.literal(true) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      try {
+        const account = await ctx.db.user.findFirst({
+          where: {
+            id: ctx.session.user.id,
+            role: "PATIENT",
+            isGuest: false,
+          },
+          select: { id: true },
+        });
+        if (ctx.session.user.role !== "PATIENT" || !account)
+          return trpcFailure(
+            "FORBIDDEN",
+            "Inicia sesión con tu cuenta de paciente.",
+            403,
+          );
+        const attempt = await openInvitationAttempt(ctx.db, input.token);
+        if (attempt.status !== "OPEN") return invitationFailure(attempt.status);
+        await claimInvitation(ctx.db, attempt.invitation, {
+          accountUserId: account.id,
+        });
+        return trpcSuccess(null, "Tu doctor ya aparece en tu cuenta.");
+      } catch {
+        return activationFailure();
       }
     }),
   getSettings: protectedProcedure.query(async ({ ctx }) => {

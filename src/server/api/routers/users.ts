@@ -40,13 +40,8 @@ export const useUsers = createTRPCRouter({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      if (
-        ctx.session.user.role !== "ADMIN" &&
-        !(ctx.session.user.role === "DOCTOR" && input.role === "PATIENT")
-      ) {
-        return forbidden(
-          "Sólo administradores o doctores pueden crear pacientes",
-        );
+      if (ctx.session.user.role !== "ADMIN") {
+        return forbidden("Sólo los administradores pueden crear usuarios");
       }
 
       try {

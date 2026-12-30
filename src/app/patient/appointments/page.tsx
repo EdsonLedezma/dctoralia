@@ -107,7 +107,6 @@ export default function PatientAppointmentsPage() {
     phone: appointment.changePolicy?.phone || appointment.doctor.phone,
     changePolicy: appointment.changePolicy,
     paidOnline: appointment.payments.some((payment) => !payment.voidedAt),
-    diagnosis: appointment.notes ?? "",
   }));
   const currentAppointment = appointments.find(
     (appointment) => appointment.id === rescheduleDialog.appointmentId,
@@ -382,11 +381,6 @@ export default function PatientAppointmentsPage() {
                               <Badge variant="outline" className="ml-2">
                                 Pagado en línea
                               </Badge>
-                            )}
-                            {appointment.diagnosis && (
-                              <p className="border-border text-muted-foreground mt-2 border-l-2 pl-3 text-xs leading-5">
-                                {appointment.diagnosis}
-                              </p>
                             )}
                             {active && upcoming && pastDeadline && (
                               <p className="text-muted-foreground mt-2 text-sm">

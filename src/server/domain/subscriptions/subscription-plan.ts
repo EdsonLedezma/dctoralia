@@ -142,6 +142,26 @@ export function effectiveSubscriptionStatus(
     : subscription.status;
 }
 
+/** What billing shows: the status that applies now and the days left to try. */
+export function trialState(
+  subscription: { status: SubscriptionStatus; trialEndsAt: Date | null },
+  now = new Date(),
+) {
+  const { trialEndsAt } = subscription;
+  const status = effectiveSubscriptionStatus(subscription, now);
+  const onTrial = subscription.status === "TRIALING" && trialEndsAt !== null;
+  return {
+    status,
+    trialExpired: onTrial && status === "PAUSED",
+    trialDaysLeft: onTrial
+      ? Math.max(
+          0,
+          Math.ceil((trialEndsAt.getTime() - now.getTime()) / 86_400_000),
+        )
+      : null,
+  };
+}
+
 export function hasWorkspaceAccess(status: SubscriptionStatus): boolean {
   return status === "ACTIVE" || status === "TRIALING";
 }

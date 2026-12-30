@@ -2,9 +2,31 @@
 ALTER TABLE "Patient" ADD COLUMN "contactEmail" TEXT;
 ALTER TABLE "ClinicSubscription" ADD COLUMN "trialEndsAt" TIMESTAMP(3);
 ALTER TABLE "PatientPortalInvitation" ALTER COLUMN "encounterId" DROP NOT NULL;
-ALTER TABLE "MedicalHistory" ADD COLUMN "updatedByUserId" TEXT;
-ALTER TABLE "MedicalHistory" ADD CONSTRAINT "MedicalHistory_updatedByUserId_fkey"
-  FOREIGN KEY ("updatedByUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+CREATE TABLE "DoctorPatientHistory" (
+  "id" TEXT NOT NULL,
+  "doctorId" TEXT NOT NULL,
+  "patientId" TEXT NOT NULL,
+  "clinicId" TEXT NOT NULL,
+  "bloodType" "BloodType",
+  "allergies" TEXT[],
+  "medications" TEXT[],
+  "chronicDiseases" TEXT[],
+  "surgeries" TEXT[],
+  "immunizations" TEXT[],
+  "notes" TEXT,
+  "version" INTEGER NOT NULL DEFAULT 1,
+  "updatedByUserId" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "DoctorPatientHistory_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "DoctorPatientHistory_doctorId_patientId_clinicId_key" ON "DoctorPatientHistory"("doctorId", "patientId", "clinicId");
+CREATE INDEX "DoctorPatientHistory_patientId_idx" ON "DoctorPatientHistory"("patientId");
+ALTER TABLE "DoctorPatientHistory" ADD CONSTRAINT "DoctorPatientHistory_doctorId_fkey" FOREIGN KEY ("doctorId") REFERENCES "Doctor"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DoctorPatientHistory" ADD CONSTRAINT "DoctorPatientHistory_patientId_fkey" FOREIGN KEY ("patientId") REFERENCES "Patient"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DoctorPatientHistory" ADD CONSTRAINT "DoctorPatientHistory_clinicId_fkey" FOREIGN KEY ("clinicId") REFERENCES "Clinic"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "DoctorPatientHistory" ADD CONSTRAINT "DoctorPatientHistory_updatedByUserId_fkey" FOREIGN KEY ("updatedByUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 CREATE TABLE "DoctorPatient" (
   "id" TEXT NOT NULL,

@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { MapPin, Search, SlidersHorizontal } from "lucide-react";
 import { useCompactOverlay } from "~/hooks/use-compact-overlay";
-import { DoctorCard } from "./doctor-card";
+import { DoctorCard, DoctorCardSkeleton } from "./doctor-card";
 import {
   defaultDirectoryFilters,
   directoryFilterQuery,
@@ -34,7 +34,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "~/components/ui/sheet";
-import { Skeleton } from "~/components/ui/skeleton";
 
 const DoctorsMap = dynamic(
   () => import("./doctor-locations-map").then((module) => module.DoctorsMap),
@@ -60,7 +59,10 @@ function DirectorySelect({
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="w-full sm:w-auto">
+      <SelectTrigger
+        aria-label={label}
+        className="h-12 w-full sm:h-9 sm:w-auto"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -190,24 +192,35 @@ export function DoctorsDirectory({
   const query = directoryFilterQuery(filters);
   const directoryHref = `${pathname === "/doctores" ? "/doctores" : "/patient/doctors"}${query ? `?${query}` : ""}`;
   return (
-    <div className="bg-background text-foreground min-h-dvh px-5 py-7 sm:px-8 sm:py-10">
-      <div className="mx-auto max-w-5xl space-y-7">
+    <div className="bg-background text-foreground min-h-dvh px-4 pt-5 pb-7 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-5xl space-y-4 sm:space-y-7">
         <div>
-          <p className="text-muted-foreground text-xs">Encuentra atención</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.035em]">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.035em] text-balance sm:text-3xl">
             Un profesional para tu próxima consulta.
           </h1>
-          <p className="text-muted-foreground mt-3 max-w-xl text-sm leading-6">
+          <p className="text-muted-foreground mt-3 hidden max-w-xl text-sm leading-6 sm:block">
             Compara especialidad, ubicación y disponibilidad antes de reservar.
           </p>
         </div>
-        <div role="search" className="space-y-4">
+        {/* On a phone the search stays reachable while the results scroll. */}
+        <div
+          role="search"
+          className="bg-background/95 sticky top-0 z-20 -mx-4 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-xl in-[.product-layout]:top-14 in-[.product-layout]:pt-2 sm:static sm:mx-0 sm:space-y-4 sm:p-0 sm:backdrop-blur-none"
+        >
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1">
               <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
                 aria-label="Buscar doctor, especialidad o ciudad"
-                placeholder="Doctor, especialidad o ciudad"
+                placeholder="Doctor o especialidad"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                }}
                 value={filters.search}
                 onChange={(event) => update({ search: event.target.value })}
                 className="pl-10"
@@ -224,7 +237,7 @@ export function DoctorsDirectory({
             </Button>
             <Button
               variant="outline"
-              className="shrink-0"
+              className={`shrink-0 ${locations.length ? "" : "hidden sm:inline-flex"}`}
               disabled={!locations.length}
               onClick={() => setMapOpen(true)}
               aria-label={`Ver mapa con ${locations.length} ubicaciones`}
@@ -235,7 +248,7 @@ export function DoctorsDirectory({
           </div>
           <div className="hidden flex-wrap gap-3 sm:flex">{controls}</div>
         </div>
-        <div className="border-border flex min-h-11 items-center justify-between gap-3 border-b pb-3">
+        <div className="sm:border-border flex min-h-11 items-center justify-between gap-3 sm:border-b sm:pb-3">
           <p aria-live="polite" className="text-muted-foreground text-sm">
             {loading
               ? "Buscando doctores…"
@@ -271,23 +284,14 @@ export function DoctorsDirectory({
           <div
             role="status"
             aria-label="Cargando resultados"
-            className="grid gap-5"
+            className="grid gap-3 sm:gap-5"
           >
-            {[0, 1, 2].map((index) => (
-              <Card key={index} className="p-6">
-                <div className="flex gap-4">
-                  <Skeleton className="size-14 shrink-0 rounded-full" />
-                  <div className="w-full space-y-3">
-                    <Skeleton className="h-5 w-2/3" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </div>
-                </div>
-                <Skeleton className="h-12 w-full" />
-              </Card>
+            {[0, 1, 2, 3].map((index) => (
+              <DoctorCardSkeleton key={index} />
             ))}
           </div>
         ) : (
-          <div className="grid gap-5">
+          <div className="grid gap-3 sm:gap-5">
             {sorted.map((doctor) => (
               <DoctorCard
                 key={doctor.id}
@@ -329,8 +333,13 @@ export function DoctorsDirectory({
             </SheetHeader>
             <div className="grid gap-4">{controls}</div>
             <SheetFooter className="p-0">
-              <Button onClick={() => setFiltersOpen(false)}>
-                Ver {sorted.length} resultados
+              <Button
+                size="lg"
+                className="h-12 text-base"
+                onClick={() => setFiltersOpen(false)}
+              >
+                Ver {sorted.length}{" "}
+                {sorted.length === 1 ? "resultado" : "resultados"}
               </Button>
               {hasFilters && (
                 <Button

@@ -7,6 +7,11 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
+import {
+  requestPasswordReset,
+  resetPassword,
+} from "~/server/domain/account/password-reset";
+import { enforceRateLimit } from "~/server/security/rate-limit";
 import { checkDoctorWithSep, resetLicenseReview } from "~/server/domain/doctor-verification/sep-review";
 
 const registerSchema = z.object({
@@ -42,7 +47,88 @@ const isVercelBlobUrl = (image: string) => {
   }
 };
 
+const limitPasswordReset = (headers: Headers, identifiers: string[] = []) =>
+  enforceRateLimit(
+    new Request("https://docallia.internal/api/trpc", { headers }),
+    "passwordReset",
+    identifiers,
+  );
+
 export const authRouter = createTRPCRouter({
+  requestPasswordReset: publicProcedure
+    .input(
+      z
+        .object({ email: z.string().trim().toLowerCase().email().max(128) })
+        .strict(),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const limited = await limitPasswordReset(ctx.headers, [
+        `email:${input.email}`,
+      ]);
+      if (limited)
+        return trpcFailure(
+          "RATE_LIMITED",
+          "Espera unos minutos antes de pedir otro enlace.",
+          limited.status,
+        );
+      // A constant floor hides the extra work done when the account exists.
+      const floor = new Promise((resolve) => setTimeout(resolve, 500));
+      try {
+        const outcome = await requestPasswordReset(ctx.db, input.email);
+        if (outcome === "MESSAGING_DISABLED" || outcome === "PHONE_REQUIRED")
+          console.error("Password reset message not sent:", outcome);
+      } catch {
+        console.error("Password reset message not sent: UNEXPECTED_ERROR");
+      }
+      await floor;
+      return trpcSuccess(
+        null,
+        "Si hay una cuenta con ese correo, enviaremos un enlace por WhatsApp a su teléfono. Vence en 30 minutos.",
+      );
+    }),
+
+  resetPassword: publicProcedure
+    .input(
+      z
+        .object({
+          token: z.string().min(40).max(100),
+          password: z
+            .string()
+            .min(10, "La contraseña debe tener al menos 10 caracteres")
+            .max(128),
+        })
+        .strict(),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const limited = await limitPasswordReset(ctx.headers);
+      if (limited)
+        return trpcFailure(
+          "RATE_LIMITED",
+          "Espera unos minutos antes de intentarlo otra vez.",
+          limited.status,
+        );
+      try {
+        const changed = await resetPassword(
+          ctx.db,
+          input.token,
+          await hash(input.password),
+        );
+        return changed
+          ? trpcSuccess(null, "Tu contraseña quedó guardada.")
+          : trpcFailure(
+              "INVALID_RESET_LINK",
+              "El enlace venció o ya se usó. Pide otro.",
+              409,
+            );
+      } catch {
+        return trpcFailure(
+          "INTERNAL_ERROR",
+          "No pudimos guardar tu contraseña. Inténtalo de nuevo.",
+          500,
+        );
+      }
+    }),
+
   register: publicProcedure
     .input(registerSchema)
     .mutation(async ({ ctx, input }) => {

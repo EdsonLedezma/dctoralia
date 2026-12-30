@@ -1,11 +1,23 @@
+import { serializableWithRetry } from "~/server/domain/account/serializable";
 import { offeredModalities } from "~/server/domain/telemedicine/modality";
 import {
   paymentHold,
   startDepositCheckout,
 } from "~/server/integrations/stripe/connect-checkout";
 import { bookingLocationSnapshot } from "./assigned-consultorio";
-import { Prisma, type PrismaClient } from "@prisma/client";
-import { normalizeVoicePhone } from "~/server/integrations/vapi/phone-number";
+import type { PrismaClient } from "@prisma/client";
+import {
+  accountPatientScope,
+  bookableDoctorScope,
+  doctorAgendaPatientScope,
+  linkDoctorPatient,
+} from "../patients/relationship";
+import { queueBookingReceived } from "../patient-portal/appointment-confirmed";
+import {
+  agendaPatientWithPhone,
+  isDoctorsPatient,
+  reusableGuestPatient,
+} from "./booking-patient";
 import {
   bookingDeadline,
   clinicInstant,
@@ -17,6 +29,7 @@ export class GuestBookingError extends Error {
   constructor(
     message: string,
     readonly status = 400,
+    readonly code = "BOOKING_UNAVAILABLE",
   ) {
     super(message);
   }
@@ -34,22 +47,25 @@ export async function createGuestBooking(
     actorUserId?: string;
     clinicId?: string;
     existingPatientId?: string;
+    allowDuplicate?: boolean;
     publicRequest: boolean;
   },
 ): Promise<{
   id: string;
   status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+  /** A real message is on its way; sandbox messages are never delivered. */
+  messageQueued: boolean;
   checkoutUrl?: string;
 }> {
-  const reservation = await db.$transaction(
+  const patientUserId = context.publicRequest ? context.actorUserId : undefined;
+  const reservation = await serializableWithRetry(
+    db,
     async (tx) => {
       const doctor = await tx.doctor.findFirst({
         where: {
           id: input.doctorId,
           ...(context.clinicId ? { clinicId: context.clinicId } : {}),
-          ...(context.publicRequest
-            ? { licenseVerificationStatus: "VERIFIED" }
-            : {}),
+          ...(context.publicRequest ? bookableDoctorScope(patientUserId) : {}),
         },
         select: {
           id: true,
@@ -65,7 +81,11 @@ export async function createGuestBooking(
           where: { doctorId: doctor.id },
           select: { publicBookingEnabled: true },
         });
-        if (settings && !settings.publicBookingEnabled)
+        if (
+          settings &&
+          !settings.publicBookingEnabled &&
+          !(await isDoctorsPatient(tx, doctor.id, patientUserId))
+        )
           throw new GuestBookingError(
             "Este médico no recibe solicitudes públicas.",
             403,
@@ -112,15 +132,16 @@ export async function createGuestBooking(
         ? await tx.patient.findFirst({
             where: {
               id: context.existingPatientId,
-              ...(context.publicRequest
-                ? { userId: context.actorUserId }
-                : {
-                    appointments: {
-                      some: { clinicId: doctor.clinicId, doctorId: doctor.id },
-                    },
+              AND: context.publicRequest
+                ? patientUserId
+                  ? accountPatientScope(patientUserId)
+                  : { id: { in: [] } }
+                : doctorAgendaPatientScope({
+                    doctorId: doctor.id,
+                    clinicId: doctor.clinicId,
                   }),
             },
-            select: { id: true, userId: true, phone: true },
+            select: { id: true },
           })
         : null;
       if (context.existingPatientId && !patient)
@@ -128,15 +149,24 @@ export async function createGuestBooking(
           "No se pudo confirmar el paciente de este consultorio.",
           403,
         );
-      if (
-        patient &&
-        context.publicRequest &&
-        normalizeVoicePhone(patient.phone) !== input.phone
-      ) {
-        throw new GuestBookingError(
-          "Usa el teléfono de tu ficha o actualízalo desde tu perfil antes de reservar.",
-          409,
+      if (!patient && context.publicRequest && input.email)
+        patient = await reusableGuestPatient(tx, doctor.clinicId, {
+          name: input.name,
+          phone: input.phone,
+          email: input.email,
+        });
+      if (!patient && !context.publicRequest && !context.allowDuplicate) {
+        const duplicate = await agendaPatientWithPhone(
+          tx,
+          { doctorId: doctor.id, clinicId: doctor.clinicId },
+          input.phone,
         );
+        if (duplicate)
+          throw new GuestBookingError(
+            `Ese teléfono ya está en la ficha de ${duplicate.user.name}. Selecciónala o confirma que es otra persona.`,
+            409,
+            "POSSIBLE_DUPLICATE",
+          );
       }
       if (!patient) {
         const user = await tx.user.create({
@@ -154,9 +184,10 @@ export async function createGuestBooking(
           data: {
             userId: user.id,
             phone: input.phone,
+            contactEmail: input.email,
             clinicId: doctor.clinicId,
           },
-          select: { id: true, userId: true, phone: true },
+          select: { id: true },
         });
       }
       await tx.clinicPatient.upsert({
@@ -174,6 +205,14 @@ export async function createGuestBooking(
         },
         update: {},
       });
+      // A public booking alone does not make someone the doctor's patient.
+      if (!context.publicRequest && context.actorUserId)
+        await linkDoctorPatient(tx, {
+          doctorId: doctor.id,
+          clinicId: doctor.clinicId,
+          patientId: patient.id,
+          addedByUserId: context.actorUserId,
+        });
       if (input.contactConsent) {
         for (const purpose of [
           "APPOINTMENT_REMINDER",
@@ -263,17 +302,30 @@ export async function createGuestBooking(
             message: `Solicitud para el ${input.date} a las ${input.time}.`,
           },
         });
+      // With an online deposit, the payment webhook sends it once the hold ends.
+      const message = hold
+        ? null
+        : await queueBookingReceived(tx, {
+            id: appointment.id,
+            clinicId: doctor.clinicId,
+            doctorId: doctor.id,
+            patientId: patient.id,
+            date: day,
+            time: input.time,
+            modality: service.modality,
+            ...bookingLocationSnapshot(slot.block.location),
+          });
       return {
-        appointment,
+        appointment: {
+          ...appointment,
+          messageQueued: message?.queued === true && !message.sandbox,
+        },
         hold,
         clinicId: doctor.clinicId,
         doctorId: doctor.id,
       };
     },
-    {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      timeout: 10000,
-    },
+    { timeout: 10_000 },
   );
   const { appointment, hold, clinicId, doctorId } = reservation;
   let checkoutUrl: string | null = null;

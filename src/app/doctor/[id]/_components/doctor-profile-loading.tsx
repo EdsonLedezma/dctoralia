@@ -5,7 +5,7 @@ export function DoctorProfileLoading() {
     <div className="bg-background text-foreground min-h-dvh">
       <PublicHeader />
       <main
-        className="mx-auto max-w-5xl space-y-6 px-5 py-8"
+        className="mx-auto max-w-5xl space-y-6 px-4 pt-14 pb-8 sm:px-8 sm:py-8"
         role="status"
         aria-label="Cargando perfil"
       >

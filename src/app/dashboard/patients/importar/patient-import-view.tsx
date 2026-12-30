@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { OperationsShell } from "~/components/operations/operations-shell";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
@@ -34,6 +35,7 @@ export function PatientImport() {
   const [reading, setReading] = useState(false);
   const [onlyErrors, setOnlyErrors] = useState(false);
   const [page, setPage] = useState(0);
+  const [contactConsent, setContactConsent] = useState(false);
   const running = useRef(false);
   const workspace = api.workspace.listMine.useQuery();
   const clinicId = workspace.data?.result?.activeClinicId;
@@ -62,6 +64,7 @@ export function PatientImport() {
     setError("");
     setPreview(undefined);
     setResult(undefined);
+    setContactConsent(false);
     try {
       let csv: string;
       try {
@@ -102,6 +105,7 @@ export function PatientImport() {
         clinicId: preview.clinicId,
         csv: preview.csv,
         approvedRows: eligible.map(({ row }) => row),
+        contactConsent,
       });
       setResult(feedback);
       setPreview(undefined);
@@ -194,6 +198,14 @@ export function PatientImport() {
                 {eligible.length} listas para importar · {problems.length} con
                 errores o duplicados
               </p>
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <Checkbox
+                  checked={contactConsent}
+                  disabled={busy}
+                  onCheckedChange={(value) => setContactConsent(value === true)}
+                />
+                Mis pacientes autorizaron mensajes por WhatsApp
+              </label>
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
@@ -312,6 +324,10 @@ export function PatientImport() {
                   </ul>
                 </details>
               )}
+              <p className="text-muted-foreground text-sm">
+                No enviamos invitaciones automáticas. Desde Pacientes puedes
+                invitar a cada persona a crear su contraseña.
+              </p>
               <Button asChild>
                 <Link href="/dashboard/patients">Ver pacientes</Link>
               </Button>

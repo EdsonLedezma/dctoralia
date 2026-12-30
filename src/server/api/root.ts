@@ -1,4 +1,5 @@
 import { patientPortalRouter } from "~/server/api/routers/patient-portal";
+import { patientDoctorsRouter } from "~/server/api/routers/patient-doctors";
 import { agendaAdministratorRouter } from "~/server/api/routers/agenda-administrator";
 import { patientPortalUploadsRouter } from "~/server/api/routers/patient-portal-uploads";
 import { guestBookingRouter } from "~/server/api/routers/guest-booking";
@@ -39,6 +40,7 @@ import { clinicLegalRouter } from "~/server/api/routers/clinic-legal";
  */
 export const appRouter = createTRPCRouter({
   patientPortal: patientPortalRouter,
+  patientDoctors: patientDoctorsRouter,
   agendaAdministrator: agendaAdministratorRouter,
   patientPortalUploads: patientPortalUploadsRouter,
   guestBooking: guestBookingRouter,

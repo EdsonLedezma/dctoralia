@@ -59,7 +59,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "data-[state=closed]:animate-out data-[state=open]:animate-in dialog-material text-popover-foreground fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain transition-[transform,opacity] ease-[cubic-bezier(0.16,1,0.3,1)] data-[state=closed]:duration-150 data-[state=open]:duration-200",
+          "data-[state=closed]:animate-out data-[state=open]:animate-in dialog-material text-popover-foreground fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain transition-[transform,opacity] ease-drawer data-[state=closed]:duration-200 data-[state=open]:duration-300",
           side === "right" &&
             "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right border-border inset-y-0 right-0 h-full w-[88vw] max-w-[420px] border-l",
           side === "left" &&
@@ -79,7 +79,6 @@ function SheetContent({
             className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 flex size-11 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden active:scale-[0.96] disabled:pointer-events-none"
           >
             <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

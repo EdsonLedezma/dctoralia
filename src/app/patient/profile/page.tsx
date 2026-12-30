@@ -28,13 +28,14 @@ import {
   MessageCircle,
   MessageSquareText,
 } from "lucide-react";
-import { api, type RouterInputs } from "~/trpc/react";
+import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react";
 import { toast } from "sonner";
 import { ProductShell } from "~/components/shell/product-shell";
 import { TermsSettingsCard } from "~/components/legal/terms-settings-card";
 import { MotionList } from "~/components/shared/motion-list";
 import { unwrapTrpcResult } from "~/types/trpc-response";
 import { avatarUrl } from "~/lib/avatar-url";
+import { MedicalProfileVisibilityNote } from "~/components/legal/medical-profile-sharing";
 
 type BloodType = NonNullable<
   RouterInputs["patients"]["upsertMedicalHistory"]["bloodType"]
@@ -73,6 +74,30 @@ type ProfileFormData = {
   insuranceNumber: string;
 };
 
+type MedicalHistory = RouterOutputs["patients"]["getMedicalHistory"]["result"];
+
+function historyForm(history: MedicalHistory | undefined) {
+  return {
+    bloodType: (history?.bloodType ?? "") as BloodType | "",
+    height: history?.height ?? "",
+    weight: history?.weight ?? "",
+    emergencyContact: history?.emergencyName ?? "",
+    emergencyPhone: history?.emergencyPhone ?? "",
+    emergencyRelation: history?.emergencyRelation ?? "",
+    medicalHistory: history?.notes ?? "",
+    allergies: history?.allergies.join(", ") ?? "",
+    currentMedications: history?.medications.join(", ") ?? "",
+    insuranceProvider: history?.insuranceProvider ?? "",
+    insuranceNumber: history?.insuranceNumber ?? "",
+  };
+}
+
+const splitItems = (value: string) =>
+  value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 export default function PatientProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -95,6 +120,7 @@ export default function PatientProfilePage() {
     data: medicalHistoryRes,
     isLoading: isHistoryLoading,
     isError: isHistoryError,
+    refetch: refetchHistory,
   } = api.patients.getMedicalHistory.useQuery(
     { patientId: patient?.id ?? "" },
     { enabled: !!patient?.id },
@@ -150,17 +176,7 @@ export default function PatientProfilePage() {
     birthDate: patient?.birthDate?.toISOString().split("T")[0] ?? "",
     gender: patient?.gender ?? "",
     address: patient?.address ?? "",
-    bloodType: medicalHistory?.bloodType ?? "",
-    height: "",
-    weight: "",
-    emergencyContact: "",
-    emergencyPhone: "",
-    emergencyRelation: "",
-    medicalHistory: medicalHistory?.notes ?? "",
-    allergies: medicalHistory?.allergies?.join(", ") ?? "",
-    currentMedications: medicalHistory?.medications?.join(", ") ?? "",
-    insuranceProvider: "",
-    insuranceNumber: "",
+    ...historyForm(medicalHistory),
   });
 
   useEffect(() => {
@@ -174,17 +190,7 @@ export default function PatientProfilePage() {
         birthDate: patient.birthDate?.toISOString().split("T")[0] ?? "",
         gender: patient.gender ?? "",
         address: patient.address ?? "",
-        bloodType: medicalHistory?.bloodType ?? "",
-        height: medicalHistory?.height ?? "",
-        weight: medicalHistory?.weight ?? "",
-        emergencyContact: medicalHistory?.emergencyName ?? "",
-        emergencyPhone: medicalHistory?.emergencyPhone ?? "",
-        emergencyRelation: medicalHistory?.emergencyRelation ?? "",
-        medicalHistory: medicalHistory?.notes ?? "",
-        allergies: medicalHistory?.allergies?.join(", ") ?? "",
-        currentMedications: medicalHistory?.medications?.join(", ") ?? "",
-        insuranceProvider: medicalHistory?.insuranceProvider ?? "",
-        insuranceNumber: medicalHistory?.insuranceNumber ?? "",
+        ...historyForm(medicalHistory),
       });
     }
   }, [patient, user, medicalHistory, medicalHistoryRes, isEditing]);
@@ -294,14 +300,8 @@ export default function PatientProfilePage() {
           emergencyRelation: profileData.emergencyRelation,
           insuranceProvider: profileData.insuranceProvider,
           insuranceNumber: profileData.insuranceNumber,
-          allergies: profileData.allergies
-            .split(",")
-            .map((a) => a.trim())
-            .filter(Boolean),
-          medications: profileData.currentMedications
-            .split(",")
-            .map((m) => m.trim())
-            .filter(Boolean),
+          allergies: splitItems(profileData.allergies),
+          medications: splitItems(profileData.currentMedications),
           chronicDiseases: medicalHistory?.chronicDiseases ?? [],
           surgeries: medicalHistory?.surgeries ?? [],
           immunizations: medicalHistory?.immunizations ?? [],
@@ -312,7 +312,7 @@ export default function PatientProfilePage() {
         await upsertMedicalHistory.mutateAsync(medicalHistoryInput),
       );
 
-      await refetch();
+      await Promise.all([refetch(), refetchHistory()]);
       setProfileData((current) => ({ ...current, imageUrl: nextImageUrl }));
       setAvatarFile(null);
       toast.success("Perfil actualizado correctamente");
@@ -552,6 +552,8 @@ export default function PatientProfilePage() {
               </CardContent>
             </Card>
           </MotionList>
+
+          <MedicalProfileVisibilityNote />
 
           {/* Health Summary */}
           <div className="border-border bg-card border-y px-4 py-4 sm:px-5">

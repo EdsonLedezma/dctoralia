@@ -119,6 +119,12 @@ describe("Checkout sin cobros reales", () => {
       }),
     );
   });
+  it("permite contratar durante la prueba gratis", async () => {
+    mocks.local.status = "TRIALING";
+    await expect(createCheckout(db, "clinic-1", "PRO")).resolves.toEqual({
+      url: "https://checkout.stripe.com/test",
+    });
+  });
   it("reutiliza una sesión abierta", async () => {
     mocks.local.checkoutSessionId = "checkout-1";
     mocks.retrieve.mockResolvedValue({

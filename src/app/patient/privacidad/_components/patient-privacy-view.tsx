@@ -9,6 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Label } from "~/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { MedicalProfileSharing } from "~/components/legal/medical-profile-sharing";
 import { arcoRightLabels, arcoStatusLabels } from "~/lib/legal/arco";
 import { clinicPrivacyHref } from "~/lib/legal/clinic-privacy";
 import { api } from "~/trpc/react";
@@ -41,6 +42,8 @@ export function PatientPrivacyView() {
           Cada consultorio es responsable de tus datos. Consulta su aviso y ejerce tus derechos ARCO.
         </p>
       </header>
+
+      <MedicalProfileSharing />
 
       <Card>
         <CardHeader><CardTitle>Avisos de privacidad</CardTitle></CardHeader>

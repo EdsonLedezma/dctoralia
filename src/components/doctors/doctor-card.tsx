@@ -1,13 +1,16 @@
 import Link from "next/link";
-import { CalendarDays, Clock3, MapPin, Star } from "lucide-react";
+import { CalendarDays, MapPin, Star } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
-import { Card } from "~/components/ui/card";
+import { Skeleton } from "~/components/ui/skeleton";
 import { avatarUrl } from "~/lib/avatar-url";
 import {
+  countLabel,
+  doctorInitials,
   doctorPrice,
   doctorRating,
   nextAvailableLabel,
+  priceLabel,
   specialtyLabel,
   type DirectoryDoctor,
 } from "./directory-model";
@@ -25,6 +28,10 @@ export function DoctorCard({
     .sort((a, b) => Number(a.price) - Number(b.price))[0];
   const price = doctorPrice(doctor);
   const rating = doctorRating(doctor);
+  const reviews = doctor.totalReviews ?? doctor.reviews.length;
+  const place = [...new Set([doctor.city, doctor.state])]
+    .filter(Boolean)
+    .join(", ");
   const bookingQuery = new URLSearchParams();
   bookingQuery.set("from", directoryHref);
   const profileHref = `/doctor/${doctor.id}?${new URLSearchParams({ from: directoryHref })}`;
@@ -32,100 +39,147 @@ export function DoctorCard({
   if (doctor.nextAvailable) {
     bookingQuery.set("date", doctor.nextAvailable.date);
     bookingQuery.set("time", doctor.nextAvailable.time);
+  } else {
+    bookingQuery.set("paso", "horario");
   }
+  // A plain surface: a phone paints dozens of these, so no animated border.
   return (
-    <Card className="gap-5 p-5 sm:p-6" data-doctor-card={doctor.id}>
-      <div className="flex min-w-0 items-start gap-4">
-        <Avatar className="size-14 shrink-0">
+    <article
+      className="material-card text-card-foreground active:bg-accent/40 relative flex flex-col gap-4 rounded-[20px] border p-4 transition-colors sm:gap-5 sm:rounded-2xl sm:p-6"
+      data-doctor-card={doctor.id}
+    >
+      <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+        <Avatar className="size-12 shrink-0 sm:size-14">
           {doctor.user?.image && (
             <AvatarImage
               src={avatarUrl(doctor.user.image, doctor.user.id)}
-              alt={name}
+              alt=""
             />
           )}
-          <AvatarFallback>
-            {name
-              .split(" ")
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((part) => part[0])
-              .join("")}
-          </AvatarFallback>
+          <AvatarFallback>{doctorInitials(name)}</AvatarFallback>
         </Avatar>
-        <div className="min-w-0 flex-1 sm:flex-none">
-          <h2 className="text-lg font-semibold tracking-tight break-words">
+        <div className="min-w-0 flex-1">
+          <h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight break-words sm:line-clamp-none sm:text-lg">
+            {/* The whole card opens the profile; the actions stay above it. */}
             <Link
               href={profileHref}
-              className="underline-offset-4 hover:underline"
+              className="focus-visible:after:ring-ring underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-[inherit] hover:underline focus-visible:after:ring-2"
             >
               {name}
             </Link>
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground mt-0.5 text-sm">
             {specialtyLabel(doctor.specialty)}
           </p>
-          <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <Star className="size-3.5" aria-hidden="true" />
-            {rating > 0
-              ? `${rating.toFixed(1)} · ${doctor.totalReviews ?? doctor.reviews.length} reseñas`
-              : "Sin reseñas todavía"}
-            <span aria-hidden="true">·</span>
-            {doctor.experience ?? 0} años de experiencia
+          <p className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <span className="flex items-center gap-1">
+              <Star
+                className={`size-3.5 ${rating > 0 ? "text-foreground fill-current" : ""}`}
+                aria-hidden="true"
+              />
+              {rating > 0 ? (
+                <>
+                  <span className="text-foreground font-medium">
+                    {rating.toFixed(1)}
+                  </span>
+                  {reviews > 0 && (
+                    <span>· {countLabel(reviews, "reseña", "reseñas")}</span>
+                  )}
+                </>
+              ) : (
+                "Sin reseñas"
+              )}
+            </span>
+            {Boolean(doctor.experience) && (
+              <span>
+                {countLabel(doctor.experience ?? 0, "año", "años")} de
+                experiencia
+              </span>
+            )}
+          </p>
+          <p className="text-muted-foreground mt-1.5 flex items-start gap-1.5 text-xs leading-5 sm:text-sm">
+            <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">
+              {place || "Ubicación por confirmar"}
+              {doctor.address && (
+                <span className="hidden text-xs leading-5 sm:block">
+                  {doctor.address}
+                </span>
+              )}
+            </span>
           </p>
         </div>
       </div>
-      <div className="text-muted-foreground space-y-2 text-sm">
-        <p className="flex items-start gap-2">
-          <MapPin className="mt-0.5 size-4 shrink-0" />
-          <span>
-            {[doctor.city, doctor.state].filter(Boolean).join(", ") ||
-              "Ubicación por confirmar"}
-            {doctor.address && (
-              <span className="mt-1 block text-xs leading-5">
-                {doctor.address}
-              </span>
-            )}
-          </span>
+      {doctor.about && (
+        <p className="text-muted-foreground hidden text-sm leading-6 sm:line-clamp-2">
+          {doctor.about}
         </p>
-        {doctor.about && (
-          <p className="line-clamp-2 leading-6">{doctor.about}</p>
-        )}
-      </div>
-      <div className="border-border flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-        <p className="text-sm font-semibold">
-          {Number.isFinite(price)
-            ? `Desde $${price.toLocaleString("es-MX")}`
-            : "Consultar precio"}
-          <span className="text-muted-foreground ml-1 font-normal">
-            por consulta
-          </span>
-        </p>
-        <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-          <Clock3 className="size-3.5" />
-          {nextAvailableLabel(doctor.nextAvailable)}
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-3 sm:justify-end">
-        <Button
-          asChild
-          variant="outline"
-          className="min-w-0 flex-1 sm:flex-none"
-        >
-          <Link href={profileHref}>Ver perfil</Link>
-        </Button>
-        {service ? (
-          <Button asChild className="min-w-0 flex-1 sm:flex-none">
-            <Link href={`/book-appointment/${doctor.id}?${bookingQuery}`}>
-              <CalendarDays />
-              Agendar cita
-            </Link>
+      )}
+      <div className="border-border flex items-center justify-between gap-3 border-t pt-3 sm:pt-4">
+        <div className="min-w-0 text-sm leading-5">
+          <p className="text-foreground font-medium first-letter:uppercase">
+            <span className="sr-only">Próxima cita: </span>
+            {service
+              ? nextAvailableLabel(doctor.nextAvailable)
+              : "Sin consultas publicadas"}
+          </p>
+          {service && (
+            <p className="text-muted-foreground tabular-nums">
+              {price > 0 && "Desde "}
+              {priceLabel(price)}
+            </p>
+          )}
+        </div>
+        <div className="relative z-10 flex shrink-0 gap-2">
+          <Button
+            asChild
+            variant="outline"
+            className={service ? "hidden sm:inline-flex" : undefined}
+          >
+            <Link href={profileHref}>Ver perfil</Link>
           </Button>
-        ) : (
-          <Button className="min-w-0 flex-1 sm:flex-none" disabled>
-            Sin servicios
-          </Button>
-        )}
+          {service && (
+            <Button
+              asChild
+              metal={false}
+              variant={doctor.nextAvailable ? "default" : "outline"}
+            >
+              <Link
+                href={`/book-appointment/${doctor.id}?${bookingQuery}`}
+                aria-label={`${doctor.nextAvailable ? "Agendar cita" : "Lista de espera"} con ${name}`}
+              >
+                {doctor.nextAvailable && (
+                  <CalendarDays className="hidden sm:block" />
+                )}
+                {doctor.nextAvailable ? "Agendar" : "Lista de espera"}
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
-    </Card>
+    </article>
+  );
+}
+
+export function DoctorCardSkeleton() {
+  return (
+    <div className="material-card flex flex-col gap-4 rounded-[20px] border p-4 sm:rounded-2xl sm:p-6">
+      <div className="flex gap-3 sm:gap-4">
+        <Skeleton className="size-12 shrink-0 rounded-full sm:size-14" />
+        <div className="w-full space-y-2.5">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-3 w-1/2" />
+          <Skeleton className="h-3 w-2/5" />
+        </div>
+      </div>
+      <div className="border-border flex items-center justify-between border-t pt-3 sm:pt-4">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        <Skeleton className="h-11 w-24 rounded-full" />
+      </div>
+    </div>
   );
 }

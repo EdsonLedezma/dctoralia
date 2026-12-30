@@ -24,6 +24,22 @@ const snapshot = {
   files: [],
 };
 describe("clinical PDF content", () => {
+  it("separates what the patient reported from the doctor's own data", () => {
+    const sections = clinicalPdfSections(
+      parseClinicalPdfSnapshot({
+        ...snapshot,
+        patientReportedHistory: { allergies: ["Polen"] },
+        doctorHistory: { allergies: ["Látex"] },
+      }),
+    );
+    expect(sections.slice(0, 2)).toMatchObject([
+      { title: "Lo que reportó el paciente", rows: [{ allergies: ["Polen"] }] },
+      {
+        title: "Datos registrados por el médico",
+        rows: [{ allergies: ["Látex"] }],
+      },
+    ]);
+  });
   it("keeps long clinical notes and amendments without truncating", () => {
     const note = "Evolución clínica de ejemplo. ".repeat(1000);
     const parsed = parseClinicalPdfSnapshot({
@@ -100,7 +116,7 @@ describe("clinical PDF content", () => {
   it("makes missing consent for shared history explicit", () => {
     const section = clinicalPdfSections(parseClinicalPdfSnapshot(snapshot))[0];
     expect(section?.rows).toEqual([]);
-    expect(section?.empty).toContain("sin autorización");
+    expect(section?.empty).toContain("no lo comparte");
   });
   it("rejects malformed snapshots rather than producing an incomplete record", () => {
     expect(() =>

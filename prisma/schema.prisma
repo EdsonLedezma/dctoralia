@@ -81,10 +81,10 @@ model User {
 
   patientAccountLinks PatientAccountLink[]
 
-  editedClinicalHistories ClinicalHistory[]
-  editedMedicalHistories  MedicalHistory[]     @relation("MedicalHistoryEditor")
-  addedDoctorPatients     DoctorPatient[]      @relation("DoctorPatientAdder")
-  passwordResetTokens     PasswordResetToken[]
+  editedClinicalHistories      ClinicalHistory[]
+  editedDoctorPatientHistories DoctorPatientHistory[]
+  addedDoctorPatients          DoctorPatient[]        @relation("DoctorPatientAdder")
+  passwordResetTokens          PasswordResetToken[]
 }
 
 /// Tenant boundary for a medical practice. Links on current operational
@@ -135,19 +135,20 @@ model Clinic {
   patientUploadGrants         PatientUploadGrant[]
   agendaAdministrators        AgendaAdministrator[]
 
-  clinicalHistories    ClinicalHistory[]
-  consentTemplates     ConsentTemplate[]
-  informedConsents     InformedConsent[]
-  noteTemplates        ClinicalNoteTemplate[]
-  quickPhrases         ClinicalQuickPhrase[]
-  waitlistEntries      WaitlistEntry[]
-  waitlistReleases     WaitlistRelease[]
-  documentSignatures   DocumentSignature[]
-  privacyNotices       ClinicPrivacyNotice[]
-  processorAcceptances ClinicProcessorAcceptance[]
-  arcoRequests         ClinicArcoRequest[]
-  arcoChallenges       ClinicArcoChallenge[]
-  doctorPatients       DoctorPatient[]
+  clinicalHistories      ClinicalHistory[]
+  consentTemplates       ConsentTemplate[]
+  informedConsents       InformedConsent[]
+  noteTemplates          ClinicalNoteTemplate[]
+  quickPhrases           ClinicalQuickPhrase[]
+  waitlistEntries        WaitlistEntry[]
+  waitlistReleases       WaitlistRelease[]
+  documentSignatures     DocumentSignature[]
+  privacyNotices         ClinicPrivacyNotice[]
+  processorAcceptances   ClinicProcessorAcceptance[]
+  arcoRequests           ClinicArcoRequest[]
+  arcoChallenges         ClinicArcoChallenge[]
+  doctorPatients         DoctorPatient[]
+  doctorPatientHistories DoctorPatientHistory[]
 }
 
 /// One public doctor number routes to one verified Vapi DID in one clinic.
@@ -385,6 +386,7 @@ model Doctor {
   patientUploadGrants        PatientUploadGrant[]
   agendaAdministrators       AgendaAdministrator[]
   doctorPatients             DoctorPatient[]
+  patientHistories           DoctorPatientHistory[]
 
   informedConsents         InformedConsent[]
   noteTemplates            ClinicalNoteTemplate[]
@@ -453,7 +455,8 @@ model Patient {
 
   accountLink PatientAccountLink?
 
-  doctorPatients DoctorPatient[]
+  doctorPatients  DoctorPatient[]
+  doctorHistories DoctorPatientHistory[]
 
   clinicalHistories ClinicalHistory[]
   informedConsents  InformedConsent[]
@@ -502,6 +505,34 @@ model DoctorPatient {
   @@unique([doctorId, patientId, clinicId])
   @@index([patientId])
   @@index([clinicId, doctorId])
+}
+
+/// Datos que un doctor registra sobre su paciente. Son solo de ese doctor:
+/// nunca modifican el perfil que llena el paciente (MedicalHistory).
+model DoctorPatientHistory {
+  id              String     @id @default(cuid())
+  doctorId        String
+  patientId       String
+  clinicId        String
+  bloodType       BloodType?
+  allergies       String[]
+  medications     String[]
+  chronicDiseases String[]
+  surgeries       String[]
+  immunizations   String[]
+  notes           String?
+  version         Int        @default(1)
+  updatedByUserId String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  doctor    Doctor  @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  clinic    Clinic  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  updatedBy User?   @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([doctorId, patientId, clinicId])
+  @@index([patientId])
 }
 
 model PasswordResetToken {
@@ -855,10 +886,8 @@ model MedicalHistory {
   insuranceNumber   String?
   notes             String?
   lastUpdated       DateTime     @default(now())
-  updatedByUserId   String?
 
-  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  updatedBy User?   @relation("MedicalHistoryEditor", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 }
 
 /// Longitudinal clinical pathway for a patient within one clinic.

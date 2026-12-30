@@ -5,7 +5,6 @@ export type PatientContact = { phone: string | null; email: string | null };
 export function classifyPatientRows(
   rows: PatientCsvRow[],
   existing: PatientContact[],
-  unavailableEmails: Set<string>,
 ) {
   const clinicPhones = new Set(
     existing.map(({ phone }) => phone && normalizePatientPhone(phone)),
@@ -26,8 +25,6 @@ export function classifyPatientRows(
       errors.push("Teléfono duplicado en el consultorio.");
     if (email && clinicEmails.has(email))
       errors.push("Correo duplicado en el consultorio.");
-    else if (email && unavailableEmails.has(email))
-      errors.push("Este correo no está disponible para el alta.");
     if (samePhone)
       errors.push(`Teléfono duplicado en el archivo (fila ${samePhone}).`);
     if (sameEmail)

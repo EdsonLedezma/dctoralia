@@ -102,15 +102,12 @@ describe("descargas de documentos clínicos", () => {
         where: {
           id: record.id,
           encounter: { status: "SIGNED" },
-          OR: [
-            { patient: { userId: "user" } },
-            {
-              patient: { accountLink: { userId: "user", active: true } },
-              encounter: {
-                appointment: { modality: "VIDEO", status: "COMPLETED" },
-              },
-            },
-          ],
+          patient: {
+            OR: [
+              { userId: "user" },
+              { accountLink: { userId: "user", active: true } },
+            ],
+          },
         },
       }),
     );

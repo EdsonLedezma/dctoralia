@@ -26,6 +26,8 @@ import {
 import { getDoctorAvailability } from "~/server/domain/availability/doctor-availability";
 import { doctorOwnedScheduleScope } from "~/server/domain/authorization/access-policy";
 import { GuestBookingError } from "~/server/domain/booking/guest-booking";
+import { sessionPatientUserId } from "~/server/domain/booking/booking-patient";
+import { bookableDoctorScope } from "~/server/domain/patients/relationship";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 import { staffWorkspace } from "./guest-booking";
 
@@ -716,7 +718,7 @@ export const useSchedule = createTRPCRouter({
             : null;
         const doctorScope = workspace
           ? { clinicId: workspace.clinicId }
-          : { licenseVerificationStatus: "VERIFIED" as const };
+          : bookableDoctorScope(sessionPatientUserId(ctx.session));
         const service = input.serviceId
           ? await ctx.db.service.findFirst({
               where: {

@@ -8,7 +8,22 @@ import {
 import { env } from "~/env";
 import { enforceRateLimit } from "~/server/security/rate-limit";
 import { resolveTimeZone } from "~/server/domain/availability/clinic-time";
-import { bookingInput } from "~/server/domain/booking/guest-booking.schema";
+import {
+  publicBookingInput,
+  staffBookingInput,
+} from "~/server/domain/booking/guest-booking.schema";
+import {
+  accountBookingPatient,
+  sessionPatientUserId,
+} from "~/server/domain/booking/booking-patient";
+import {
+  bookableDoctorScope,
+  doctorAgendaPatientScope,
+} from "~/server/domain/patients/relationship";
+import {
+  availabilityLocationSelect,
+  bookableBlocks,
+} from "~/server/domain/availability/doctor-availability";
 import {
   createGuestBooking,
   GuestBookingError,
@@ -101,7 +116,7 @@ export async function staffWorkspace(
 }
 function failure(error: unknown) {
   if (error instanceof GuestBookingError)
-    return trpcFailure("BOOKING_UNAVAILABLE", error.message, error.status);
+    return trpcFailure(error.code, error.message, error.status);
   return trpcFailure(
     "BOOKING_UNAVAILABLE",
     "No se pudo guardar la solicitud. Consulta disponibilidad antes de reintentar.",
@@ -109,8 +124,37 @@ function failure(error: unknown) {
   );
 }
 export const guestBookingRouter = createTRPCRouter({
+  /** Contact shown read-only to a signed-in patient; null for visitors. */
+  bookingContact: publicProcedure
+    .input(z.object({ doctorId: z.string().cuid() }))
+    .query(async ({ ctx, input }) => {
+      const userId = sessionPatientUserId(ctx.session);
+      if (!userId) return trpcSuccess(null, "Reserva sin cuenta.");
+      try {
+        const doctor = await ctx.db.doctor.findFirst({
+          where: { id: input.doctorId, ...bookableDoctorScope(userId) },
+          select: { clinicId: true },
+        });
+        const patient = doctor?.clinicId
+          ? await accountBookingPatient(ctx.db, userId, {
+              doctorId: input.doctorId,
+              clinicId: doctor.clinicId,
+            })
+          : null;
+        return trpcSuccess(
+          patient && { name: patient.user.name, phone: patient.phone },
+          "Datos de contacto de tu ficha.",
+        );
+      } catch {
+        return trpcFailure(
+          "INTERNAL_ERROR",
+          "No pudimos consultar tus datos.",
+          500,
+        );
+      }
+    }),
   publicCreate: publicProcedure
-    .input(bookingInput)
+    .input(publicBookingInput)
     .mutation(async ({ ctx, input }) => {
       const origin = ctx.headers.get("origin");
       let expectedOrigin: string;
@@ -129,10 +173,25 @@ export const guestBookingRouter = createTRPCRouter({
       }
       if (!origin || origin !== expectedOrigin)
         return trpcFailure("FORBIDDEN", "Solicitud no permitida.", 403);
+      const patientUserId = sessionPatientUserId(ctx.session);
+      if (!patientUserId) {
+        if (!input.name || !input.phone || !input.email)
+          return trpcFailure(
+            "CONTACT_REQUIRED",
+            "Escribe tu nombre, correo y teléfono.",
+            400,
+          );
+        if (!input.contactConsent)
+          return trpcFailure(
+            "CONSENT_REQUIRED",
+            "Autoriza los mensajes por WhatsApp para recibir la confirmación de tu cita.",
+            400,
+          );
+      }
       const limited = await enforceRateLimit(
         new Request(origin + "/api/trpc", { headers: ctx.headers }),
         "registration",
-        [input.phone],
+        [patientUserId ?? input.phone ?? ""],
       );
       if (limited)
         return trpcFailure(
@@ -147,25 +206,48 @@ export const guestBookingRouter = createTRPCRouter({
           400,
         );
       try {
+        const doctor = patientUserId
+          ? await ctx.db.doctor.findFirst({
+              where: {
+                id: input.doctorId,
+                ...bookableDoctorScope(patientUserId),
+              },
+              select: { clinicId: true },
+            })
+          : null;
+        if (patientUserId && !doctor?.clinicId)
+          return trpcFailure(
+            "BOOKING_UNAVAILABLE",
+            "El consultorio no está disponible.",
+            404,
+          );
         const patient =
-          ctx.session?.user.role === "PATIENT"
-            ? await ctx.db.patient.findUnique({
-                where: { userId: ctx.session.user.id },
-                select: { id: true },
+          patientUserId && doctor?.clinicId
+            ? await accountBookingPatient(ctx.db, patientUserId, {
+                doctorId: input.doctorId,
+                clinicId: doctor.clinicId,
               })
             : null;
-        if (ctx.session?.user.role === "PATIENT" && !patient) {
+        if (patientUserId && !patient) {
           return trpcFailure(
             "PATIENT_PROFILE_REQUIRED",
             "No se pudo recuperar tu ficha. Contacta al consultorio antes de enviar otra solicitud.",
             409,
           );
         }
-        const result = await createGuestBooking(ctx.db, input, {
-          publicRequest: true,
-          actorUserId: patient ? ctx.session?.user.id : undefined,
-          existingPatientId: patient?.id,
-        });
+        const result = await createGuestBooking(
+          ctx.db,
+          {
+            ...input,
+            name: patient?.user.name ?? input.name ?? "",
+            phone: patient?.phone ?? input.phone ?? "",
+          },
+          {
+            publicRequest: true,
+            actorUserId: patientUserId,
+            existingPatientId: patient?.id,
+          },
+        );
         return trpcSuccess(
           result,
           result.checkoutUrl
@@ -194,13 +276,53 @@ export const guestBookingRouter = createTRPCRouter({
             },
             select: { id: true, name: true, duration: true, modality: true },
           },
+          schedules: {
+            where: { isActive: true },
+            select: { clinicId: true, locationId: true },
+          },
         },
         orderBy: { createdAt: "asc" },
       });
+      const locations = await ctx.db.clinicLocation.findMany({
+        where: { clinicId: workspace.clinicId, isActive: true },
+        select: availabilityLocationSelect,
+      });
+      const agendas = doctors.map(
+        ({ userId: _userId, schedules, ...doctor }) => {
+          const onlyVideo =
+            doctor.services.length > 0 &&
+            doctor.services.every(({ modality }) => modality === "VIDEO");
+          // Video visits need no address.
+          const hasLocation =
+            onlyVideo || locations.some(({ address }) => address?.trim());
+          const modality = onlyVideo ? "VIDEO" : "PRESENCIAL";
+          return {
+            ...doctor,
+            setup: {
+              hasLocation,
+              hasService: doctor.services.length > 0,
+              // With several locations, a block must say which one it uses.
+              hasSchedule: hasLocation
+                ? bookableBlocks(
+                    schedules,
+                    locations,
+                    workspace.clinicId,
+                    modality,
+                  ).length > 0
+                : schedules.length > 0,
+            },
+          };
+        },
+      );
       return trpcSuccess(
         {
-          doctors: doctors.map(({ userId: _userId, ...doctor }) => doctor),
+          doctors: agendas,
           defaultDoctorId: workspace.doctorId,
+          setup: agendas.find(({ id }) => id === workspace.doctorId)?.setup ?? {
+            hasLocation: false,
+            hasService: false,
+            hasSchedule: false,
+          },
           isReceptionist: workspace.receptionist,
           timezone: resolveTimeZone(workspace.clinic.timezone),
         },
@@ -213,54 +335,73 @@ export const guestBookingRouter = createTRPCRouter({
   contacts: protectedProcedure
     .input(
       z.object({
-        search: z.string().trim().min(2).max(100),
+        search: z.string().trim().max(100).optional(),
         doctorId: z.string().cuid().optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
       try {
         const workspace = await staffWorkspace(ctx, input.doctorId);
-        const digits = input.search.replace(/\D/g, "");
+        const search = input.search ?? "";
+        const digits = search.replace(/\D/g, "");
+        const agenda = {
+          clinicId: workspace.clinicId,
+          doctorId: workspace.doctorId,
+        };
         const contacts = await ctx.db.patient.findMany({
           where: {
             AND: [
-              {
-                appointments: {
-                  some: {
-                    clinicId: workspace.clinicId,
-                    doctorId: workspace.doctorId,
-                  },
-                },
-              },
-              {
-                OR: [
-                  {
-                    user: {
-                      name: { contains: input.search, mode: "insensitive" },
+              doctorAgendaPatientScope(agenda),
+              ...(search
+                ? [
+                    {
+                      OR: [
+                        {
+                          user: {
+                            name: {
+                              contains: search,
+                              mode: "insensitive" as const,
+                            },
+                          },
+                        },
+                        {
+                          user: {
+                            email: {
+                              equals: search,
+                              mode: "insensitive" as const,
+                            },
+                          },
+                        },
+                        {
+                          contactEmail: {
+                            contains: search,
+                            mode: "insensitive" as const,
+                          },
+                        },
+                        ...(digits.length >= 4
+                          ? [{ phone: { contains: digits } }]
+                          : []),
+                      ],
                     },
-                  },
-                  {
-                    user: {
-                      email: { equals: input.search, mode: "insensitive" },
-                    },
-                  },
-                  ...(digits.length >= 4
-                    ? [{ phone: { contains: digits } }]
-                    : []),
-                ],
-              },
+                  ]
+                : []),
             ],
           },
           select: {
             id: true,
             phone: true,
+            contactEmail: true,
             user: { select: { name: true, email: true } },
+            doctorPatients: { where: agenda, select: { id: true }, take: 1 },
           },
-          take: 8,
+          take: 50,
           orderBy: { updatedAt: "desc" },
         });
         return trpcSuccess(
-          contacts,
+          contacts.map(({ doctorPatients, ...contact }) => ({
+            ...contact,
+            isPatient: doctorPatients.length > 0,
+          })),
           "Confirma con la persona si alguno de estos contactos corresponde.",
         );
       } catch (error) {
@@ -268,9 +409,7 @@ export const guestBookingRouter = createTRPCRouter({
       }
     }),
   staffCreate: protectedProcedure
-    .input(
-      bookingInput.extend({ existingPatientId: z.string().cuid().optional() }),
-    )
+    .input(staffBookingInput)
     .mutation(async ({ ctx, input }) => {
       try {
         const workspace = await staffWorkspace(ctx, input.doctorId);
@@ -279,6 +418,7 @@ export const guestBookingRouter = createTRPCRouter({
           clinicId: workspace.clinicId,
           actorUserId: ctx.session.user.id,
           existingPatientId: input.existingPatientId,
+          allowDuplicate: input.allowDuplicate,
         });
         return trpcSuccess(
           result,

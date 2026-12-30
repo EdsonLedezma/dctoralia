@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   availability: vi.fn(),
   reminders: vi.fn(),
   confirmation: vi.fn(),
+  received: vi.fn(),
 }));
 
 vi.mock("~/env", () => ({ env: mocks.env }));
@@ -29,6 +30,7 @@ vi.mock("~/server/domain/messaging/appointment-reminders", () => ({
 }));
 vi.mock("~/server/domain/patient-portal/appointment-confirmed", () => ({
   queueAppointmentConfirmation: mocks.confirmation,
+  queueBookingReceived: mocks.received,
 }));
 
 const stripe = new Stripe("sk_test_unit");
@@ -284,6 +286,19 @@ describe("webhook de Connect", () => {
       }),
     );
     expect(mocks.confirmation).toHaveBeenCalledOnce();
+  });
+
+  it("avisa que recibió la solicitud al liberar la retención sin autoConfirm", async () => {
+    const { db, tx } = fixture();
+    const appointment = await tx.appointment.findFirst();
+    tx.appointment.findFirst.mockResolvedValue({
+      ...appointment,
+      doctor: { userId: "doctor-user", bookingSettings: null },
+    });
+    await processConnectWebhook(db, event(), stripe, now);
+    await processConnectWebhook(db, event(), stripe, now);
+    expect(mocks.received).toHaveBeenCalledOnce();
+    expect(mocks.confirmation).not.toHaveBeenCalled();
   });
 
   it("cancela al expirar sin generar un cobro", async () => {

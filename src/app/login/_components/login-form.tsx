@@ -78,7 +78,7 @@ export function LoginForm() {
         onSubmit={submit}
         aria-busy={loading}
         aria-describedby={error ? "login-error" : undefined}
-        className="space-y-5"
+        className="grid gap-5"
       >
         <div className="space-y-2">
           <Label htmlFor="email">Correo o usuario</Label>
@@ -96,7 +96,15 @@ export function LoginForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Contraseña</Label>
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <Label htmlFor="password">Contraseña</Label>
+            <Link
+              href="/recuperar"
+              className="text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full text-sm underline-offset-4 hover:underline focus-visible:outline-2"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
           <PasswordInput
             id="password"
             autoComplete="current-password"

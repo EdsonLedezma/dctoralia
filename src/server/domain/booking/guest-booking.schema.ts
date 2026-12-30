@@ -28,6 +28,7 @@ export const calendarDate = z
 export const contactInput = z.object({
   name: z.string().trim().min(2).max(120),
   phone: bookingPhone,
+  email: z.string().trim().toLowerCase().email().max(254).optional(),
   contactConsent: z.boolean().default(false),
 });
 export const bookingInput = contactInput
@@ -48,4 +49,13 @@ export const bookingInput = contactInput
       .optional(),
   })
   .strict();
+/** A signed-in patient books with the name and phone already in their ficha. */
+export const publicBookingInput = bookingInput.partial({
+  name: true,
+  phone: true,
+});
+export const staffBookingInput = bookingInput.extend({
+  existingPatientId: z.string().cuid().optional(),
+  allowDuplicate: z.boolean().optional(),
+});
 export type GuestBookingInput = z.infer<typeof bookingInput>;

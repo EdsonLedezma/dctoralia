@@ -11,7 +11,6 @@ import {
 import { LEGAL_ENTITY } from "~/lib/legal/company";
 import { Button } from "~/components/ui/button";
 import { BeamBorder } from "~/components/liquid-metal/beam-border";
-import { MetalFxBoundary } from "~/components/liquid-metal/metal-fx-boundary";
 
 function proposalHref(subject: string) {
   const body =
@@ -274,10 +273,6 @@ export function LicensingSection() {
               <BeamBorder
                 key={name}
                 data-reveal-item
-                size="md"
-                colorVariant="mono"
-                strength={0.78}
-                duration={4.4}
                 className="landing-plan-beam border-border/80 rounded-3xl border"
               >
                 <article className="landing-plan-card flex h-full flex-col p-5 sm:p-6">
@@ -319,22 +314,19 @@ export function LicensingSection() {
                       </li>
                     ))}
                   </ul>
-                  <MetalFxBoundary
-                    preset="chromatic"
-                    className="landing-plan-metal-wrap mt-7 w-full"
+                  <Button
+                    asChild
+                    variant={index === 0 ? "default" : "outline"}
+                    className="group relative mt-7 h-11 w-full px-12"
                   >
-                    <Link
-                      href={href}
-                      data-slot="button"
-                      className="landing-plan-cta group relative inline-flex h-11 min-h-0 w-full items-center justify-center rounded-full px-12 py-0 text-center text-sm font-medium transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150"
-                    >
+                    <Link href={href}>
                       {action}
                       <ArrowRight
                         className="absolute right-4 size-4 transition-transform duration-200 group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
                     </Link>
-                  </MetalFxBoundary>
+                  </Button>
                 </article>
               </BeamBorder>
             ),

@@ -11,3 +11,8 @@ export function directoryReturnHref(value: string | null) {
     ? `${url.pathname}${url.search}`
     : "/patient/doctors";
 }
+
+/** Visitors return to the public directory; the patient one asks for a session. */
+export function visitorDirectoryHref(value: string | null) {
+  return directoryReturnHref(value).replace(/^\/patient\/doctors/, "/doctores");
+}

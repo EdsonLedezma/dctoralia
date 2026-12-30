@@ -6,6 +6,8 @@ import {
   protectedProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
+import { sessionPatientUserId } from "~/server/domain/booking/booking-patient";
+import { bookableDoctorScope } from "~/server/domain/patients/relationship";
 import { validDeposit } from "~/server/domain/payments/deposit";
 import {
   connectConfigured,
@@ -216,8 +218,11 @@ export const stripeConnectRouter = createTRPCRouter({
     )
     .query(async ({ ctx, input }) => {
       if (!connectConfigured()) return null;
-      const doctor = await ctx.db.doctor.findUnique({
-        where: { id: input.doctorId, licenseVerificationStatus: "VERIFIED" },
+      const doctor = await ctx.db.doctor.findFirst({
+        where: {
+          id: input.doctorId,
+          ...bookableDoctorScope(sessionPatientUserId(ctx.session)),
+        },
         select: { clinicId: true },
       });
       if (!doctor?.clinicId) return null;

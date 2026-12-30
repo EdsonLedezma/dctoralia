@@ -13,10 +13,9 @@ import {
   Plus,
   Stethoscope,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
+import { MyDoctorsList } from "./my-doctors";
 import { OperationsShell } from "./operations-shell";
-import { avatarUrl } from "~/lib/avatar-url";
 import { api, type RouterOutputs } from "~/trpc/react";
 
 type Appointment = Exclude<
@@ -55,6 +54,7 @@ const statusLabel: Record<string, string> = {
 export function PatientOverview() {
   const { data: session } = useSession();
   const appointments = api.appointments.listMine.useQuery();
+  const myDoctors = api.patientDoctors.list.useQuery();
   const profile = api.auth.getProfile.useQuery();
   const patientId = profile.data?.result?.patient?.id;
   const history = api.patients.getMedicalHistory.useQuery(
@@ -110,16 +110,17 @@ export function PatientOverview() {
         .slice(0, 3),
     [all],
   );
-  const doctors = useMemo(() => {
-    const seen = new Set<string>();
-    return all
-      .filter((item) => {
-        if (seen.has(item.doctorId)) return false;
-        seen.add(item.doctorId);
-        return true;
-      })
-      .slice(0, 3);
-  }, [all]);
+  const medicalProfile = history.data?.result;
+  // Only a loaded answer counts: a failed query is not an empty profile.
+  const profileIsEmpty =
+    history.data?.error === null &&
+    !medicalProfile?.bloodType &&
+    ![
+      medicalProfile?.allergies,
+      medicalProfile?.medications,
+      medicalProfile?.chronicDiseases,
+      medicalProfile?.surgeries,
+    ].some((items) => items?.length);
   const medications = history.data?.result?.medications ?? [];
 
   const firstName = session?.user?.name?.split(" ")[0] ?? "";
@@ -147,6 +148,26 @@ export function PatientOverview() {
               </Link>
             </Button>
           </div>
+
+          {profileIsEmpty && (
+            <section
+              aria-labelledby="medical-profile-title"
+              className="border-border bg-card mt-8 flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <h2 id="medical-profile-title" className="font-semibold">
+                  Completa tu perfil médico
+                </h2>
+                <p className="text-muted-foreground mt-1 text-sm leading-6">
+                  Anota tus alergias y los medicamentos que tomas. Todos tus
+                  doctores los verán.
+                </p>
+              </div>
+              <Button asChild variant="outline">
+                <Link href="/patient/medical-history">Completar perfil</Link>
+              </Button>
+            </section>
+          )}
 
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
             <div className="min-w-0 space-y-6">
@@ -244,45 +265,17 @@ export function PatientOverview() {
                 href="/patient/doctors"
                 linkLabel="Buscar doctores"
               >
-                {appointments.isLoading ? (
+                {myDoctors.isLoading ? (
                   <LoadingRows />
-                ) : appointments.isError || appointments.data?.error ? (
-                  <ErrorState onRetry={() => void appointments.refetch()} />
-                ) : doctors.length === 0 ? (
+                ) : myDoctors.isError || myDoctors.data?.error ? (
+                  <ErrorState onRetry={() => void myDoctors.refetch()} />
+                ) : !myDoctors.data?.result?.length ? (
                   <Empty
                     icon={Stethoscope}
-                    text="Cuando agendes una cita, verás a tu doctor aquí."
+                    text="Tus doctores aparecerán aquí cuando te agreguen o cuando agendes una cita."
                   />
                 ) : (
-                  doctors.map((item) => (
-                    <Link
-                      href={`/doctor/${item.doctorId}`}
-                      key={item.doctorId}
-                      className="border-border hover:bg-accent/50 flex items-center gap-3 border-t px-5 py-4 transition-colors"
-                    >
-                      <Avatar className="size-10">
-                        <AvatarImage
-                          src={avatarUrl(
-                            item.doctor?.user?.image,
-                            item.doctor?.user?.id ?? "",
-                          )}
-                          alt=""
-                        />
-                        <AvatarFallback>
-                          {item.doctor?.user?.name?.charAt(0) ?? "D"}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
-                          {item.doctor?.user?.name ?? "Doctor"}
-                        </p>
-                        <p className="text-muted-foreground truncate text-xs">
-                          {item.doctor?.specialty}
-                        </p>
-                      </div>
-                      <ChevronRight className="text-muted-foreground size-4" />
-                    </Link>
-                  ))
+                  <MyDoctorsList doctors={myDoctors.data.result} />
                 )}
               </Panel>
               <Panel

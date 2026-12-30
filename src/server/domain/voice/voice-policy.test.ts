@@ -42,7 +42,11 @@ const line = {
   doctor: { clinicId: "clinic", userId: "doctor-user" },
   clinic: {
     timezone: "America/Mexico_City",
-    subscription: { status: "ACTIVE" as const, voiceAgentEnabled: true },
+    subscription: {
+      status: "ACTIVE" as const,
+      trialEndsAt: null,
+      voiceAgentEnabled: true,
+    },
   },
 };
 
@@ -73,7 +77,11 @@ describe("voice identity and opt-in", () => {
       ...line,
       clinic: {
         ...line.clinic,
-        subscription: { status: "ACTIVE" as const, voiceAgentEnabled: false },
+        subscription: {
+          status: "ACTIVE" as const,
+          trialEndsAt: null,
+          voiceAgentEnabled: false,
+        },
       },
     };
     query.mockResolvedValueOnce(unlicensed);

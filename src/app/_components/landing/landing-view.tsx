@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FileHeart,
   LogIn,
+  Search,
   Users,
 } from "lucide-react";
 
@@ -16,7 +17,7 @@ import {
 } from "./product-offer";
 import { ProductPreview } from "./product-preview";
 import { DopilotBrand } from "~/components/brand/dopilot-brand";
-import { MetalFxBoundary } from "~/components/liquid-metal/metal-fx-boundary";
+import { Button } from "~/components/ui/button";
 import { LandingReveal } from "~/components/marketing/landing-reveal";
 import { AppearanceMenu } from "~/components/shared/appearance-menu";
 
@@ -62,11 +63,11 @@ const capabilities = [
 export function LandingView() {
   return (
     <div className="bg-background text-foreground min-h-dvh overflow-clip">
-      <header className="border-border/70 bg-background/75 supports-[backdrop-filter]:bg-background/65 sticky top-0 z-30 border-b backdrop-blur-2xl">
-        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="border-border/70 bg-background/75 supports-[backdrop-filter]:bg-background/65 sticky top-0 z-30 border-b pt-[env(safe-area-inset-top,0px)] backdrop-blur-2xl">
+        <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:min-h-16 sm:px-6">
           <Link
             href="/"
-            className="flex items-center"
+            className="flex min-h-11 items-center"
             aria-label="Docallia, inicio"
           >
             <DopilotBrand />
@@ -75,6 +76,12 @@ export function LandingView() {
             className="flex items-center gap-1.5 sm:gap-2"
             aria-label="Navegación principal"
           >
+            <Link
+              href="/doctores"
+              className="text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex min-h-11 items-center rounded-xl px-2 text-sm focus-visible:outline-2 sm:px-3"
+            >
+              Doctores
+            </Link>
             <Link
               href="#producto"
               className="text-muted-foreground hover:text-foreground focus-visible:outline-ring hidden min-h-11 items-center rounded-xl px-3 text-sm focus-visible:outline-2 md:inline-flex"
@@ -99,7 +106,7 @@ export function LandingView() {
               href="/register"
               data-slot="button"
               data-backdrop="content"
-              className="glass-bubble glass-floating inline-flex h-8 items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150"
+              className="glass-bubble glass-floating hidden h-8 items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150 sm:inline-flex"
             >
               Soy profesional
             </Link>
@@ -110,7 +117,7 @@ export function LandingView() {
 
       <main>
         <LandingReveal>
-          <section className="landing-hero relative isolate flex min-h-[calc(100svh-4rem)] flex-col justify-center overflow-hidden px-5 py-12 sm:px-6 sm:py-16 lg:min-h-[760px] lg:py-20">
+          <section className="landing-hero relative isolate flex min-h-[calc(100svh-4rem)] flex-col justify-center overflow-hidden px-5 py-9 sm:px-6 sm:py-16 lg:min-h-[760px] lg:py-20">
             <div
               className="landing-ambient landing-ambient-hero"
               aria-hidden="true"
@@ -119,14 +126,14 @@ export function LandingView() {
               <div className="max-w-2xl text-left">
                 <p
                   data-reveal="hero"
-                  className="landing-kicker mb-5 inline-flex items-center gap-2 text-xs font-medium tracking-[0.12em] uppercase sm:text-sm"
+                  className="landing-kicker mb-5 hidden items-center gap-2 text-xs font-medium tracking-[0.12em] uppercase sm:inline-flex sm:text-sm"
                 >
                   <span className="landing-kicker-mark" aria-hidden="true" />
                   Agenda, información y seguimiento en sintonía
                 </p>
                 <h1
                   data-reveal="hero"
-                  className="max-w-2xl text-[clamp(3.25rem,6.1vw,5.75rem)] leading-[0.94] font-semibold tracking-[-0.078em] text-balance"
+                  className="max-w-2xl text-[clamp(2.5rem,12vw,3.25rem)] leading-[0.98] font-semibold tracking-[-0.06em] text-balance sm:text-[clamp(3.25rem,6.1vw,5.75rem)] sm:leading-[0.94] sm:tracking-[-0.078em]"
                 >
                   Toda tu práctica, conectada.{" "}
                   <span className="text-muted-foreground">
@@ -135,7 +142,7 @@ export function LandingView() {
                 </h1>
                 <p
                   data-reveal="hero"
-                  className="text-muted-foreground mt-6 max-w-lg text-base leading-7 text-balance sm:mt-7 sm:text-lg sm:leading-8"
+                  className="text-muted-foreground mt-5 max-w-lg text-base leading-7 text-pretty sm:mt-7 sm:text-lg sm:leading-8 sm:text-balance"
                 >
                   Agenda, expediente y seguimiento en un solo espacio. Las
                   notificaciones ayudan a mantener al equipo informado y a
@@ -145,30 +152,36 @@ export function LandingView() {
                   data-reveal="hero"
                   className="mt-7 flex flex-col gap-3 min-[420px]:flex-row sm:mt-8"
                 >
-                  <MetalFxBoundary preset="chromatic">
-                    <Link
-                      href="/register"
-                      data-slot="button"
-                      data-backdrop="content"
-                      className="glass-bubble glass-floating group inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150"
-                    >
+                  <Button
+                    asChild
+                    size="lg"
+                    className="group h-12 w-full px-6 text-base min-[420px]:w-auto sm:text-sm"
+                  >
+                    <Link href="/register">
                       Crear mi consultorio
                       <ArrowRight
                         className="size-4 transition-transform duration-200 group-hover:translate-x-1"
                         aria-hidden="true"
                       />
                     </Link>
-                  </MetalFxBoundary>
+                  </Button>
                   <Link
-                    href="#producto"
-                    className="text-foreground hover:bg-accent inline-flex h-12 items-center justify-center rounded-full px-5 text-sm font-medium transition-colors"
+                    href="/doctores"
+                    className="border-input text-foreground hover:bg-accent active:bg-accent inline-flex h-12 items-center justify-center gap-2 rounded-full border px-6 text-sm font-medium transition-colors"
                   >
-                    Conoce cómo funciona
+                    <Search className="size-4" aria-hidden="true" />
+                    Buscar doctor
                   </Link>
                 </div>
                 <p
                   data-reveal="hero"
-                  className="text-muted-foreground mt-5 text-xs leading-6"
+                  className="text-muted-foreground mt-3 text-xs leading-6"
+                >
+                  ¿Eres paciente? Agenda sin crear una cuenta.
+                </p>
+                <p
+                  data-reveal="hero"
+                  className="text-muted-foreground mt-2 text-xs leading-6 sm:mt-5"
                 >
                   Planes desde{" "}
                   <strong className="text-foreground font-medium">
@@ -178,7 +191,7 @@ export function LandingView() {
                     ·
                   </span>
                   <Link
-                    className="hover:text-foreground underline underline-offset-4"
+                    className="hover:text-foreground inline-flex min-h-11 items-center underline underline-offset-4"
                     href="#planes"
                   >
                     Conoce los planes
@@ -271,7 +284,7 @@ export function LandingView() {
                       <p className="text-muted-foreground mt-3 max-w-lg leading-7">
                         {description}
                       </p>
-                      <p className="text-muted-foreground mt-5 text-xs leading-6">
+                      <p className="text-muted-foreground mt-2 text-xs leading-6 sm:mt-5">
                         {note}
                       </p>
                     </article>
@@ -312,17 +325,16 @@ export function LandingView() {
                 data-reveal
                 className="mt-8 flex flex-col justify-center gap-3 sm:flex-row"
               >
-                <MetalFxBoundary preset="chromatic">
-                  <Link
-                    href="/register"
-                    data-slot="button"
-                    data-backdrop="content"
-                    className="glass-bubble glass-floating group inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-sm font-semibold transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150"
-                  >
+                <Button
+                  asChild
+                  size="lg"
+                  className="group h-12 px-6 text-base sm:text-sm"
+                >
+                  <Link href="/register">
                     Crear mi consultorio
                     <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </Link>
-                </MetalFxBoundary>
+                </Button>
                 <Link
                   href="#planes"
                   className="text-foreground hover:bg-accent inline-flex h-12 items-center justify-center rounded-full px-7 text-sm font-medium transition-colors"
@@ -338,7 +350,10 @@ export function LandingView() {
       <footer className="border-border/70 bg-background border-t px-5 py-7 sm:px-6">
         <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 Docallia</span>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+          <div className="flex flex-wrap gap-x-5 text-sm sm:text-xs [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center">
+            <Link className="hover:text-foreground" href="/doctores">
+              Buscar doctor
+            </Link>
             <Link className="hover:text-foreground" href="#producto">
               Agenda
             </Link>

@@ -1,3 +1,5 @@
+import { sessionPatientUserId } from "~/server/domain/booking/booking-patient";
+import { bookableDoctorScope } from "~/server/domain/patients/relationship";
 import { TRPCError } from "@trpc/server";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -62,8 +64,11 @@ export const clinicLegalRouter = createTRPCRouter({
         const href = await publishedPrivacyHref(ctx.db, input.clinicId);
         if (href) return href;
       }
-      const doctor = await ctx.db.doctor.findUnique({
-        where: { id: input.doctorId, licenseVerificationStatus: "VERIFIED" },
+      const doctor = await ctx.db.doctor.findFirst({
+        where: {
+          id: input.doctorId,
+          ...bookableDoctorScope(sessionPatientUserId(ctx.session)),
+        },
         select: { clinicId: true },
       });
       return publishedPrivacyHref(ctx.db, doctor?.clinicId);

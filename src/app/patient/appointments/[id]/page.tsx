@@ -199,18 +199,13 @@ function AppointmentContent({ appointment }: { appointment: Appointment }) {
           />
         )}
       </InfoSection>
-      <InfoSection title="Motivo y notas">
+      <InfoSection title="Motivo">
         <div className="text-muted-foreground flex items-start gap-2 text-sm">
           <FileText className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
           <p className="leading-6">
             {appointment.reason ?? "Sin motivo registrado"}
           </p>
         </div>
-        {appointment.notes && (
-          <p className="border-border text-muted-foreground mt-3 border-t pt-3 text-sm leading-6">
-            {appointment.notes}
-          </p>
-        )}
       </InfoSection>
 
       {appointment.intakeSymptoms && (

@@ -76,6 +76,8 @@ export const patientsImportRouter = createTRPCRouter({
           .array(z.number().int().min(2))
           .min(1)
           .max(maxImportRows),
+        /** The clinic states that these people agreed to WhatsApp messages. */
+        contactConsent: z.boolean().default(false),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -92,9 +94,9 @@ export const patientsImportRouter = createTRPCRouter({
               );
               const imported = await importPatients(
                 tx,
-                ctx.actor.clinicId,
-                ctx.actor.userId,
+                ctx.actor,
                 preview.filter(({ row }) => approved.has(row)),
+                input.contactConsent,
               );
               return {
                 imported,

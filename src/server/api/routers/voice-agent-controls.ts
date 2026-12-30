@@ -4,6 +4,10 @@ import { env } from "~/env";
 import { publicProcedure, protectedProcedure } from "~/server/api/trpc";
 import { hashVoiceCode } from "~/server/domain/voice/voice-policy";
 import { resolveVoiceLine } from "~/server/domain/voice/voice-context";
+import {
+  effectiveSubscriptionStatus,
+  hasWorkspaceAccess,
+} from "~/server/domain/subscriptions/subscription-plan";
 import { trpcFailure, trpcSuccess } from "~/types/trpc-response";
 
 export const voiceAgentControls = {
@@ -111,11 +115,15 @@ export const voiceAgentControls = {
             );
           const subscription = await ctx.db.clinicSubscription.findUnique({
             where: { clinicId: doctor.clinicId },
-            select: { voiceAgentEnabled: true, status: true },
+            select: {
+              voiceAgentEnabled: true,
+              status: true,
+              trialEndsAt: true,
+            },
           });
           if (
             !subscription?.voiceAgentEnabled ||
-            !["ACTIVE", "TRIALING"].includes(subscription.status)
+            !hasWorkspaceAccess(effectiveSubscriptionStatus(subscription))
           )
             return trpcFailure(
               "ADDON_REQUIRED",

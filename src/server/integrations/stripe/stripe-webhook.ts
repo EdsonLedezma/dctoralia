@@ -107,6 +107,34 @@ export async function processStripeWebhook(
         })
       )
         return;
+      // An unfinished first payment is not a contract: the free trial goes on
+      // with its own plan and the owner can open Checkout again.
+      const unpaid = ["incomplete", "incomplete_expired"].includes(
+        subscription.status,
+      );
+      if (
+        unpaid &&
+        current.status === "TRIALING" &&
+        current.trialEndsAt &&
+        !current.providerSubscriptionId
+      ) {
+        if (subscription.status === "incomplete_expired")
+          await tx.clinicSubscription.update({
+            where: {
+              id: current.id,
+              billingLockToken: token,
+              billingLockUntil: { gt: new Date() },
+            },
+            data: {
+              checkoutSessionId: null,
+              checkoutAttempt: { increment: 1 },
+            },
+          });
+        await tx.billingWebhookEvent.create({
+          data: { id: event.id, eventType: event.type },
+        });
+        return;
+      }
       await tx.clinicSubscription.update({
         where: {
           id: current.id,

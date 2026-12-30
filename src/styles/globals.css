@@ -30,29 +30,29 @@
 }
 
 .rdp-weeks_after_enter {
-  animation: calendar-enter-next 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: calendar-enter-next 180ms var(--ease-out) both;
 }
 
 .rdp-weeks_before_enter {
-  animation: calendar-enter-previous 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: calendar-enter-previous 180ms var(--ease-out) both;
 }
 
 .rdp-weeks_after_exit {
-  animation: calendar-exit-next 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: calendar-exit-next 150ms var(--ease-out) both;
 }
 
 .rdp-weeks_before_exit {
-  animation: calendar-exit-previous 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: calendar-exit-previous 150ms var(--ease-out) both;
 }
 
 .rdp-caption_after_enter,
 .rdp-caption_before_enter {
-  animation: calendar-caption-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: calendar-caption-enter 180ms var(--ease-out) both;
 }
 
 .rdp-caption_after_exit,
 .rdp-caption_before_exit {
-  animation: calendar-caption-exit 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: calendar-caption-exit 150ms var(--ease-out) both;
 }
 
 @keyframes calendar-enter-next {
@@ -128,6 +128,10 @@
   --font-mono:
     var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, "Liberation Mono", "Courier New", monospace;
+  /* Shared motion curves; the Tailwind ease-out utility uses them too. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -883,50 +887,6 @@
   );
   backdrop-filter: blur(18px);
 }
-.landing-plan-metal-wrap {
-  display: flex !important;
-  width: 100%;
-  height: 44px;
-  min-height: 44px;
-  flex: 0 0 44px;
-  box-sizing: border-box;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-.landing-plan-metal-wrap > .metal-fx-content {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-  align-items: stretch;
-  justify-content: center;
-  box-sizing: border-box;
-}
-.landing-plan-metal-wrap .landing-plan-cta {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-  align-self: stretch;
-  box-sizing: border-box;
-  line-height: 1.25;
-}
-.landing-plan-cta[data-slot="button"] {
-  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--foreground) 24%);
-  background: color-mix(in srgb, var(--card) 86%, transparent);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .landing-plan-cta[data-slot="button"]:hover {
-    border-color: color-mix(in srgb, var(--foreground) 40%, var(--border));
-    background: color-mix(in srgb, var(--muted) 72%, var(--card));
-    box-shadow: none;
-  }
-}
 @media (hover: hover) and (pointer: fine) {
   .landing-plan-beam:hover {
     transform: translateY(-2px);
@@ -1355,8 +1315,14 @@
 
   button,
   a,
+  label,
   [role="button"] {
     touch-action: manipulation;
+  }
+
+  button,
+  a,
+  [role="button"] {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -1506,6 +1472,147 @@
   }
 }
 
+/*
+ * Primary action. Brushed-metal fill and one outline: its own hairline until
+ * WebGL paints the metal ring in the same place. No border, so the size never
+ * changes, and no shadow competing with the ring.
+ */
+.metal-button {
+  --metal-line: rgb(40 40 46 / 0.42);
+  color: #18181b;
+  border: 0;
+  background: linear-gradient(180deg, #fbfbfc, #e4e4e8 46%, #cfcfd5);
+  box-shadow: inset 0 0 0 1px var(--metal-line);
+}
+.dark .metal-button {
+  --metal-line: rgb(255 255 255 / 0.34);
+  color: #ffffff;
+  background: linear-gradient(180deg, #66666f, #46464d 46%, #37373d);
+}
+.metal-ring {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.metal-ring > .metal-fx-root[data-theme] {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: transparent;
+}
+.metal-ring .metal-fx-content,
+.metal-ring-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.metal-button:active {
+  filter: brightness(0.94);
+}
+.metal-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.metal-button:is(:disabled, [aria-disabled="true"]) {
+  color: var(--muted-foreground);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@media (hover: hover) and (pointer: fine) {
+  .metal-button:not(:disabled):hover {
+    filter: brightness(1.03);
+  }
+}
+@media (prefers-contrast: more) {
+  .metal-button {
+    --metal-line: var(--foreground);
+  }
+}
+@media (forced-colors: active) {
+  .metal-button {
+    color: ButtonText;
+    background: ButtonFace;
+    border: 1px solid ButtonText;
+  }
+  .metal-ring {
+    display: none;
+  }
+}
+
+/*
+ * Card outline. The ring is the only border: the parent gives up its own and
+ * the light travels inside the ring, clipped to the real radius.
+ */
+:where(:has(> .beam-ring)) {
+  border-width: 0;
+}
+.beam-ring {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--border);
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.beam-light {
+  position: absolute;
+  top: -110px;
+  left: -110px;
+  width: 220px;
+  height: 220px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--foreground) 78%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 400ms var(--ease-out);
+}
+.beam-ring[data-live] > .beam-light {
+  opacity: 1;
+  will-change: transform;
+}
+.notification-row > .beam-ring {
+  display: none;
+}
+@media (forced-colors: active) {
+  .beam-ring {
+    background: CanvasText;
+  }
+  .beam-light {
+    display: none;
+  }
+}
+
+.motion-list-item {
+  animation: motion-list-enter 200ms var(--ease-out) backwards;
+}
+@keyframes motion-list-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-list-item {
+    animation: none;
+  }
+}
+
 /* Desktop content floats above the sidebar; mobile retains native page scrolling. */
 .product-layout {
   background: var(--muted);
@@ -1623,20 +1730,6 @@
     scroll-padding-top: 1rem;
   }
 }
-@media (max-width: 767px) {
-  .workspace-dock {
-    position: fixed;
-    right: 0.75rem;
-    bottom: calc(5rem + env(safe-area-inset-bottom));
-    z-index: 30;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    box-shadow: 0 3px 12px -6px var(--glass-shadow);
-  }
-  .product-view-scroll #main-content {
-    padding-bottom: calc(9rem + env(safe-area-inset-bottom));
-  }
-}
 
 .notification-list {
   overflow: hidden;
@@ -1665,7 +1758,8 @@
   [data-slot="segmented-control"] [role="radio"] {
     min-height: 44px;
   }
-  [data-slot="button"]:has(> svg:only-child) {
+  [data-slot="button"]:has(> svg:only-child),
+  [data-slot="button"]:has(> .metal-ring + svg:last-child) {
     min-width: 44px;
   }
   .notification-row a {
@@ -1741,4 +1835,60 @@
 }
 .table-bottom-bar > div {
   pointer-events: auto;
+}
+
+/*
+ * Booking on a phone is one focused task: the tab bar steps aside so the
+ * primary action owns the thumb area, and an accidental pull-to-refresh
+ * cannot discard what the patient already wrote.
+ */
+@media (max-width: 767px) {
+  .product-layout:has([data-booking-flow]) .mobile-tab-bar {
+    display: none;
+  }
+  .product-layout:has([data-booking-flow]) #main-content {
+    display: flex;
+    min-height: calc(100dvh - 3.5rem - 1px - env(safe-area-inset-top, 0px));
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+  html:has([data-booking-flow]) {
+    overscroll-behavior-y: none;
+  }
+}
+[data-flow-step="forward"] {
+  animation: flow-step-forward 220ms var(--ease-out);
+}
+[data-flow-step="back"] {
+  animation: flow-step-back 220ms var(--ease-out);
+}
+@keyframes flow-step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes flow-step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+/* The visible close mark is small; its touch area is not. */
+[data-sonner-toast] [data-close-button]::after {
+  position: absolute;
+  inset: -12px;
+  content: "";
+}
+
+/* Horizontal rails keep native momentum and show that there is more. */
+.scroll-rail {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.scroll-rail::-webkit-scrollbar {
+  display: none;
 }

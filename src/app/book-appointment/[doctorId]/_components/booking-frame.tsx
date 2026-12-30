@@ -15,9 +15,9 @@ export function BookingFrame({
   return authenticated ? (
     <ProductShell role={role}>{children}</ProductShell>
   ) : (
-    <div className="bg-background text-foreground min-h-dvh">
+    <div className="bg-background text-foreground flex min-h-dvh flex-col">
       <PublicHeader portalHref={portalHref} />
-      <main>{children}</main>
+      <main className="flex flex-1 flex-col lg:block">{children}</main>
     </div>
   );
 }

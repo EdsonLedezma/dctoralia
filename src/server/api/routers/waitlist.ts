@@ -8,6 +8,12 @@ import {
   resolveTimeZone,
   shiftDay,
 } from "~/server/domain/availability/clinic-time";
+import {
+  accountBookingPatient,
+  isDoctorsPatient,
+  sessionPatientUserId,
+} from "~/server/domain/booking/booking-patient";
+import { bookableDoctorScope } from "~/server/domain/patients/relationship";
 import { waitlistPreferences } from "~/server/domain/waitlist/preferences";
 import {
   acceptWaitlistOffer,
@@ -42,6 +48,7 @@ export const waitlistRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const user = ctx.session.user;
       const patientJoining = user.role === "PATIENT";
+      const patientUserId = sessionPatientUserId(ctx.session);
       const workspace = patientJoining
         ? null
         : await staffWorkspace(ctx, input.doctorId).catch(() => null);
@@ -51,8 +58,9 @@ export const waitlistRouter = createTRPCRouter({
         const doctor = await tx.doctor.findFirst({
           where: {
             id: input.doctorId,
-            licenseVerificationStatus: "VERIFIED",
-            ...(workspace ? { clinicId: workspace.clinicId } : {}),
+            ...(workspace
+              ? { clinicId: workspace.clinicId }
+              : bookableDoctorScope(patientUserId)),
           },
           select: {
             clinic: { select: { id: true, timezone: true } },
@@ -62,7 +70,8 @@ export const waitlistRouter = createTRPCRouter({
         if (
           !doctor?.clinic ||
           (patientJoining &&
-            doctor.bookingSettings?.publicBookingEnabled === false)
+            doctor.bookingSettings?.publicBookingEnabled === false &&
+            !(await isDoctorsPatient(tx, input.doctorId, patientUserId)))
         )
           return trpcFailure(
             "DOCTOR_UNAVAILABLE",
@@ -71,9 +80,9 @@ export const waitlistRouter = createTRPCRouter({
           );
         const clinicId = doctor.clinic.id;
         const patient = patientJoining
-          ? await tx.patient.findUnique({
-              where: { userId: user.id },
-              select: { id: true },
+          ? await accountBookingPatient(tx, user.id, {
+              doctorId: input.doctorId,
+              clinicId,
             })
           : await tx.patient.findFirst({
               where: {

@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import {
   ArrowLeft,
   Calendar,
+  ChevronRight,
   Clock3,
   MapPin,
   Phone,
@@ -15,10 +16,18 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
-import { MotionList } from "~/components/shared/motion-list";
 import { PublicHeader } from "~/components/marketing/public-header";
-import { directoryReturnHref } from "~/components/doctors/directory-navigation";
-import { specialtyLabel } from "~/components/doctors/directory-model";
+import {
+  directoryReturnHref,
+  visitorDirectoryHref,
+} from "~/components/doctors/directory-navigation";
+import {
+  countLabel,
+  doctorInitials,
+  priceLabel,
+  specialtyLabel,
+} from "~/components/doctors/directory-model";
+import { Skeleton } from "~/components/ui/skeleton";
 import { authPageHref } from "~/components/auth/auth-navigation";
 import { api, type RouterOutputs } from "~/trpc/react";
 import { BeamOverlay } from "~/components/liquid-metal/beam-border";
@@ -52,18 +61,6 @@ function formatDate(value: Date | string) {
       });
 }
 
-function initials(name: string) {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "DR"
-  );
-}
-
 function Rating({ value }: { value: number }) {
   return (
     <span className="text-muted-foreground flex items-center gap-1 text-sm">
@@ -78,7 +75,11 @@ export function DoctorProfileView() {
   const params = useParams<{ id: string }>();
   const doctorId = params?.id;
   const searchParams = useSearchParams();
-  const directoryHref = directoryReturnHref(searchParams.get("from"));
+  const from = searchParams.get("from");
+  const directoryHref =
+    session?.user.role === "PATIENT"
+      ? directoryReturnHref(from)
+      : visitorDirectoryHref(from);
   const profileHref = `/doctor/${doctorId}?${new URLSearchParams({ from: directoryHref })}`;
   const homeHref = session?.user
     ? session.user.role === "DOCTOR"
@@ -99,7 +100,7 @@ export function DoctorProfileView() {
 
   if (isLoading) {
     return (
-      <div className="bg-background min-h-screen">
+      <div className="bg-background min-h-dvh">
         <PublicHeader
           homeHref={homeHref}
           portalHref={
@@ -108,10 +109,10 @@ export function DoctorProfileView() {
           portalLabel={session?.user ? "Mi espacio" : "Iniciar sesión"}
         />
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-8">
-          <div className="border-border bg-card h-44 animate-pulse border-y" />
+          <Skeleton className="h-44 rounded-[24px]" />
           <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
-            <div className="border-border bg-card h-64 animate-pulse border-y" />
-            <div className="border-border bg-card h-48 animate-pulse border-y" />
+            <Skeleton className="h-64 rounded-[24px]" />
+            <Skeleton className="h-48 rounded-[24px]" />
           </div>
           <span className="sr-only">Cargando perfil del doctor</span>
         </main>
@@ -121,7 +122,7 @@ export function DoctorProfileView() {
 
   if (isError || !doctor) {
     return (
-      <div className="bg-background min-h-screen">
+      <div className="bg-background min-h-dvh">
         <PublicHeader
           homeHref={homeHref}
           portalHref={
@@ -139,27 +140,17 @@ export function DoctorProfileView() {
               No encontramos este perfil. Regresa al directorio para buscar otro
               profesional.
             </p>
-            <Button asChild className="mt-5">
-              <div className="mt-5 flex flex-wrap justify-center gap-3">
-                {(isError ||
-                  Boolean(doctorRes?.error && doctorRes.status >= 500)) && (
-                  <Button variant="outline" onClick={() => void refetch()}>
-                    Reintentar perfil
-                  </Button>
-                )}
-                <Button asChild>
-                  <Link
-                    href={
-                      session?.user?.role === "PATIENT"
-                        ? directoryHref
-                        : homeHref
-                    }
-                  >
-                    Volver
-                  </Link>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {(isError ||
+                Boolean(doctorRes?.error && doctorRes.status >= 500)) && (
+                <Button variant="outline" onClick={() => void refetch()}>
+                  Reintentar perfil
                 </Button>
-              </div>
-            </Button>
+              )}
+              <Button asChild>
+                <Link href={directoryHref}>Volver</Link>
+              </Button>
+            </div>
           </div>
         </main>
       </div>
@@ -169,13 +160,17 @@ export function DoctorProfileView() {
   const name = doctor.user?.name ?? "Doctor";
   const services = doctor.services.filter((service) => service.isActive);
   const reviews = doctor.reviews.slice(0, 5);
+  const reviewCount = doctor.totalReviews ?? doctor.reviews.length;
+  const lowestPrice = Math.min(
+    ...services.map((service) => Number(service.price)),
+  );
   const schedules = [...doctor.schedules].sort(
     (a, b) => a.dayOfWeek - b.dayOfWeek,
   );
   const bookHref = `/book-appointment/${doctor.id}?${new URLSearchParams({ from: directoryHref })}`;
 
   return (
-    <div className="bg-background text-foreground min-h-screen">
+    <div className="bg-background text-foreground min-h-dvh">
       <PublicHeader
         homeHref={homeHref}
         portalHref={
@@ -184,58 +179,58 @@ export function DoctorProfileView() {
         portalLabel={session?.user ? "Mi espacio" : "Iniciar sesión"}
       />
 
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-8 sm:py-10">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 pt-2 pb-8 sm:space-y-8 sm:px-8 sm:py-10">
         <Link
-          href={session?.user?.role === "PATIENT" ? directoryHref : homeHref}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          href={directoryHref}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mb-2 inline-flex min-h-11 items-center gap-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:mb-8"
         >
           <ArrowLeft className="h-4 w-4" />
-          {session?.user?.role === "PATIENT"
-            ? "Volver al directorio"
-            : "Volver al inicio"}
+          Volver al directorio
         </Link>
 
-        <MotionList>
-          <section className="material-card border-border bg-card relative rounded-[24px] border px-5 py-6 sm:px-7 sm:py-8">
-            <BeamOverlay radius={24} />
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex min-w-0 items-start gap-4 sm:gap-5">
-                <Avatar className="border-border h-16 w-16 shrink-0 rounded-full border sm:h-20 sm:w-20">
-                  <AvatarFallback className="text-muted-foreground text-lg font-medium sm:text-xl">
-                    {initials(name)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="text-muted-foreground text-xs font-medium tracking-[0.08em] uppercase">
-                    Perfil profesional
-                  </p>
-                  <h1 className="mt-1 text-2xl font-semibold tracking-tight break-words sm:text-3xl">
-                    {name}
-                  </h1>
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    {specialtyLabel(doctor.specialty) ||
-                      "Especialidad no registrada"}
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <Rating value={doctor.rating ?? 0} />
+        <section className="material-card border-border bg-card relative rounded-[24px] border p-4 sm:px-7 sm:py-8">
+          <BeamOverlay radius={24} />
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3 sm:gap-5">
+              <Avatar className="border-border h-14 w-14 shrink-0 rounded-full border sm:h-20 sm:w-20">
+                <AvatarFallback className="text-muted-foreground text-lg font-medium sm:text-xl">
+                  {doctorInitials(name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <h1 className="text-xl leading-tight font-semibold tracking-tight break-words sm:text-3xl">
+                  {name}
+                </h1>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  {specialtyLabel(doctor.specialty) ||
+                    "Especialidad no registrada"}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mt-4 sm:gap-x-5 sm:gap-y-2">
+                  <Rating value={doctor.rating ?? 0} />
+                  {reviewCount > 0 && (
                     <span className="text-muted-foreground text-xs">
-                      {doctor.totalReviews ?? doctor.reviews.length} reseñas
+                      {countLabel(reviewCount, "reseña", "reseñas")}
                     </span>
+                  )}
+                  {Boolean(doctor.experience) && (
                     <span className="text-muted-foreground text-xs">
-                      {doctor.experience ?? 0} años de experiencia
+                      {countLabel(doctor.experience ?? 0, "año", "años")} de
+                      experiencia
                     </span>
-                  </div>
+                  )}
                 </div>
               </div>
-              <Button asChild className="w-full shrink-0 sm:w-auto">
+            </div>
+            <div className="hidden shrink-0 sm:block">
+              <Button asChild>
                 <Link href={bookHref}>
                   <Calendar className="mr-2 h-4 w-4" />
                   Agendar cita
                 </Link>
               </Button>
             </div>
-          </section>
-        </MotionList>
+          </div>
+        </section>
 
         <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
           <div className="min-w-0 space-y-8">
@@ -244,53 +239,53 @@ export function DoctorProfileView() {
                 <h2 className="text-base font-semibold">Servicios</h2>
                 {services.length > 0 && (
                   <span className="text-muted-foreground text-xs">
-                    {services.length} disponibles
+                    {countLabel(services.length, "disponible", "disponibles")}
                   </span>
                 )}
               </div>
-              <MotionList className="material-card divide-border border-border bg-card divide-y overflow-hidden rounded-[24px] border">
+              <div className="material-card divide-border border-border bg-card divide-y overflow-hidden rounded-[24px] border">
                 {services.length > 0 ? (
                   services.map((service: DoctorService) => (
-                    <div
+                    <Link
                       key={service.id}
-                      className="hover:bg-background flex flex-col gap-3 px-4 py-4 transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                      href={`${bookHref}&${new URLSearchParams({ serviceId: service.id, paso: "horario" })}`}
+                      aria-label={`Reservar ${service.name}`}
+                      className="group hover:bg-background active:bg-accent focus-visible:ring-ring flex items-center gap-3 p-4 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:px-5"
                     >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium">{service.name}</p>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium break-words">
+                          {service.name}
+                        </span>
                         {service.description && (
-                          <p className="text-muted-foreground mt-1 text-sm leading-6">
+                          <span className="text-muted-foreground mt-1 line-clamp-2 text-sm leading-5 sm:line-clamp-none sm:leading-6">
                             {service.description}
-                          </p>
+                          </span>
                         )}
-                        <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-                          <Clock3 className="h-3.5 w-3.5" />
-                          {service.duration} minutos ·{" "}
-                          {service.modality === "VIDEO"
-                            ? "Por video"
-                            : "Presencial"}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between gap-4 sm:block sm:text-right">
-                        <p className="text-sm font-medium">
-                          {service.price > 0
-                            ? `$${service.price}`
-                            : "Consultar"}
-                        </p>
-                        <Link
-                          href={`${bookHref}&${new URLSearchParams({ serviceId: service.id })}`}
-                          className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:underline"
-                        >
-                          Reservar
-                        </Link>
-                      </div>
-                    </div>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                          <span className="font-medium tabular-nums">
+                            {priceLabel(Number(service.price))}
+                          </span>
+                          <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                            <Clock3 className="h-3.5 w-3.5" />
+                            {service.duration} minutos ·{" "}
+                            {service.modality === "VIDEO"
+                              ? "Por video"
+                              : "Presencial"}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="text-muted-foreground group-hover:text-foreground flex shrink-0 items-center gap-1 text-sm font-semibold">
+                        <span className="hidden sm:inline">Reservar</span>
+                        <ChevronRight className="size-5 sm:size-4" />
+                      </span>
+                    </Link>
                   ))
                 ) : (
                   <p className="text-muted-foreground px-5 py-8 text-sm">
                     Este doctor aún no ha publicado servicios.
                   </p>
                 )}
-              </MotionList>
+              </div>
             </section>
 
             {doctor.about && (
@@ -307,7 +302,7 @@ export function DoctorProfileView() {
                 <h2 className="text-base font-semibold">Reseñas</h2>
                 <Rating value={doctor.rating ?? 0} />
               </div>
-              <MotionList className="material-card divide-border border-border bg-card divide-y overflow-hidden rounded-[24px] border">
+              <div className="material-card divide-border border-border bg-card divide-y overflow-hidden rounded-[24px] border">
                 {reviews.length > 0 ? (
                   reviews.map((review: DoctorReview) => (
                     <article key={review.id} className="px-4 py-4 sm:px-5">
@@ -339,7 +334,7 @@ export function DoctorProfileView() {
                     Aún no hay reseñas para este perfil.
                   </p>
                 )}
-              </MotionList>
+              </div>
             </section>
           </div>
 
@@ -352,13 +347,13 @@ export function DoctorProfileView() {
                   schedules.map((schedule) => (
                     <div
                       key={schedule.id}
-                      className="flex items-center justify-between gap-3 py-2 text-xs"
+                      className="flex items-center justify-between gap-3 py-2.5 text-sm"
                     >
                       <span className="text-muted-foreground">
                         {weekdayNames[schedule.dayOfWeek] ??
                           `Día ${schedule.dayOfWeek}`}
                       </span>
-                      <span className="text-muted-foreground font-mono">
+                      <span className="text-foreground tabular-nums">
                         {schedule.startTime} – {schedule.endTime}
                       </span>
                     </div>
@@ -374,7 +369,7 @@ export function DoctorProfileView() {
             <section className="material-card border-border bg-card relative rounded-[24px] border px-5 py-5">
               <BeamOverlay radius={24} />
               <h2 className="text-sm font-semibold">Contacto</h2>
-              <div className="text-muted-foreground mt-3 space-y-3 text-xs">
+              <div className="text-muted-foreground mt-2 space-y-3 text-sm">
                 {doctor.phone && (
                   <a
                     href={`tel:${doctor.phone}`}
@@ -400,6 +395,37 @@ export function DoctorProfileView() {
           </aside>
         </div>
       </main>
+      <div className="bg-background/95 border-border sticky bottom-0 z-20 flex items-center gap-4 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden">
+        {services.length > 0 && (
+          <p className="text-muted-foreground min-w-0 shrink-0 text-xs leading-4">
+            {lowestPrice > 0 ? (
+              <>
+                Desde
+                <span className="text-foreground block text-base leading-5 font-semibold tabular-nums">
+                  {priceLabel(lowestPrice)}
+                </span>
+              </>
+            ) : (
+              priceLabel(lowestPrice)
+            )}
+          </p>
+        )}
+        <Button
+          asChild={services.length > 0}
+          size="lg"
+          disabled={services.length === 0}
+          className="h-12 min-w-0 flex-1 text-base"
+        >
+          {services.length > 0 ? (
+            <Link href={bookHref}>
+              <Calendar className="size-4" />
+              Agendar cita
+            </Link>
+          ) : (
+            "Sin consultas publicadas"
+          )}
+        </Button>
+      </div>
     </div>
   );
 }
